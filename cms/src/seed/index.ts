@@ -222,7 +222,7 @@ async function seedSettings(): Promise<void> {
       vatRate: 12,
       flatRateCentavos: 12000,
       freeShippingThresholdCentavos: 300000,
-      payments: { codEnabled: true, onlinePaymentEnabled: true },
+      payments: { codEnabled: true, codMaxCentavos: 500000, onlinePaymentEnabled: true },
       social: { facebook: 'https://facebook.com', instagram: 'https://instagram.com' },
     },
     overrideAccess: true,

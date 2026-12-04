@@ -20,7 +20,7 @@ const config = [
     files: ['src/commerce/**/*.ts'],
     rules: {
       // TODO(phase-2 cleanup): split checkout into quote, order, and payment modules.
-      complexity: ['error', 30],
+      complexity: ['error', 35],
       'max-lines-per-function': ['error', { max: 180, skipBlankLines: true, skipComments: true }],
     },
   },

@@ -275,9 +275,13 @@ export async function createOrder(
     vatRate: number
     flatRateCentavos: number
     freeShippingThresholdCentavos?: number | null
+    payments?: { codMaxCentavos?: number | null }
   }
   const quote = await quoteShipping(subtotalCentavos, settings)
   const totalCentavos = grandTotal(subtotalCentavos, discountCentavos, quote.feeCentavos)
+  if (method === 'cod' && totalCentavos > (settings.payments?.codMaxCentavos ?? 500000)) {
+    throw new CheckoutError('Cash on delivery is not available for this order total')
+  }
   const vatCentavos = vatFromInclusive(totalCentavos, settings.vatRate)
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString()
   const provider = paymentProvider(method, process.env.CLIENT_URL || 'http://localhost:5173')

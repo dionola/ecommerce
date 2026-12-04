@@ -63,6 +63,13 @@ export const Settings: GlobalConfig = {
       type: 'group',
       fields: [
         { name: 'codEnabled', type: 'checkbox', defaultValue: true },
+        {
+          name: 'codMaxCentavos',
+          type: 'number',
+          defaultValue: 500000,
+          min: 0,
+          admin: { description: 'Maximum order total allowed for cash on delivery.' },
+        },
         { name: 'onlinePaymentEnabled', type: 'checkbox', defaultValue: true },
       ],
     },

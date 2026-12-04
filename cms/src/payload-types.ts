@@ -1281,6 +1281,10 @@ export interface Setting {
   freeShippingThresholdCentavos?: number | null;
   payments?: {
     codEnabled?: boolean | null;
+    /**
+     * Maximum order total allowed for cash on delivery.
+     */
+    codMaxCentavos?: number | null;
     onlinePaymentEnabled?: boolean | null;
   };
   social?: {
@@ -1306,6 +1310,7 @@ export interface SettingsSelect<T extends boolean = true> {
     | T
     | {
         codEnabled?: T;
+        codMaxCentavos?: T;
         onlinePaymentEnabled?: T;
       };
   social?:
