@@ -2,11 +2,27 @@
 
 A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/Stripe checkout, Lalamove delivery, hybrid Taglish search, and a LangGraph shopping assistant for web, Messenger and Instagram.
 
+![Guest checkout demo](docs/assets/demo.gif)
+
 ![Storefront](docs/assets/storefront.jpg)
 
 ![Admin dashboard](docs/assets/admin-dashboard.jpg)
 
 > **Status: Phases 1–6 implemented locally; live deployments and real provider keys are pending.** Catalog, checkout, stock reservations, mock PayMongo, COD, Lalamove mock/webhook, email outbox, PDF receipts, saved addresses, reorder, admin dashboard, hybrid search, and the LangGraph chat assistant all run against local Postgres. Reviews/moderation, sitemap, AWS CDK + Amplify specs, ADRs and deployment docs are included. Real PayMongo/Lalamove/Meta keys and the two live deployments are the remaining external steps.
+
+## Definition of done status
+
+| Item | Status |
+| --- | --- |
+| Taglish search finds the right product | ✅ local (hybrid eval 0.99 recall@5) |
+| Chat answers shipping with a citation | ✅ local (RAG citation accuracy 1.00) |
+| Chat can return a checkout link | ✅ local |
+| Messenger receives a reply | ✅ local signed webhook |
+| GCash test payment | 🟡 mock flow; live PayMongo keys pending |
+| Order appears in Payload | ✅ local |
+| CI green | ✅ GitHub Actions |
+| Evals published | ✅ `evals/results/` + README |
+| Both deployments live | ❌ blocked on Neon/Vercel/AWS credentials |
 
 ## Stack
 
