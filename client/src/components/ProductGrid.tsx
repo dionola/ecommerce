@@ -62,6 +62,21 @@ export function ProductGrid({ defaultFiltersOpen = false }: { defaultFiltersOpen
         <div className="text-center text-destructive py-12">{error}</div>
       )}
 
+      {!loading && !error && products.length === 0 && (
+        <div className="border border-border p-16 text-center">
+          <p className="text-sm font-bold uppercase tracking-widest">No products found</p>
+          <p className="text-sm text-muted-foreground mt-3 mb-6">
+            Try a different search or clear the filters.
+          </p>
+          <button
+            onClick={() => setFilters({})}
+            className="bg-black text-white px-6 py-3 text-xs font-bold uppercase tracking-widest hover:bg-zinc-800 transition-colors"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
       {loading && products.length === 0 ? (
         <ProductGridSkeleton />
       ) : (

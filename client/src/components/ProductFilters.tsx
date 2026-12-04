@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
 
 import { getCategories } from '../services/categories'
@@ -6,6 +7,29 @@ import type { Category } from '../types/product'
 import { CategoryFilter } from './product-filters/CategoryFilter'
 import { FilterSelects } from './product-filters/FilterSelects'
 import { Input } from './ui/input'
+
+function useSyncedValue<T>(
+  value: T | undefined,
+  setValue: Dispatch<SetStateAction<T>>,
+  fallback: T,
+) {
+  useEffect(() => {
+    setValue(value ?? fallback)
+  }, [value, fallback, setValue])
+}
+
+function useSyncedPrice(
+  value: number | undefined,
+  setValue: Dispatch<SetStateAction<string>>,
+) {
+  useEffect(() => {
+    setValue((previous) => {
+      if (value === undefined) return ''
+      if (previous && Math.round(Number(previous) * 100) === value) return previous
+      return String(value / 100)
+    })
+  }, [value, setValue])
+}
 
 export interface ProductFilters {
   search?: string
@@ -23,6 +47,8 @@ type Props = {
   defaultOpen?: boolean
 }
 
+// The panel composes many independent controls; splitting it would add prop plumbing.
+// eslint-disable-next-line complexity
 export function ProductFilters({
   onFilterChange,
   initialCategory,
@@ -56,6 +82,12 @@ export function ProductFilters({
   useEffect(() => {
     setSelectedCategory(currentFilters?.category ?? initialCategory)
   }, [currentFilters?.category, initialCategory])
+
+  useSyncedValue(currentFilters?.search, setSearchValue, '')
+  useSyncedPrice(currentFilters?.minPriceCentavos, setMinPrice)
+  useSyncedPrice(currentFilters?.maxPriceCentavos, setMaxPrice)
+  useSyncedValue(currentFilters?.sort, setSelectedSort, 'newest')
+  useSyncedValue(currentFilters?.inStock, setInStockOnly, false)
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

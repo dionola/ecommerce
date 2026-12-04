@@ -43,6 +43,22 @@ const SYNONYMS: Record<string, string[]> = {
 }
 
 // Common misspellings and transpositions seen in storefront queries.
+const SIGNAL_STOPWORDS = new Set([
+  'not',
+  'product',
+  'products',
+  'item',
+  'items',
+  'thing',
+  'things',
+  'something',
+  'anything',
+  'please',
+  'want',
+  'need',
+  'looking',
+])
+
 const TYPO_CORRECTIONS: Record<string, string[]> = {
   vace: ['vase'],
   vaes: ['vase'],
@@ -236,26 +252,45 @@ export async function searchProducts(payload: Payload, params: SearchParams) {
     overrideAccess: true,
   })
   const queryTokens = tokens(normalized)
-  const ranked = [...result.docs].map((doc) => {
-    const title = String((doc as { title?: string }).title ?? '').toLowerCase()
-    const titleWords = new Set(title.split(/[^a-z0-9ñ]+/).filter(Boolean))
-    const wordHits = queryTokens.filter((token) => titleWords.has(token)).length
-    const hits = queryTokens.filter((token) => title.includes(token)).length
-    const exact = normalized && title.includes(normalized) ? 1 : 0
-    return {
-      doc,
-      // A whole-word title hit is stronger than a partial one: "lamp" should
-      // prefer "Metal Table Lamp" over "Linen Lampshade".
-      wordHits,
-      titleHits: hits,
-      exact,
-      score:
-        (scores.get(Number(doc.id)) ?? 0) +
-        wordHits * 0.1 +
-        (hits - wordHits) * 0.02 +
-        exact * 0.1,
-    }
-  })
+  const signalTokens = queryTokens.filter((token) => !SIGNAL_STOPWORDS.has(token))
+  const ranked = [...result.docs]
+    .map((doc) => {
+      const title = String((doc as { title?: string }).title ?? '').toLowerCase()
+      const text = `${title} ${String((doc as { description?: string }).description ?? '').toLowerCase()}`
+      const textWords = text.split(/[^a-z0-9ñ]+/).filter(Boolean)
+      const titleWords = new Set(title.split(/[^a-z0-9ñ]+/).filter(Boolean))
+      const wordHits = queryTokens.filter((token) => titleWords.has(token)).length
+      const hits = queryTokens.filter((token) => title.includes(token)).length
+      const signal = signalTokens.some(
+        (token) =>
+          text.includes(token) ||
+          textWords.some(
+            (word) =>
+              word.length >= 4 &&
+              token.length >= 4 &&
+              (word.startsWith(token) || token.startsWith(word)),
+          ),
+      )
+      const exact = normalized && title.includes(normalized) ? 1 : 0
+      return {
+        doc,
+        signal,
+        // A whole-word title hit is stronger than a partial one: "lamp" should
+        // prefer "Metal Table Lamp" over "Linen Lampshade".
+        wordHits,
+        titleHits: hits,
+        exact,
+        score:
+          (scores.get(Number(doc.id)) ?? 0) +
+          wordHits * 0.1 +
+          (hits - wordHits) * 0.02 +
+          exact * 0.1,
+      }
+    })
+    // Structural search can return low-similarity noise for nonsense queries.
+    // Keep only candidates with at least one real query token in the title or
+    // description.
+    .filter((entry) => entry.signal)
   ranked.sort(
     (left, right) =>
       right.exact - left.exact ||

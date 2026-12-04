@@ -18,4 +18,9 @@ test('catalog search handles Taglish and typos and renders proxied images', asyn
       firstImage.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
     )
     .toBe(true)
+
+  await search.fill('zzzzzz-not-a-product')
+  await expect(page.getByText('No products found')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.getByRole('heading', { name: /candle/i }).first()).toBeVisible()
 })
