@@ -154,7 +154,7 @@ async function resolvePromo(
   return { promo, discountCentavos: discount }
 }
 
-async function incrementStock(
+export async function restoreStock(
   payload: Payload,
   req: PayloadRequest,
   productId: number,
@@ -449,7 +449,7 @@ export async function cancelOrder(
         typeof item.product === 'object' && item.product
           ? Number((item.product as { id: number }).id)
           : Number(item.product)
-      await incrementStock(payload, req, productId, String(item.variantId), Number(item.quantity))
+      await restoreStock(payload, req, productId, String(item.variantId), Number(item.quantity))
     }
     const provider = paymentProvider(
       String(order.paymentMethod) as 'paymongo' | 'stripe' | 'cod',

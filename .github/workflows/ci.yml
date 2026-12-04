@@ -20,7 +20,7 @@ jobs:
           cache: pip
       - run: pip install -e "./agent[dev]"
       - run: ruff check agent/app agent/tests
-      - run: mypy agent/app
+      - run: mypy --config-file agent/mypy.ini agent/app
       - run: pytest agent/tests
 
   search-evals:

@@ -22,6 +22,7 @@ import { Notifications } from './collections/Notifications'
 import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
 import { Promos } from './collections/Promos'
+import { Refunds } from './collections/Refunds'
 import { StockReservations } from './collections/StockReservations'
 import { Users } from './collections/Users'
 import { WebhookEvents } from './collections/WebhookEvents'
@@ -100,6 +101,7 @@ export default buildConfig({
     Conversations,
     Orders,
     Notifications,
+    Refunds,
     StockReservations,
     WebhookEvents,
     Banners,

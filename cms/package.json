@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "search:index": "cross-env NODE_OPTIONS=--no-deprecation tsx src/search/worker.ts",
-    "search:reindex": "cross-env NODE_OPTIONS=--no-deprecation tsx src/search/reindex.ts"
+    "search:reindex": "cross-env NODE_OPTIONS=--no-deprecation tsx src/search/reindex.ts",
+    "demo:reset": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/reset.ts && cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/index.ts && cross-env NODE_OPTIONS=--no-deprecation tsx src/search/reindex.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",

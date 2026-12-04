@@ -11,7 +11,7 @@
     "build:client": "pnpm --dir client build",
     "build:cms": "pnpm --dir cms build",
     "seed": "pnpm --dir cms seed",
-    "demo:reset": "pnpm --dir cms seed",
+    "demo:reset": "pnpm --dir cms demo:reset",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
@@ -20,7 +20,7 @@
     "eval:agent": "node evals/agent/run.mjs",
     "dev:agent": "cd agent && .venv/bin/uvicorn app.main:app --reload --port 8002",
     "test:agent": "cd agent && .venv/bin/pytest -q",
-    "lint:agent": "cd agent && .venv/bin/ruff check app tests && .venv/bin/mypy app"
+    "lint:agent": "cd agent && .venv/bin/ruff check app tests && .venv/bin/mypy --config-file mypy.ini app"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

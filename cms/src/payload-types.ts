@@ -78,6 +78,7 @@ export interface Config {
     conversations: Conversation;
     orders: Order;
     notifications: Notification;
+    refunds: Refund;
     'stock-reservations': StockReservation;
     'webhook-events': WebhookEvent;
     banners: Banner;
@@ -105,6 +106,7 @@ export interface Config {
     conversations: ConversationsSelect<false> | ConversationsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    refunds: RefundsSelect<false> | RefundsSelect<true>;
     'stock-reservations': StockReservationsSelect<false> | StockReservationsSelect<true>;
     'webhook-events': WebhookEventsSelect<false> | WebhookEventsSelect<true>;
     banners: BannersSelect<false> | BannersSelect<true>;
@@ -577,6 +579,22 @@ export interface Notification {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "refunds".
+ */
+export interface Refund {
+  id: number;
+  order: number | Order;
+  amountCentavos: number;
+  reason: string;
+  status: 'pending' | 'succeeded' | 'failed';
+  providerReference?: string | null;
+  processedBy?: string | null;
+  processedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "stock-reservations".
  */
 export interface StockReservation {
@@ -840,6 +858,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'notifications';
         value: number | Notification;
+      } | null)
+    | ({
+        relationTo: 'refunds';
+        value: number | Refund;
       } | null)
     | ({
         relationTo: 'stock-reservations';
@@ -1259,6 +1281,21 @@ export interface NotificationsSelect<T extends boolean = true> {
   error?: T;
   attempts?: T;
   sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "refunds_select".
+ */
+export interface RefundsSelect<T extends boolean = true> {
+  order?: T;
+  amountCentavos?: T;
+  reason?: T;
+  status?: T;
+  providerReference?: T;
+  processedBy?: T;
+  processedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
