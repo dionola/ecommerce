@@ -131,6 +131,10 @@ export async function searchEndpoint(req: PayloadRequest): Promise<Response> {
     if (!q.trim()) return Response.json({ docs: [], totalDocs: 0 })
     const page = Math.max(1, Number(params?.get('page') ?? 1))
     const limit = Math.min(50, Math.max(1, Number(params?.get('limit') ?? 20)))
+    const sortParam = params?.get('sort')
+    const sort = ['newest', 'price-asc', 'price-desc', 'name'].includes(sortParam ?? '')
+      ? (sortParam as 'newest' | 'price-asc' | 'price-desc' | 'name')
+      : undefined
     const result = await searchProducts(req.payload, {
       q,
       category: params?.get('category') ?? undefined,
@@ -144,6 +148,7 @@ export async function searchEndpoint(req: PayloadRequest): Promise<Response> {
       page,
       limit,
       mode: params?.get('mode') === 'fts' ? 'fts' : 'hybrid',
+      sort,
     })
     const start = (page - 1) * limit
     return Response.json({

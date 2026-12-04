@@ -196,6 +196,47 @@ export type SearchParams = {
   page?: number
   limit?: number
   mode?: 'hybrid' | 'fts'
+  sort?: 'newest' | 'price-asc' | 'price-desc' | 'name'
+}
+
+type SearchDoc = {
+  id: string | number
+  title?: string | null
+  priceCentavos?: number | null
+}
+
+type RankedEntry = {
+  doc: SearchDoc
+  signal: boolean
+  wordHits: number
+  titleHits: number
+  exact: number
+  score: number
+}
+
+function sortRanked(ranked: RankedEntry[], sort: SearchParams['sort']): void {
+  if (sort === 'price-asc' || sort === 'price-desc') {
+    const direction = sort === 'price-asc' ? 1 : -1
+    ranked.sort(
+      (left, right) =>
+        direction *
+        (Number(left.doc.priceCentavos ?? 0) - Number(right.doc.priceCentavos ?? 0)),
+    )
+    return
+  }
+  if (sort === 'name') {
+    ranked.sort((left, right) =>
+      String(left.doc.title ?? '').localeCompare(String(right.doc.title ?? '')),
+    )
+    return
+  }
+  ranked.sort(
+    (left, right) =>
+      right.exact - left.exact ||
+      right.wordHits - left.wordHits ||
+      right.titleHits - left.titleHits ||
+      right.score - left.score,
+  )
 }
 
 export async function searchProducts(payload: Payload, params: SearchParams) {
@@ -291,13 +332,7 @@ export async function searchProducts(payload: Payload, params: SearchParams) {
     // Keep only candidates with at least one real query token in the title or
     // description.
     .filter((entry) => entry.signal)
-  ranked.sort(
-    (left, right) =>
-      right.exact - left.exact ||
-      right.wordHits - left.wordHits ||
-      right.titleHits - left.titleHits ||
-      right.score - left.score,
-  )
+  sortRanked(ranked as RankedEntry[], params.sort)
   const docs = ranked.map((entry) => entry.doc)
   return { docs, totalDocs: docs.length }
 }

@@ -81,6 +81,7 @@ export async function getProducts(
         minPriceCentavos: filters.minPriceCentavos,
         maxPriceCentavos: filters.maxPriceCentavos,
         inStock: filters.inStock,
+        sort: filters.sort,
         page,
         limit,
       },
