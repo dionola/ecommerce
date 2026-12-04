@@ -14,6 +14,7 @@ import {
 import { toast } from '../components/ui/toaster'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart } from '../contexts/CartContext'
+import { ProductImage } from '../components/ProductImage'
 import { formatCurrency } from '../lib/currency'
 import { cn } from '../lib/utils'
 import { useSeo } from '../lib/seo'
@@ -193,7 +194,7 @@ export default function ProductDetail() {
               {images.map((image, index) => (
                 <CarouselItem key={`${image}-${index}`}>
                   <div className="aspect-[3/4] bg-secondary overflow-hidden">
-                    <img
+                    <ProductImage
                       src={image}
                       alt={`${product.name} — view ${index + 1}`}
                       className="w-full h-full object-cover"
@@ -217,7 +218,7 @@ export default function ProductDetail() {
                     current === index ? 'border-black' : 'border-transparent opacity-50 grayscale',
                   )}
                 >
-                  <img src={image} alt="" className="w-full h-full object-cover" />
+                  <ProductImage src={image} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>

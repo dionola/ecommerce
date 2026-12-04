@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toaster'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart } from '../contexts/CartContext'
+import { ProductImage } from '../components/ProductImage'
 import { formatCurrency } from '../lib/currency'
 import {
   getWishlist,
@@ -104,7 +105,7 @@ export default function Wishlist() {
             return (
               <div key={product.id} className="border border-border overflow-hidden group">
                 <Link to={`/product/${product.slug}`}>
-                  <img
+                  <ProductImage
                     src={product.mainImage}
                     alt={product.name}
                     className="w-full aspect-[3/4] object-cover group-hover:scale-105 transition-transform"

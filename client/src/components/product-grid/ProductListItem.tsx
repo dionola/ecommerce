@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import { Heart, Loader2 } from "lucide-react"
+import { ProductImage } from "../ProductImage"
 import { ProductStatusBadge } from "../ProductStatusBadge"
 import { formatCurrency } from "../../lib/currency"
 import type { Product } from "../../types/product"
@@ -24,8 +25,8 @@ export function ProductListItem({
   return (
     <div className="group flex gap-8 border-b border-border pb-8">
       <Link to={`/product/${product.slug}`} className="flex-shrink-0 w-48 h-64 overflow-hidden bg-secondary relative group/image">
-        <img
-          src={product.mainImage || "/placeholder.svg"}
+        <ProductImage
+          src={product.mainImage}
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ease-out"
         />

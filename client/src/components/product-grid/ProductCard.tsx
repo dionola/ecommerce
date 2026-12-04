@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import { Heart, Loader2 } from "lucide-react"
+import { ProductImage } from "../ProductImage"
 import { ProductStatusBadge } from "../ProductStatusBadge"
 import { formatCurrency } from "../../lib/currency"
 import type { Product } from "../../types/product"
@@ -25,8 +26,8 @@ export function ProductCard({
     <div className="group block">
       <Link to={`/product/${product.slug}`} className="block">
         <div className="aspect-[3/4] overflow-hidden bg-secondary mb-6 relative group/image">
-          <img
-            src={product.mainImage || "/placeholder.svg"}
+          <ProductImage
+            src={product.mainImage}
             alt={product.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ease-out"
           />

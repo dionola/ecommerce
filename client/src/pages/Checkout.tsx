@@ -8,6 +8,7 @@ import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart } from '../contexts/CartContext'
+import { ProductImage } from '../components/ProductImage'
 import { formatCurrency } from '../lib/currency'
 import { getAddresses, saveAddress, type SavedAddress } from '../services/addresses'
 import { checkout, quoteShipping } from '../services/checkout'
@@ -277,7 +278,7 @@ export default function Checkout() {
               const product = toProduct(item.product)
               return (
                 <div key={item.id} className="flex gap-3">
-                  <img src={product.mainImage} alt={product.name} className="w-14 h-16 object-cover" />
+                  <ProductImage src={product.mainImage} alt={product.name} className="w-14 h-16 object-cover" />
                   <div className="flex-1 text-xs">
                     <p className="font-bold uppercase">{product.name}</p>
                     <p className="text-muted-foreground">{item.variantName} · ×{item.quantity}</p>

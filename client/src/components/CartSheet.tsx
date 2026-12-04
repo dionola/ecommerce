@@ -3,6 +3,7 @@ import { Loader2, Minus, Plus, ShoppingBag, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import { useCart } from '../contexts/CartContext'
+import { ProductImage } from './ProductImage'
 import { formatCurrency } from '../lib/currency'
 import { toProduct } from '../types/product'
 import { Button } from './ui/button'
@@ -92,7 +93,7 @@ export function CartSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
                           navigate(`/product/${product.slug}`)
                         }}
                       >
-                        <img src={product.mainImage} alt={product.name} className="w-full h-full object-cover" />
+                        <ProductImage src={product.mainImage} alt={product.name} className="w-full h-full object-cover" />
                       </button>
                       <div className="flex-1 flex flex-col justify-between py-1">
                         <div>
