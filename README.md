@@ -38,6 +38,7 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 
 - Payload admin with owner / staff / support roles, audit log, orders and stock reservations.
 - Catalog: the real v1 import — 897 products, 2,841 H&M image URLs, 57 categories, variants with stock. A 12-product demo seed remains for empty databases.
+- Orders: 20 historical v1 orders imported with anonymized customers and addresses for the admin dashboard.
 - Storefront: home hero, catalog filters, product detail with variant picker, guest cart, wishlist, checkout, order status.
 - Server-side guest cart keyed by an HttpOnly cookie; cart merges when a customer signs in.
 - Customer auth: Google Identity Services endpoint plus a **local-only mock sign-in** while no OAuth client is configured.
@@ -48,6 +49,7 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 - Hybrid search with FTS + trigram + pgvector RRF, a 70-query eval, and a local embedding adapter.
 - FastAPI + LangGraph shopping assistant with product search, policy RAG citations, order status, handoff, and a streaming web widget.
 - Import the v1 catalog with `V1_DATABASE_URL=... pnpm --dir cms import:v1`.
+- Import anonymized v1 order history with `V1_DATABASE_URL=... pnpm --dir cms import:v1-orders`.
 - Unit tests and coverage gates on shared logic; production builds for both apps.
 
 ## Evals

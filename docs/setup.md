@@ -72,6 +72,14 @@ pnpm --dir cms search:index
 The fixture contains the 897-product v1 catalog with its external image URLs and no
 customer data. It is the same catalog the search eval is scored against.
 
+To populate the admin dashboard with the v1 order history, run the order importer after
+the catalog import. It keeps order totals, dates, items and statuses, but replaces names,
+emails, phone numbers and street addresses with anonymized values:
+
+```bash
+V1_DATABASE_URL="postgresql://..." pnpm --dir cms import:v1-orders
+```
+
 The seeded owner comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Defaults are
 `owner@tindahan.ph` / `ChangeMe123!`. Change them before any shared deployment.
 
