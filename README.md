@@ -1,63 +1,33 @@
-# E-Commerce Store
+# PH Commerce Platform
 
-Full-stack e-commerce application with a customer storefront, admin panel, and real payment integration. The project includes two independent backend implementations — one in TypeScript/Express and one in ASP.NET Core — both serving the same React frontend.
+A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/Stripe checkout, Lalamove delivery, hybrid Taglish search, and a LangGraph shopping assistant for web, Messenger and Instagram.
 
-[![e-commerce](https://ejyic7eskr7jje45.public.blob.vercel-storage.com/ecommerce-thumbnail.png)](https://ecommerce.dionola.com)
+> **Status: v2 in progress.** The v1 dual-backend app is preserved at tag **`v1-dual-backend`**. The v2 build plan and acceptance criteria live in [`PLAN.md`](PLAN.md); the v1 audit is in [`docs/audit-v1.md`](docs/audit-v1.md).
 
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
-![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-239120?style=flat&logo=csharp&logoColor=white)
-![.NET](https://img.shields.io/badge/.NET-512BD4?style=flat&logo=dotnet&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
-![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?style=flat&logo=microsoftsqlserver&logoColor=white)
-![AWS Cognito](https://img.shields.io/badge/AWS_Cognito-FF9900?style=flat&logo=amazonaws&logoColor=white)
-![Stripe](https://img.shields.io/badge/Stripe-635BFF?style=flat&logo=stripe&logoColor=white)
-![Zod](https://img.shields.io/badge/Zod-3E67B1?style=flat&logo=zod&logoColor=white)
+## Why v2
 
----
+v1 proved the storefront and admin flows, but ran two parallel backends (Express and ASP.NET Core), had no schema migrations or webhooks, decremented stock at order creation, and could not support guest checkout. v2 keeps the strongest asset — the React storefront — and rebuilds the platform around a single CMS-owned data model.
 
-## Structure
+## Target structure
 
-- `client/` — React + Vite frontend
-- `server/` — Express + TypeScript backend (PostgreSQL, AWS Cognito)
-- `server-dotnet/` — ASP.NET Core backend (SQL Server, ASP.NET Identity)
-
-## Main Features
-
-- Customer storefront with product catalog, cart, and wishlist
-- Role-based access control (customer / admin / superadmin)
-- Stripe Checkout session integration
-- Admin panel — products, orders, promos, manufacturers, users, banner
-- **TypeScript server:** AWS Cognito auth (email/password + Google OAuth), Swagger API docs, Vitest + Supertest integration tests
-- **ASP.NET Core server:** ASP.NET Identity bearer-token auth, EF Core migrations, xUnit integration tests
-
-## Run
-
-### TypeScript server
-
-```bash
-cd client && pnpm install
-cd ../server && pnpm install
+```text
+client/   React 19 + Vite storefront
+cms/      Payload 3 (Next.js) admin + REST API
+agent/    Python 3.12 + FastAPI + LangGraph
+infra/    AWS CDK (TypeScript)
+evals/    Versioned datasets, runners, published results
+docs/     Architecture, ADRs, setup, deploy, learning notes
 ```
 
-```bash
-cd client && pnpm dev
-cd server && pnpm dev
-```
+## Local development
 
-### ASP.NET Core server (dotnet branch)
+Not available yet — Phase 1 is waiting for plan approval. The v1 client can still be inspected from the tag:
 
 ```bash
-cd server-dotnet
-dotnet restore
-dotnet run --project src/Ecommerce.Api
+git worktree add ../ecommerce-v1 v1-dual-backend
 ```
 
-See `server-dotnet/README.md` for configuration and database setup.
+## Documentation
 
-## Notes
-
-- Each workspace (`client`, `server`, `server-dotnet`) has its own README with setup details.
-- This repo also contains a large local image/data set used for seeded catalog content.
+- [Plan](PLAN.md)
+- [v1 audit](docs/audit-v1.md)
