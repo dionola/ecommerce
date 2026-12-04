@@ -107,6 +107,56 @@ export async function googleAuthEndpoint(req: PayloadRequest): Promise<Response>
   )
 }
 
+export async function mockAuthEndpoint(req: PayloadRequest): Promise<Response> {
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_MOCK_AUTH !== 'true') {
+    return Response.json({ error: 'Mock sign-in is disabled' }, { status: 404 })
+  }
+  if (!allowedOrigin(req)) return forbidden()
+
+  const body = (await req.json?.()) as { email?: string; name?: string } | undefined
+  const email = (body?.email || 'demo@tindahan.ph').toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return Response.json({ error: 'Invalid email' }, { status: 400 })
+  }
+
+  const existing = await req.payload.find({
+    collection: 'customers',
+    where: { email: { equals: email } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const now = new Date().toISOString()
+  const current = existing.docs[0] as CustomerRecord | undefined
+  const customer = current
+    ? ((await req.payload.update({
+        collection: 'customers',
+        id: current.id,
+        data: { lastLoginAt: now },
+        overrideAccess: true,
+        req,
+      })) as CustomerRecord)
+    : ((await req.payload.create({
+        collection: 'customers',
+        data: {
+          email,
+          name: body?.name || 'Demo Customer',
+          lastLoginAt: now,
+          consentAt: now,
+          consentVersion: 'mock-local',
+        },
+        overrideAccess: true,
+        req,
+      })) as CustomerRecord)
+
+  const token = await signCustomerSession(String(customer.id))
+  return Response.json(
+    { customer: safeCustomer(customer) },
+    { headers: { 'Set-Cookie': sessionCookie(token) } },
+  )
+}
+
 export async function meEndpoint(req: PayloadRequest): Promise<Response> {
   const token = readCookie(req, CUSTOMER_COOKIE)
   const customerId = token ? await verifyCustomerSession(token) : null

@@ -6,6 +6,7 @@ import {
   getCustomer,
   googleSignIn,
   mergeCart,
+  mockSignIn,
   signOut as apiSignOut,
 } from '../services/customer'
 
@@ -14,6 +15,7 @@ interface AuthContextType {
   isAuthenticated: boolean
   loading: boolean
   signInWithGoogle: (credential: string, consentVersion?: string) => Promise<void>
+  signInAsDemo: (email?: string) => Promise<void>
   signOut: () => Promise<void>
   refresh: () => Promise<void>
 }
@@ -42,6 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const signInAsDemo = useCallback(async (email?: string) => {
+    const next = await mockSignIn(email)
+    setCustomer(next)
+    await mergeCart().catch(() => undefined)
+  }, [])
+
   const signOut = useCallback(async () => {
     await apiSignOut()
     setCustomer(null)
@@ -54,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(customer),
         loading,
         signInWithGoogle,
+        signInAsDemo,
         signOut,
         refresh,
       }}

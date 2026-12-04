@@ -30,6 +30,14 @@ export async function googleSignIn(
   return data.customer
 }
 
+export async function mockSignIn(email?: string): Promise<Customer> {
+  const data = await cmsFetch<{ customer: Customer }>('/api/store/auth/mock', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+  return data.customer
+}
+
 export async function signOut(): Promise<void> {
   await cmsFetch('/api/store/auth/logout', { method: 'POST' })
 }

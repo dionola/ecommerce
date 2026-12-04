@@ -21,7 +21,12 @@ import { Promos } from './collections/Promos'
 import { Users } from './collections/Users'
 import { Wishlists } from './collections/Wishlists'
 import { Settings } from './globals/Settings'
-import { googleAuthEndpoint, logoutEndpoint, meEndpoint } from './endpoints/customerAuth'
+import {
+  googleAuthEndpoint,
+  logoutEndpoint,
+  meEndpoint,
+  mockAuthEndpoint,
+} from './endpoints/customerAuth'
 import {
   addCartItemEndpoint,
   clearCartEndpoint,
@@ -69,6 +74,7 @@ export default buildConfig({
   endpoints: [
     { path: '/health', method: 'get', handler: healthEndpoint },
     { path: '/store/auth/google', method: 'post', handler: googleAuthEndpoint },
+    { path: '/store/auth/mock', method: 'post', handler: mockAuthEndpoint },
     { path: '/store/auth/me', method: 'get', handler: meEndpoint },
     { path: '/store/auth/logout', method: 'post', handler: logoutEndpoint },
     { path: '/store/cart', method: 'get', handler: getCartEndpoint },
