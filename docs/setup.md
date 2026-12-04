@@ -80,6 +80,17 @@ emails, phone numbers and street addresses with anonymized values:
 V1_DATABASE_URL="postgresql://..." pnpm --dir cms import:v1-orders
 ```
 
+Some v1 image URLs have expired at H&M. Check them with:
+
+```bash
+pnpm --dir cms images:check              # report only
+pnpm --dir cms images:check --prune --fixture
+```
+
+`--prune` removes broken rows from the local database and `--fixture` updates the committed
+catalog fixture. Products with no remaining image render the local placeholder. The original
+URLs are still preserved in the v1 dump on the Desktop.
+
 The seeded owner comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Defaults are
 `owner@tindahan.ph` / `ChangeMe123!`. Change them before any shared deployment.
 
