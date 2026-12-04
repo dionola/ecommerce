@@ -75,6 +75,7 @@ export interface Config {
     products: Product;
     carts: Cart;
     wishlists: Wishlist;
+    conversations: Conversation;
     orders: Order;
     notifications: Notification;
     'stock-reservations': StockReservation;
@@ -101,6 +102,7 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     carts: CartsSelect<false> | CartsSelect<true>;
     wishlists: WishlistsSelect<false> | WishlistsSelect<true>;
+    conversations: ConversationsSelect<false> | ConversationsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     'stock-reservations': StockReservationsSelect<false> | StockReservationsSelect<true>;
@@ -428,6 +430,33 @@ export interface Wishlist {
     | {
         product: number | Product;
         addedAt: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations".
+ */
+export interface Conversation {
+  id: number;
+  channel: 'messenger' | 'instagram' | 'web';
+  externalUserId: string;
+  displayName?: string | null;
+  customer?: (number | null) | Customer;
+  status: 'open' | 'handoff' | 'closed';
+  assignedTo?: (number | null) | User;
+  lastMessageAt?: string | null;
+  handoffReason?: string | null;
+  messages?:
+    | {
+        direction: 'inbound' | 'outbound';
+        text: string;
+        at: string;
+        messageId?: string | null;
+        actor?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -801,6 +830,10 @@ export interface PayloadLockedDocument {
         value: number | Wishlist;
       } | null)
     | ({
+        relationTo: 'conversations';
+        value: number | Conversation;
+      } | null)
+    | ({
         relationTo: 'orders';
         value: number | Order;
       } | null)
@@ -1130,6 +1163,32 @@ export interface WishlistsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations_select".
+ */
+export interface ConversationsSelect<T extends boolean = true> {
+  channel?: T;
+  externalUserId?: T;
+  displayName?: T;
+  customer?: T;
+  status?: T;
+  assignedTo?: T;
+  lastMessageAt?: T;
+  handoffReason?: T;
+  messages?:
+    | T
+    | {
+        direction?: T;
+        text?: T;
+        at?: T;
+        messageId?: T;
+        actor?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
@@ -1419,6 +1478,16 @@ export interface Setting {
     facebook?: string | null;
     instagram?: string | null;
   };
+  chatbot?: {
+    messengerEnabled?: boolean | null;
+    instagramEnabled?: boolean | null;
+    tone?: ('english' | 'taglish' | 'tagalog') | null;
+    handoffMessage?: string | null;
+    /**
+     * Messenger Page ID (not a secret).
+     */
+    metaPageId?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1446,6 +1515,15 @@ export interface SettingsSelect<T extends boolean = true> {
     | {
         facebook?: T;
         instagram?: T;
+      };
+  chatbot?:
+    | T
+    | {
+        messengerEnabled?: T;
+        instagramEnabled?: T;
+        tone?: T;
+        handoffMessage?: T;
+        metaPageId?: T;
       };
   updatedAt?: T;
   createdAt?: T;

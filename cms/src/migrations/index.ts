@@ -5,6 +5,7 @@ import * as migration_20261204_104155_cod_limit from './20261204_104155_cod_limi
 import * as migration_20261204_104947_delivery_notifications from './20261204_104947_delivery_notifications';
 import * as migration_20261204_105549_customer_addresses from './20261204_105549_customer_addresses';
 import * as migration_20261204_202642_embedding_jobs from './20261204_202642_embedding_jobs';
+import * as migration_20261204_203210_channels from './20261204_203210_channels';
 import * as migration_20261205_vector_search from './20261205_vector_search';
 
 export const migrations = [
@@ -42,6 +43,11 @@ export const migrations = [
     up: migration_20261204_202642_embedding_jobs.up,
     down: migration_20261204_202642_embedding_jobs.down,
     name: '20261204_202642_embedding_jobs',
+  },
+  {
+    up: migration_20261204_203210_channels.up,
+    down: migration_20261204_203210_channels.down,
+    name: '20261204_203210_channels',
   },
   {
     up: migration_20261205_vector_search.up,

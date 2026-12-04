@@ -224,6 +224,12 @@ async function seedSettings(): Promise<void> {
       freeShippingThresholdCentavos: 300000,
       payments: { codEnabled: true, codMaxCentavos: 500000, onlinePaymentEnabled: true },
       social: { facebook: 'https://facebook.com', instagram: 'https://instagram.com' },
+      chatbot: {
+        messengerEnabled: true,
+        instagramEnabled: true,
+        tone: 'taglish',
+        handoffMessage: 'I’m connecting you to a human from our team.',
+      },
     },
     overrideAccess: true,
   })

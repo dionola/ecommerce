@@ -24,6 +24,14 @@ const config = [
     },
   },
   {
+    files: ['src/channels/**/*.ts'],
+    rules: {
+      // TODO(phase-5 cleanup): split event parsing from conversation persistence.
+      complexity: ['error', 35],
+      'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     files: ['src/search/**/*.ts', 'src/endpoints/commerceEndpoints.ts'],
     rules: {
       // TODO(phase-3 cleanup): split filter parsing and ranking.

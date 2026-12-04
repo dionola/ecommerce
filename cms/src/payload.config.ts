@@ -11,6 +11,7 @@ import { Banners } from './collections/Banners'
 import { Brands } from './collections/Brands'
 import { Carts } from './collections/Carts'
 import { Categories } from './collections/Categories'
+import { Conversations } from './collections/Conversations'
 import { Customers } from './collections/Customers'
 import { EmbeddingJobs } from './collections/EmbeddingJobs'
 import { Faqs } from './collections/Faqs'
@@ -61,6 +62,7 @@ import {
   shippingQuoteEndpoint,
 } from './endpoints/commerceEndpoints'
 import { healthEndpoint } from './endpoints/health'
+import { metaVerifyEndpoint, metaWebhookEndpoint } from './endpoints/metaEndpoints'
 import {
   addWishlistItemEndpoint,
   clearWishlistEndpoint,
@@ -95,6 +97,7 @@ export default buildConfig({
     Products,
     Carts,
     Wishlists,
+    Conversations,
     Orders,
     Notifications,
     StockReservations,
@@ -138,6 +141,8 @@ export default buildConfig({
     { path: '/store/addresses/:addressId', method: 'delete', handler: deleteAddressEndpoint },
     { path: '/store/shipping/quote', method: 'post', handler: shippingQuoteEndpoint },
     { path: '/store/jobs/release-reservations', method: 'post', handler: releaseReservationsEndpoint },
+    { path: '/webhooks/meta', method: 'get', handler: metaVerifyEndpoint },
+    { path: '/webhooks/meta', method: 'post', handler: metaWebhookEndpoint },
     { path: '/webhooks/lalamove', method: 'post', handler: lalamoveWebhookEndpoint },
     { path: '/webhooks/paymongo', method: 'post', handler: paymongoWebhookEndpoint },
   ],

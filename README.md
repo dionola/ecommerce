@@ -2,7 +2,7 @@
 
 A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/Stripe checkout, Lalamove delivery, hybrid Taglish search, and a LangGraph shopping assistant for web, Messenger and Instagram.
 
-> **Status: Phases 1–4 working locally.** Catalog, checkout, stock reservations, mock PayMongo, COD, Lalamove mock/webhook, email outbox, PDF receipts, saved addresses, reorder, admin dashboard, hybrid search, and the LangGraph chat assistant all run against local Postgres. Real provider keys, Messenger/Instagram, the AWS profile, and final polish are next.
+> **Status: Phases 1–5 working locally.** Catalog, checkout, stock reservations, mock PayMongo, COD, Lalamove mock/webhook, email outbox, PDF receipts, saved addresses, reorder, admin dashboard, hybrid search, and the LangGraph chat assistant all run against local Postgres. Meta/Messenger/Instagram webhooks and human takeover work locally. Real provider keys, the AWS profile, and final polish are next.
 
 ## Stack
 
@@ -105,6 +105,8 @@ pnpm demo:reset
 - [Phase 2 learning notes](docs/learn/phase-2.md)
 - [Phase 3 learning notes](docs/learn/phase-3.md)
 - [Phase 4 learning notes](docs/learn/phase-4.md)
+- [Phase 5 learning notes](docs/learn/phase-5.md)
+- [Facebook Page setup guide](docs/facebook-page-guide.md)
 
 ## History
 

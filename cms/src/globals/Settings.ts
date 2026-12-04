@@ -81,5 +81,29 @@ export const Settings: GlobalConfig = {
         { name: 'instagram', type: 'text' },
       ],
     },
+    {
+      name: 'chatbot',
+      type: 'group',
+      fields: [
+        { name: 'messengerEnabled', type: 'checkbox', defaultValue: true },
+        { name: 'instagramEnabled', type: 'checkbox', defaultValue: true },
+        {
+          name: 'tone',
+          type: 'select',
+          defaultValue: 'taglish',
+          options: [
+            { label: 'English', value: 'english' },
+            { label: 'Taglish', value: 'taglish' },
+            { label: 'Tagalog', value: 'tagalog' },
+          ],
+        },
+        {
+          name: 'handoffMessage',
+          type: 'textarea',
+          defaultValue: 'I’m connecting you to a human from our team.',
+        },
+        { name: 'metaPageId', type: 'text', admin: { description: 'Messenger Page ID (not a secret).' } },
+      ],
+    },
   ],
 }
