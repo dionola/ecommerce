@@ -17,6 +17,13 @@ const config = [
     },
   },
   {
+    files: ['src/components/Dashboard.tsx'],
+    rules: {
+      // TODO(phase-2 cleanup): extract stat cards and tables.
+      'max-lines-per-function': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     files: ['src/commerce/**/*.ts'],
     rules: {
       // TODO(phase-2 cleanup): split checkout into quote, order, and payment modules.

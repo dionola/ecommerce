@@ -14,7 +14,8 @@
     "demo:reset": "pnpm --dir cms seed",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test",
+    "test:e2e": "playwright test"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -23,5 +24,8 @@
       "@tailwindcss/oxide",
       "unrs-resolver"
     ]
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

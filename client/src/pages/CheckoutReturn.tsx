@@ -3,8 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle, Loader2, XCircle } from 'lucide-react'
 
 import { Button } from '../components/ui/button'
+import { useCart } from '../contexts/CartContext'
+import { CMS_URL } from '../lib/cms'
 import { formatCurrency } from '../lib/currency'
-import { cancelOrder, getOrder, mockPay, type Order } from '../services/checkout'
+import { toast } from '../components/ui/toaster'
+import { cancelOrder, getOrder, mockPay, reorder, type Order } from '../services/checkout'
 
 export default function CheckoutReturn() {
   const [params] = useSearchParams()
@@ -14,7 +17,9 @@ export default function CheckoutReturn() {
   const [loading, setLoading] = useState(true)
   const [paying, setPaying] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [reordering, setReordering] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { refreshCart } = useCart()
 
   const load = useCallback(async () => {
     if (!orderNumber) return
@@ -56,6 +61,24 @@ export default function CheckoutReturn() {
       setError(err instanceof Error ? err.message : 'Could not cancel the order')
     } finally {
       setCancelling(false)
+    }
+  }
+
+  const handleReorder = async () => {
+    if (!order) return
+    setReordering(true)
+    try {
+      await reorder(order.orderNumber, token)
+      await refreshCart()
+      toast({ title: 'Items added to your bag', variant: 'success' })
+    } catch (err) {
+      toast({
+        title: 'Could not reorder',
+        description: err instanceof Error ? err.message : 'Try again',
+        variant: 'destructive',
+      })
+    } finally {
+      setReordering(false)
     }
   }
 
@@ -116,6 +139,12 @@ export default function CheckoutReturn() {
           <div className="flex justify-between font-bold text-lg"><span>Total</span><span>{formatCurrency(order.totalCentavos)}</span></div>
         </div>
         <div className="border-t border-border pt-4 text-xs text-muted-foreground">
+          {order.trackingNumber && (
+            <p className="mb-2 text-foreground">
+              Tracking: <span className="font-bold">{order.trackingNumber}</span>
+              {order.shippingProvider ? ` · ${order.shippingProvider}` : ''}
+            </p>
+          )}
           <p>{order.shippingAddress.recipient} · {order.shippingAddress.phone}</p>
           <p>
             {order.shippingAddress.street}, {order.shippingAddress.barangay},{' '}
@@ -141,6 +170,15 @@ export default function CheckoutReturn() {
             <Link to="/" className="flex-1"><Button variant="outline" className="w-full">Continue shopping</Button></Link>
             <Link to="/orders" className="flex-1"><Button variant="outline" className="w-full">View orders</Button></Link>
           </div>
+          <Button variant="outline" onClick={handleReorder} disabled={reordering} className="w-full">
+            {reordering ? 'Adding…' : 'Reorder these items'}
+          </Button>
+          <a
+            href={`${CMS_URL}/api/store/receipts/${encodeURIComponent(order.orderNumber)}${token ? `?token=${encodeURIComponent(token)}` : ''}`}
+            className="block text-center text-[10px] font-bold uppercase tracking-[0.3em] underline underline-offset-4 text-muted-foreground hover:text-foreground"
+          >
+            Download PDF receipt
+          </a>
           {paid && !['preparing', 'shipped', 'delivered'].includes(order.status) && (
             <Button
               variant="outline"

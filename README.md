@@ -76,6 +76,7 @@ pnpm demo:reset
 - [Local setup](docs/setup.md)
 - [Architecture](docs/architecture.md)
 - [Phase 1 learning notes](docs/learn/phase-1.md)
+- [Phase 2 learning notes](docs/learn/phase-2.md)
 
 ## History
 

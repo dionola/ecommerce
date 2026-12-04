@@ -8,6 +8,10 @@ import {
   mockPayOrder,
 } from '../commerce/checkout'
 import { currentCustomerId } from './cartHelpers'
+import { handleLalamoveWebhook } from '../commerce/deliveryWebhook'
+import { handlePaymongoWebhook } from '../commerce/paymentWebhook'
+import { createReceipt } from '../commerce/receipt'
+import { reorder } from '../commerce/reorder'
 import { releaseExpiredReservations } from '../commerce/reservations'
 import { quoteShipping } from '../commerce/shipping'
 
@@ -89,6 +93,50 @@ export async function myOrdersEndpoint(req: PayloadRequest): Promise<Response> {
   } catch (error) {
     return errorResponse(error)
   }
+}
+
+export async function reorderEndpoint(req: PayloadRequest): Promise<Response> {
+  try {
+    const orderNumber = String(req.routeParams?.orderNumber ?? '')
+    const body = (await req.json?.()) as { token?: string } | undefined
+    const token = body?.token ?? req.searchParams?.get('token') ?? null
+    return Response.json(await reorder(req.payload, req, orderNumber, token))
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+export async function receiptEndpoint(req: PayloadRequest): Promise<Response> {
+  try {
+    const orderNumber = String(req.routeParams?.orderNumber ?? '')
+    const token = req.searchParams?.get('token') ?? null
+    const order = await authorizeOrder(req.payload, req, orderNumber, token)
+    const pdf = await createReceipt(order as never)
+    return new Response(pdf as BodyInit, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${orderNumber}.pdf"`,
+      },
+    })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+export async function paymongoWebhookEndpoint(req: PayloadRequest): Promise<Response> {
+  const raw = await req.text?.()
+  const result = await handlePaymongoWebhook(req.payload, req, req.headers, raw ?? '')
+  if (!result.ok) return Response.json(result, { status: 401 })
+  return Response.json(result)
+}
+
+export async function lalamoveWebhookEndpoint(req: PayloadRequest): Promise<Response> {
+  const body = (await req.json?.()) as
+    | { eventId?: string; bookingId?: string; status?: string }
+    | undefined
+  const result = await handleLalamoveWebhook(req.payload, req.headers, body ?? {})
+  if (!result.ok) return Response.json(result, { status: 401 })
+  return Response.json(result)
 }
 
 export async function shippingQuoteEndpoint(req: PayloadRequest): Promise<Response> {

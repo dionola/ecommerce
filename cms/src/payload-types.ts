@@ -76,6 +76,7 @@ export interface Config {
     carts: Cart;
     wishlists: Wishlist;
     orders: Order;
+    notifications: Notification;
     'stock-reservations': StockReservation;
     'webhook-events': WebhookEvent;
     banners: Banner;
@@ -100,6 +101,7 @@ export interface Config {
     carts: CartsSelect<false> | CartsSelect<true>;
     wishlists: WishlistsSelect<false> | WishlistsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     'stock-reservations': StockReservationsSelect<false> | StockReservationsSelect<true>;
     'webhook-events': WebhookEventsSelect<false> | WebhookEventsSelect<true>;
     banners: BannersSelect<false> | BannersSelect<true>;
@@ -196,6 +198,26 @@ export interface Customer {
    */
   consentVersion?: string | null;
   lastLoginAt?: string | null;
+  addresses?:
+    | {
+        label?: string | null;
+        recipient: string;
+        phone: string;
+        region: string;
+        province?: string | null;
+        city: string;
+        barangay: string;
+        street: string;
+        postalCode?: string | null;
+        landmark?: string | null;
+        regionCode?: string | null;
+        provinceCode?: string | null;
+        cityCode?: string | null;
+        barangayCode?: string | null;
+        isDefault?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -460,6 +482,11 @@ export interface Order {
     | number
     | boolean
     | null;
+  shippingProvider?: string | null;
+  trackingNumber?: string | null;
+  lalamoveBookingId?: string | null;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
   reservationExpiresAt?: string | null;
   paidAt?: string | null;
   cancelledAt?: string | null;
@@ -495,6 +522,25 @@ export interface Promo {
   usageLimit?: number | null;
   usedCount?: number | null;
   active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications".
+ */
+export interface Notification {
+  id: number;
+  order?: (number | null) | Order;
+  type: 'order_placed' | 'order_paid' | 'order_shipped' | 'order_delivered' | 'order_cancelled' | 'order_refunded';
+  recipient: string;
+  subject: string;
+  body?: string | null;
+  status: 'pending' | 'sent' | 'failed';
+  provider?: string | null;
+  error?: string | null;
+  attempts?: number | null;
+  sentAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -742,6 +788,10 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
+        relationTo: 'notifications';
+        value: number | Notification;
+      } | null)
+    | ({
         relationTo: 'stock-reservations';
         value: number | StockReservation;
       } | null)
@@ -853,6 +903,26 @@ export interface CustomersSelect<T extends boolean = true> {
   consentAt?: T;
   consentVersion?: T;
   lastLoginAt?: T;
+  addresses?:
+    | T
+    | {
+        label?: T;
+        recipient?: T;
+        phone?: T;
+        region?: T;
+        province?: T;
+        city?: T;
+        barangay?: T;
+        street?: T;
+        postalCode?: T;
+        landmark?: T;
+        regionCode?: T;
+        provinceCode?: T;
+        cityCode?: T;
+        barangayCode?: T;
+        isDefault?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1071,6 +1141,11 @@ export interface OrdersSelect<T extends boolean = true> {
         id?: T;
       };
   shippingAddress?: T;
+  shippingProvider?: T;
+  trackingNumber?: T;
+  lalamoveBookingId?: T;
+  shippedAt?: T;
+  deliveredAt?: T;
   reservationExpiresAt?: T;
   paidAt?: T;
   cancelledAt?: T;
@@ -1086,6 +1161,24 @@ export interface OrdersSelect<T extends boolean = true> {
         actor?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications_select".
+ */
+export interface NotificationsSelect<T extends boolean = true> {
+  order?: T;
+  type?: T;
+  recipient?: T;
+  subject?: T;
+  body?: T;
+  status?: T;
+  provider?: T;
+  error?: T;
+  attempts?: T;
+  sentAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

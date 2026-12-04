@@ -4,6 +4,7 @@ import { currentCustomerId, ensureCart, cartItems } from '../endpoints/cartHelpe
 import { fixedDiscount, grandTotal, percentDiscount, vatFromInclusive } from './money'
 import { signOrderToken, verifyOrderToken } from './orderToken'
 import { paymentProvider, type PaymentMethod } from './payments'
+import { bookDelivery } from './delivery'
 import { notifyOrder } from './notifications'
 import { quoteShipping, type ShippingAddress } from './shipping'
 
@@ -333,6 +334,21 @@ export async function createOrder(
     for (const item of lineItems) {
       await decrementStock(payload, req, Number(item.product), String(item.variantId), Number(item.quantity))
     }
+    const booking = await bookDelivery({
+      orderNumber: String(order.orderNumber),
+      shippingAddress: address,
+      totalCentavos,
+    })
+    await payload.update({
+      collection: 'orders',
+      id: orderId,
+      data: {
+        shippingProvider: booking.provider,
+        trackingNumber: booking.trackingNumber,
+        lalamoveBookingId: booking.provider === 'lalamove' ? booking.bookingId : undefined,
+      } as never,
+      overrideAccess: true,
+    })
   } else {
     for (const item of lineItems) {
       await payload.create({
@@ -373,7 +389,7 @@ export async function createOrder(
     overrideAccess: true,
   })) as unknown as Record<string, unknown>
 
-  await notifyOrder('order_placed', saved, email)
+  await notifyOrder(payload, 'order_placed', saved, email)
 
   return {
     order: saved,
@@ -481,7 +497,7 @@ export async function cancelOrder(
     } as never,
     overrideAccess: true,
   })
-  await notifyOrder(status === 'pending_payment' ? 'order_cancelled' : 'order_refunded', updated as never)
+  await notifyOrder(payload, status === 'pending_payment' ? 'order_cancelled' : 'order_refunded', updated as never)
   return updated as unknown as Record<string, unknown>
 }
 
@@ -496,7 +512,17 @@ export async function mockPayOrder(
   }
   const order = await authorizeOrder(payload, req, orderNumberValue, token)
   if (order.status !== 'pending_payment') throw new CheckoutError('Order is not awaiting payment', 409)
+  return markOrderPaid(payload, req, order, 'Mock payment approved')
+}
 
+export async function markOrderPaid(
+  payload: Payload,
+  req: PayloadRequest,
+  order: Record<string, unknown>,
+  note = 'Payment approved',
+  reference?: string,
+): Promise<Record<string, unknown>> {
+  if (order.status !== 'pending_payment') return order
   const orderId = Number(order.id)
   const items = Array.isArray(order.items) ? (order.items as Array<Record<string, unknown>>) : []
   for (const item of items) {
@@ -525,21 +551,34 @@ export async function mockPayOrder(
 
   const now = new Date().toISOString()
   const timeline = Array.isArray(order.timeline) ? (order.timeline as Array<Record<string, unknown>>) : []
-  const updated = await payload.update({
+  await payload.update({
     collection: 'orders',
     id: orderId,
     data: {
       status: 'paid',
       paymentStatus: 'paid',
       paidAt: now,
-      providerReference: `mock_paid_${order.orderNumber}`,
-      timeline: [
-        ...timeline,
-        { status: 'paid', note: 'Mock payment approved', at: now, actor: 'system' },
-      ],
+      providerReference: reference ?? `paid_${order.orderNumber}`,
+      timeline: [...timeline, { status: 'paid', note, at: now, actor: 'system' }],
     } as never,
     overrideAccess: true,
   })
-  await notifyOrder('order_paid', updated as never)
-  return updated as unknown as Record<string, unknown>
+  const booking = await bookDelivery({
+    orderNumber: String(order.orderNumber),
+    shippingAddress: order.shippingAddress as ShippingAddress,
+    totalCentavos: Number(order.totalCentavos),
+  })
+  const withDelivery = (await payload.update({
+    collection: 'orders',
+    id: orderId,
+    data: {
+      shippingProvider: booking.provider,
+      trackingNumber: booking.trackingNumber,
+      lalamoveBookingId: booking.provider === 'lalamove' ? booking.bookingId : undefined,
+    } as never,
+    overrideAccess: true,
+  })) as unknown as Record<string, unknown>
+
+  await notifyOrder(payload, 'order_paid', withDelivery as never)
+  return withDelivery
 }

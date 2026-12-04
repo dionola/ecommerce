@@ -3,8 +3,8 @@ import type { CollectionBeforeChangeHook } from 'payload'
 const ALLOWED: Record<string, string[]> = {
   pending_payment: ['paid', 'cancelled', 'payment_failed'],
   payment_failed: ['pending_payment', 'cancelled'],
-  paid: ['preparing', 'refunded', 'cancelled'],
-  confirmed: ['preparing', 'cancelled', 'refunded'],
+  paid: ['preparing', 'shipped', 'refunded', 'cancelled'],
+  confirmed: ['preparing', 'shipped', 'cancelled', 'refunded'],
   preparing: ['shipped', 'cancelled', 'refunded'],
   shipped: ['delivered'],
   delivered: ['refunded'],

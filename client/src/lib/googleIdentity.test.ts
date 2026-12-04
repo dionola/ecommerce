@@ -40,16 +40,12 @@ describe('renderGoogleButton', () => {
       if (node instanceof HTMLScriptElement) node.onload?.(new Event('load'))
       return node
     })
-    await expect(renderGoogleButton(document.createElement('div'), vi.fn())).rejects.toThrow(
-      'Google sign-in is unavailable',
-    )
+    await expect(renderGoogleButton(document.createElement('div'), vi.fn())).rejects.toMatchObject({ message: 'Google sign-in is unavailable' })
   })
 
   it('rejects when no client id is configured', async () => {
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '')
-    await expect(renderGoogleButton(document.createElement('div'), vi.fn())).rejects.toThrow(
-      'Google sign-in is not configured',
-    )
+    await expect(renderGoogleButton(document.createElement('div'), vi.fn())).rejects.toMatchObject({ message: 'Google sign-in is not configured' })
   })
 
   it('rejects when the Google library does not load', async () => {
@@ -58,8 +54,6 @@ describe('renderGoogleButton', () => {
       if (node instanceof HTMLScriptElement) node.onload?.(new Event('load'))
       return node
     })
-    await expect(renderGoogleButton(document.createElement('div'), vi.fn())).rejects.toThrow(
-      'Google sign-in is unavailable',
-    )
+    await expect(renderGoogleButton(document.createElement('div'), vi.fn())).rejects.toMatchObject({ message: 'Google sign-in is unavailable' })
   })
 })

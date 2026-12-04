@@ -26,6 +26,8 @@ export interface Order {
   totalCentavos: number
   paidAt?: string | null
   createdAt: string
+  shippingProvider?: string | null
+  trackingNumber?: string | null
   reservationExpiresAt?: string | null
   shippingAddress: ShippingAddress
   items: Array<{
@@ -106,4 +108,11 @@ export async function cancelOrder(orderNumber: string, token?: string): Promise<
     },
   )
   return data.order
+}
+
+export async function reorder(orderNumber: string, token?: string): Promise<{ count: number }> {
+  return cmsFetch<{ count: number }>(
+    `/api/store/orders/${encodeURIComponent(orderNumber)}/reorder`,
+    { method: 'POST', body: JSON.stringify({ token }) },
+  )
 }

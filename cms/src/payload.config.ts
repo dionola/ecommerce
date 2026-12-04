@@ -16,6 +16,7 @@ import { Faqs } from './collections/Faqs'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Policies } from './collections/Policies'
+import { Notifications } from './collections/Notifications'
 import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
 import { Promos } from './collections/Promos'
@@ -39,12 +40,21 @@ import {
   updateCartItemEndpoint,
 } from './endpoints/cartEndpoints'
 import {
+  addAddressEndpoint,
+  deleteAddressEndpoint,
+  getAddressesEndpoint,
+} from './endpoints/addressEndpoints'
+import {
   cancelOrderEndpoint,
   checkoutEndpoint,
   getOrderEndpoint,
+  lalamoveWebhookEndpoint,
   mockPayEndpoint,
   myOrdersEndpoint,
+  paymongoWebhookEndpoint,
+  receiptEndpoint,
   releaseReservationsEndpoint,
+  reorderEndpoint,
   shippingQuoteEndpoint,
 } from './endpoints/commerceEndpoints'
 import { healthEndpoint } from './endpoints/health'
@@ -62,6 +72,13 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
+    components: {
+      views: {
+        dashboard: {
+          Component: '/components/Dashboard#default',
+        },
+      },
+    },
     meta: {
       titleSuffix: ' — PH Commerce',
     },
@@ -76,6 +93,7 @@ export default buildConfig({
     Carts,
     Wishlists,
     Orders,
+    Notifications,
     StockReservations,
     WebhookEvents,
     Banners,
@@ -107,8 +125,15 @@ export default buildConfig({
     { path: '/store/orders/:orderNumber', method: 'get', handler: getOrderEndpoint },
     { path: '/store/orders/:orderNumber/mock-pay', method: 'post', handler: mockPayEndpoint },
     { path: '/store/orders/:orderNumber/cancel', method: 'post', handler: cancelOrderEndpoint },
+    { path: '/store/receipts/:orderNumber', method: 'get', handler: receiptEndpoint },
+    { path: '/store/orders/:orderNumber/reorder', method: 'post', handler: reorderEndpoint },
+    { path: '/store/addresses', method: 'get', handler: getAddressesEndpoint },
+    { path: '/store/addresses', method: 'post', handler: addAddressEndpoint },
+    { path: '/store/addresses/:addressId', method: 'delete', handler: deleteAddressEndpoint },
     { path: '/store/shipping/quote', method: 'post', handler: shippingQuoteEndpoint },
     { path: '/store/jobs/release-reservations', method: 'post', handler: releaseReservationsEndpoint },
+    { path: '/webhooks/lalamove', method: 'post', handler: lalamoveWebhookEndpoint },
+    { path: '/webhooks/paymongo', method: 'post', handler: paymongoWebhookEndpoint },
   ],
   cors: [clientURL],
   csrf: [clientURL],

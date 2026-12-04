@@ -9,6 +9,7 @@ import { Label } from '../components/ui/label'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart } from '../contexts/CartContext'
 import { formatCurrency } from '../lib/currency'
+import { getAddresses, saveAddress, type SavedAddress } from '../services/addresses'
 import { checkout, quoteShipping } from '../services/checkout'
 import { toProduct } from '../types/product'
 
@@ -39,6 +40,8 @@ export default function Checkout() {
   const [consent, setConsent] = useState(false)
   const [shippingCentavos, setShippingCentavos] = useState(0)
   const [shippingLabel, setShippingLabel] = useState('Calculated at checkout')
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([])
+  const [saveThisAddress, setSaveThisAddress] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const idempotencyKey = useRef(crypto.randomUUID())
@@ -51,7 +54,28 @@ export default function Checkout() {
     setEmail((value) => value || customer.email)
     setRecipient((value) => value || customer.name || '')
     setPhone((value) => value || customer.phone || '')
+    getAddresses().then(setSavedAddresses).catch(() => undefined)
   }, [customer])
+
+  const applySavedAddress = (id: string) => {
+    const saved = savedAddresses.find((address) => address.id === id)
+    if (!saved) return
+    setRecipient(saved.recipient)
+    setPhone(saved.phone)
+    setStreet(saved.street)
+    setPostalCode(saved.postalCode ?? '')
+    setLandmark(saved.landmark ?? '')
+    setAddress({
+      regionCode: saved.regionCode ?? '',
+      regionName: saved.region,
+      provinceCode: saved.provinceCode ?? '',
+      provinceName: saved.province ?? '',
+      cityCode: saved.cityCode ?? '',
+      cityName: saved.city,
+      barangayCode: saved.barangayCode ?? '',
+      barangayName: saved.barangay,
+    })
+  }
 
   useEffect(() => {
     if (subtotalCentavos <= 0) return
@@ -90,6 +114,24 @@ export default function Checkout() {
         consent,
         idempotencyKey: idempotencyKey.current,
       })
+      if (customer && saveThisAddress) {
+        await saveAddress({
+          label: 'Checkout address',
+          recipient,
+          phone,
+          region: address.regionName,
+          province: address.provinceName,
+          city: address.cityName,
+          barangay: address.barangayName,
+          street,
+          postalCode: postalCode || undefined,
+          landmark: landmark || undefined,
+          regionCode: address.regionCode,
+          provinceCode: address.provinceCode,
+          cityCode: address.cityCode,
+          barangayCode: address.barangayCode,
+        }).catch(() => undefined)
+      }
       await refreshCart()
       const params = new URLSearchParams({
         order: result.order.orderNumber,
@@ -150,6 +192,23 @@ export default function Checkout() {
                 <Input id="phone" required placeholder="09xx xxx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-2 h-11 rounded-none" />
               </div>
             </div>
+            {savedAddresses.length > 0 && (
+              <div>
+                <Label className="text-[10px] uppercase tracking-widest">Saved address</Label>
+                <select
+                  className="mt-2 h-11 w-full rounded-none border border-border bg-background px-3 text-xs uppercase tracking-widest"
+                  defaultValue=""
+                  onChange={(event) => applySavedAddress(event.target.value)}
+                >
+                  <option value="">Use a new address</option>
+                  {savedAddresses.map((saved) => (
+                    <option key={saved.id} value={saved.id}>
+                      {saved.label || saved.recipient} · {saved.city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <AddressPicker value={address} onChange={setAddress} />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
@@ -198,6 +257,16 @@ export default function Checkout() {
                 required by the Data Privacy Act.
               </span>
             </label>
+            {customer && (
+              <label className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={saveThisAddress}
+                  onChange={(event) => setSaveThisAddress(event.target.checked)}
+                />
+                Save this address to my account
+              </label>
+            )}
           </section>
         </div>
 

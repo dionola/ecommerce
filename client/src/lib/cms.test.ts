@@ -51,7 +51,7 @@ describe('cmsFetch', () => {
       'fetch',
       vi.fn().mockResolvedValue(new Response('plain text', { status: 500 })),
     )
-    await expect(cmsFetch('/api/products')).rejects.toThrow('Request failed (500)')
+    await expect(cmsFetch('/api/products')).rejects.toMatchObject({ message: 'Request failed (500)' })
   })
 })
 

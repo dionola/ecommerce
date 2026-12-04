@@ -32,11 +32,11 @@ export default defineConfig([
     rules: { 'react-refresh/only-export-components': 'off' },
   },
   {
-    files: ['src/pages/ProductDetail.tsx'],
+    files: ['src/pages/ProductDetail.tsx', 'src/pages/Checkout.tsx', 'src/pages/CheckoutReturn.tsx'],
     rules: {
-      // TODO(phase-6): split gallery and purchase panel into components.
-      complexity: 'off',
-      'max-lines-per-function': 'off',
+      // TODO(phase-6): split these pages into form/summary components.
+      complexity: ['error', 30],
+      'max-lines-per-function': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
     },
   },
   {

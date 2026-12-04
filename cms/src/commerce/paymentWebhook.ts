@@ -1,0 +1,105 @@
+import { createHmac, timingSafeEqual } from 'crypto'
+import type { Payload, PayloadRequest } from 'payload'
+
+import { markOrderPaid } from './checkout'
+
+type PaymongoEvent = {
+  data?: {
+    id?: string
+    attributes?: {
+      type?: string
+      data?: {
+        id?: string
+        attributes?: {
+          reference_number?: string
+          status?: string
+          metadata?: { order_number?: string }
+        }
+      }
+    }
+  }
+}
+
+function safeEqual(left: string, right: string): boolean {
+  const a = Buffer.from(left)
+  const b = Buffer.from(right)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+function verifySignature(secret: string, header: string, raw: string): boolean {
+  const parts = Object.fromEntries(
+    header.split(',').map((part) => {
+      const [key, ...rest] = part.trim().split('=')
+      return [key, rest.join('=')]
+    }),
+  )
+  if (!parts.t || !parts.te) return false
+  const expected = createHmac('sha256', secret).update(`${parts.t}.${raw}`).digest('hex')
+  return safeEqual(parts.te, expected) || (Boolean(parts.li) && safeEqual(parts.li, expected))
+}
+
+export async function handlePaymongoWebhook(
+  payload: Payload,
+  req: PayloadRequest,
+  headers: Headers,
+  raw: string,
+): Promise<{ ok: boolean; reason?: string }> {
+  const secret = process.env.PAYMONGO_WEBHOOK_SECRET
+  const header = headers.get('paymongo-signature') ?? ''
+  if (!secret || !verifySignature(secret, header, raw)) {
+    return { ok: false, reason: 'invalid signature' }
+  }
+
+  let event: PaymongoEvent
+  try {
+    event = JSON.parse(raw) as PaymongoEvent
+  } catch {
+    return { ok: false, reason: 'invalid json' }
+  }
+  const eventId = event.data?.id
+  if (!eventId) return { ok: false, reason: 'missing event id' }
+  const duplicate = await payload.find({
+    collection: 'webhook-events',
+    where: { eventId: { equals: eventId } },
+    limit: 1,
+    overrideAccess: true,
+  })
+  if (duplicate.docs[0]) return { ok: true }
+
+  await payload.create({
+    collection: 'webhook-events',
+    data: {
+      provider: 'paymongo',
+      eventId,
+      payload: event as never,
+      processedAt: new Date().toISOString(),
+    } as never,
+    overrideAccess: true,
+  })
+
+  const attributes = event.data?.attributes
+  const eventType = String(attributes?.type ?? '')
+  if (!eventType.includes('paid')) return { ok: true }
+  const session = attributes?.data?.attributes
+  const orderNumber = session?.reference_number || session?.metadata?.order_number
+  if (!orderNumber) return { ok: true }
+
+  const found = await payload.find({
+    collection: 'orders',
+    where: { orderNumber: { equals: orderNumber } },
+    limit: 1,
+    depth: 2,
+    overrideAccess: true,
+  })
+  const order = found.docs[0] as unknown as Record<string, unknown> | undefined
+  if (order) {
+    await markOrderPaid(
+      payload,
+      req,
+      order,
+      `PayMongo webhook: ${eventType}`,
+      attributes?.data?.id,
+    )
+  }
+  return { ok: true }
+}
