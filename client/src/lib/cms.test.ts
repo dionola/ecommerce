@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { cmsFetch, CmsError, CMS_URL, mediaURL } from './cms'
+import { cmsFetch, CmsError, CMS_URL, imageURL, mediaURL } from './cms'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -67,5 +67,20 @@ describe('mediaURL', () => {
     expect(mediaURL({ url: '/api/media/file/a.png' })).toBe(
       `${CMS_URL}/api/media/file/a.png`,
     )
+  })
+})
+
+describe('imageURL', () => {
+  it('falls back to the placeholder and prefixes local paths', () => {
+    expect(imageURL(null)).toBe('/placeholder.svg')
+    expect(imageURL('/api/media/file/a.png')).toBe(`${CMS_URL}/api/media/file/a.png`)
+  })
+
+  it('proxies external catalog images through the CMS', () => {
+    const source = 'https://image.hm.com/assets/hm/a.jpg?imwidth=2160'
+    expect(imageURL(source)).toBe(
+      `${CMS_URL}/api/store/image?url=${encodeURIComponent(source)}`,
+    )
+    expect(imageURL(imageURL(source))).toBe(imageURL(source))
   })
 })

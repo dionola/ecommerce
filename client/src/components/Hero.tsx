@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { mediaURL } from '../lib/cms'
+import { imageURL, mediaURL } from '../lib/cms'
 import { getBanners } from '../services/banner'
 import type { Banner } from '../types/product'
 
@@ -41,7 +41,9 @@ export function Hero() {
         body: banner.body ?? FALLBACK.body,
         linkLabel: banner.linkLabel ?? FALLBACK.linkLabel,
         linkUrl: banner.linkUrl ?? FALLBACK.linkUrl,
-        image: banner.externalImageUrl || mediaURL(banner.image),
+        image: banner.externalImageUrl
+          ? imageURL(banner.externalImageUrl)
+          : mediaURL(banner.image),
       }
     : { ...FALLBACK, image: null }
 

@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { slugify } from '../lib/slugify'
 import config from '../payload.config'
 import { type CatalogProduct, importCatalog } from './catalogImport'
+import { applyStorefrontDefaults } from './storefront'
 
 type V1Product = {
   id: number
@@ -59,15 +60,7 @@ const catalog: CatalogProduct[] = products.map((product) => ({
 
 const result = await importCatalog(payload, catalog)
 
-await payload.updateGlobal({
-  slug: 'settings',
-  data: {
-    storeName: 'dionola',
-    supportEmail: 'hello@dionola.com',
-    announcement: 'Home essentials selected for longevity, utility, and aesthetic permanence.',
-  },
-  overrideAccess: true,
-})
+await applyStorefrontDefaults(payload)
 
 console.log(
   `Imported v1 catalog: ${result.created} created, ${result.updated} updated, ${catalog.length} total`,

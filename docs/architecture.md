@@ -69,6 +69,10 @@ The same codebase ships two profiles:
 | Email | Resend | SES |
 | Agent + jobs | Lambda, API Gateway, SQS, EventBridge | same |
 
+The v1 catalog stores image URLs rather than binaries. The storefront requests them through
+`/api/store/image`, an allowlisted proxy for `image.hm.com`, which avoids browser opaque
+response blocking and adds CDN caching. Moving them to Blob/S3 remains the durable fix.
+
 The AWS profile is not a fork. Storage, email and hosting are selected through environment
 variables and adapters. Amplify Auth/Cognito is deliberately not introduced; customers
 keep the Google → CMS session.

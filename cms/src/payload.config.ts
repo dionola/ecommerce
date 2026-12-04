@@ -62,6 +62,7 @@ import {
   reorderEndpoint,
   searchEndpoint,
   shippingQuoteEndpoint,
+  imageProxyEndpoint,
   stripeWebhookEndpoint,
   sitemapEndpoint,
 } from './endpoints/commerceEndpoints'
@@ -135,6 +136,7 @@ export default buildConfig({
     { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },
     { path: '/store/wishlist', method: 'delete', handler: clearWishlistEndpoint },
     { path: '/store/search', method: 'get', handler: searchEndpoint },
+    { path: '/store/image', method: 'get', handler: imageProxyEndpoint },
     { path: '/store/sitemap.xml', method: 'get', handler: sitemapEndpoint },
     { path: '/store/reviews', method: 'post', handler: createReviewEndpoint },
     { path: '/store/rag', method: 'post', handler: ragEndpoint },

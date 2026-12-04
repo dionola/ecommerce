@@ -54,3 +54,14 @@ export function mediaURL(media: { url?: string | null } | null | undefined): str
   if (/^https?:\/\//.test(media.url)) return media.url
   return `${CMS_URL}${media.url}`
 }
+
+/**
+ * Legacy catalog images are hotlinked from image.hm.com. Browsers block some of
+ * those cross-origin responses, so route them through the CMS image proxy.
+ */
+export function imageURL(url: string | null | undefined): string {
+  if (!url) return '/placeholder.svg'
+  if (!/^https?:\/\//.test(url)) return `${CMS_URL}${url}`
+  if (url.startsWith(`${CMS_URL}/api/store/image`)) return url
+  return `${CMS_URL}/api/store/image?url=${encodeURIComponent(url)}`
+}

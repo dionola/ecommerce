@@ -37,7 +37,7 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 ## What works now
 
 - Payload admin with owner / staff / support roles, audit log, orders and stock reservations.
-- Catalog: the real v1 import — 897 products, 2,623 working H&M image URLs, 57 categories, variants with stock. A 12-product demo seed remains for empty databases.
+- Catalog: the real v1 import — 897 products, 2,623 working H&M image URLs, 57 categories, variants with stock. A 12-product demo seed remains for empty databases. Legacy H&M images are served through a CMS proxy so browser cross-origin blocking cannot break product cards.
 - Orders: 20 historical v1 orders imported with anonymized customers and addresses for the admin dashboard.
 - Storefront: home hero, catalog filters, product detail with variant picker, guest cart, wishlist, checkout, order status.
 - Server-side guest cart keyed by an HttpOnly cookie; cart merges when a customer signs in.

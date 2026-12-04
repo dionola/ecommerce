@@ -158,6 +158,45 @@ export async function searchEndpoint(req: PayloadRequest): Promise<Response> {
   }
 }
 
+export async function imageProxyEndpoint(req: PayloadRequest): Promise<Response> {
+  const raw = req.searchParams?.get('url') ?? ''
+  let target: URL
+  try {
+    target = new URL(raw)
+  } catch {
+    return new Response('Invalid image URL', { status: 400 })
+  }
+  if (target.protocol !== 'https:' || target.hostname !== 'image.hm.com') {
+    return new Response('Image host is not allowed', { status: 403 })
+  }
+
+  try {
+    const upstream = await fetch(target, {
+      headers: {
+        Accept: 'image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8',
+        'User-Agent': 'dionola-storefront/1.0',
+      },
+      redirect: 'follow',
+    })
+    if (!upstream.ok) return new Response(null, { status: upstream.status })
+    if (new URL(upstream.url).hostname !== 'image.hm.com') {
+      return new Response('Image host is not allowed', { status: 403 })
+    }
+    const contentType = upstream.headers.get('content-type') ?? 'image/jpeg'
+    if (!contentType.startsWith('image/')) {
+      return new Response('Upstream did not return an image', { status: 502 })
+    }
+    return new Response(await upstream.arrayBuffer(), {
+      headers: {
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+      },
+    })
+  } catch {
+    return new Response('Image fetch failed', { status: 502 })
+  }
+}
+
 export async function sitemapEndpoint(req: PayloadRequest): Promise<Response> {
   try {
     const base = (process.env.CLIENT_URL || 'http://localhost:5174').replace(/\/$/, '')

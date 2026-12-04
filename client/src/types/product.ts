@@ -1,4 +1,4 @@
-import { mediaURL } from '../lib/cms'
+import { imageURL, mediaURL } from '../lib/cms'
 
 export interface PayloadMedia {
   id: string
@@ -106,7 +106,7 @@ export function toProduct(doc: PayloadProduct): Product {
   const externalImages = (doc.externalImages ?? [])
     .map((image, index) => ({
       id: `ext-${index}`,
-      url: image.url,
+      url: imageURL(image.url),
       is_main: Boolean(image.isMain) || index === 0,
       alt: doc.title,
     }))
