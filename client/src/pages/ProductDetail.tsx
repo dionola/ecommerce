@@ -20,6 +20,7 @@ import { useSeo } from '../lib/seo'
 import { getProduct } from '../services/products'
 import { addToWishlist, getWishlist, removeFromWishlist } from '../services/wishlists'
 import { defaultVariant, type Product, type ProductVariant } from '../types/product'
+import { ProductReviews } from '../components/product/ProductReviews'
 
 function Skeleton() {
   return (
@@ -331,6 +332,7 @@ export default function ProductDetail() {
           </div>
         </div>
       </div>
+      <ProductReviews productId={Number(product.id)} isAuthenticated={isAuthenticated} />
     </div>
   )
 }

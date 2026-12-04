@@ -4,7 +4,9 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 
 ![Storefront](docs/assets/storefront.jpg)
 
-> **Status: Phases 1–5 working locally.** Catalog, checkout, stock reservations, mock PayMongo, COD, Lalamove mock/webhook, email outbox, PDF receipts, saved addresses, reorder, admin dashboard, hybrid search, and the LangGraph chat assistant all run against local Postgres. Meta/Messenger/Instagram webhooks and human takeover work locally. Real provider keys, the AWS profile, and final polish are next.
+![Admin dashboard](docs/assets/admin-dashboard.jpg)
+
+> **Status: Phases 1–6 implemented locally; live deployments and real provider keys are pending.** Catalog, checkout, stock reservations, mock PayMongo, COD, Lalamove mock/webhook, email outbox, PDF receipts, saved addresses, reorder, admin dashboard, hybrid search, and the LangGraph chat assistant all run against local Postgres. Reviews/moderation, sitemap, AWS CDK + Amplify specs, ADRs and deployment docs are included. Real PayMongo/Lalamove/Meta keys and the two live deployments are the remaining external steps.
 
 ## Stack
 
@@ -26,6 +28,7 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 - Checkout: PSGC region/province/city/barangay picker, PH mobile field, promo validation, VAT-inclusive totals, flat-rate delivery, mock PayMongo, COD.
 - Orders: idempotent checkout, 30-minute stock reservation, mock payment confirmation, order history, cancel/refund, timeline and state machine.
 - PHP formatting in centavos, product JSON-LD and baseline SEO.
+- Product reviews with admin moderation.
 - Hybrid search with FTS + trigram + pgvector RRF, a 50-query eval, and a local embedding adapter.
 - FastAPI + LangGraph shopping assistant with product search, policy RAG citations, order status, handoff, and a streaming web widget.
 - Unit tests and coverage gates on shared logic; production builds for both apps.
@@ -103,6 +106,7 @@ pnpm demo:reset
 - [v1 audit](docs/audit-v1.md)
 - [Local setup](docs/setup.md)
 - [Architecture](docs/architecture.md)
+- [Deployment profiles](docs/deploy.md)
 - [Phase 1 learning notes](docs/learn/phase-1.md)
 - [Phase 2 learning notes](docs/learn/phase-2.md)
 - [Phase 3 learning notes](docs/learn/phase-3.md)

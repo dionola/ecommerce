@@ -7,6 +7,7 @@ import * as migration_20261204_105549_customer_addresses from './20261204_105549
 import * as migration_20261204_202642_embedding_jobs from './20261204_202642_embedding_jobs';
 import * as migration_20261204_203210_channels from './20261204_203210_channels';
 import * as migration_20261204_204220_refunds from './20261204_204220_refunds';
+import * as migration_20261204_204759_reviews from './20261204_204759_reviews';
 import * as migration_20261205_vector_search from './20261205_vector_search';
 
 export const migrations = [
@@ -54,6 +55,11 @@ export const migrations = [
     up: migration_20261204_204220_refunds.up,
     down: migration_20261204_204220_refunds.down,
     name: '20261204_204220_refunds',
+  },
+  {
+    up: migration_20261204_204759_reviews.up,
+    down: migration_20261204_204759_reviews.down,
+    name: '20261204_204759_reviews',
   },
   {
     up: migration_20261205_vector_search.up,

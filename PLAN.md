@@ -1,6 +1,6 @@
 # PH Commerce Platform — v2 Plan
 
-Status: **approved; Phases 1–4 working locally, live provider keys, channels and both deployments pending**
+Status: **Phases 1–6 implemented locally; live provider keys and deployments pending external accounts**
 Owner: Stephen (`dionola`)
 Starting point: `v1-dual-backend` (tagged 2026-12-04)
 Audit: [`docs/audit-v1.md`](docs/audit-v1.md)

@@ -23,6 +23,7 @@ import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
 import { Promos } from './collections/Promos'
 import { Refunds } from './collections/Refunds'
+import { Reviews } from './collections/Reviews'
 import { StockReservations } from './collections/StockReservations'
 import { Users } from './collections/Users'
 import { WebhookEvents } from './collections/WebhookEvents'
@@ -61,8 +62,10 @@ import {
   reorderEndpoint,
   searchEndpoint,
   shippingQuoteEndpoint,
+  sitemapEndpoint,
 } from './endpoints/commerceEndpoints'
 import { healthEndpoint } from './endpoints/health'
+import { createReviewEndpoint } from './endpoints/reviewEndpoints'
 import { metaVerifyEndpoint, metaWebhookEndpoint } from './endpoints/metaEndpoints'
 import {
   addWishlistItemEndpoint,
@@ -96,6 +99,7 @@ export default buildConfig({
     Categories,
     Brands,
     Products,
+    Reviews,
     Carts,
     Wishlists,
     Conversations,
@@ -130,6 +134,8 @@ export default buildConfig({
     { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },
     { path: '/store/wishlist', method: 'delete', handler: clearWishlistEndpoint },
     { path: '/store/search', method: 'get', handler: searchEndpoint },
+    { path: '/store/sitemap.xml', method: 'get', handler: sitemapEndpoint },
+    { path: '/store/reviews', method: 'post', handler: createReviewEndpoint },
     { path: '/store/rag', method: 'post', handler: ragEndpoint },
     { path: '/store/checkout', method: 'post', handler: checkoutEndpoint },
     { path: '/store/orders', method: 'get', handler: myOrdersEndpoint },

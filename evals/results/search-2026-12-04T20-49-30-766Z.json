@@ -1,0 +1,1321 @@
+{
+  "generatedAt": "2026-12-04T20:49:30.766Z",
+  "dataset": "evals/search/dataset.json",
+  "queries": 50,
+  "hybrid": {
+    "recallAt5": 0.99,
+    "mrr": 1,
+    "top1": 1
+  },
+  "fts": {
+    "recallAt5": 0.91,
+    "mrr": 0.92,
+    "top1": 0.92
+  },
+  "details": {
+    "hybrid": [
+      {
+        "query": "abaca basket",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote",
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "abaca market basket",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote",
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "woven basket",
+        "expected": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "woven-placemat-set",
+          "woven-rattan-stool",
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "bayong",
+        "expected": [
+          "bayong-tote"
+        ],
+        "slugs": [
+          "bayong-tote",
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "bayong tote",
+        "expected": [
+          "bayong-tote"
+        ],
+        "slugs": [
+          "bayong-tote",
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "tote bag",
+        "expected": [
+          "bayong-tote"
+        ],
+        "slugs": [
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "capiz lamp",
+        "expected": [
+          "capiz-pendant-lamp"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp",
+          "capiz-earrings"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "pendant light",
+        "expected": [
+          "capiz-pendant-lamp"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp",
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "ilaw",
+        "expected": [
+          "capiz-pendant-lamp"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "capiz earrings",
+        "expected": [
+          "capiz-earrings"
+        ],
+        "slugs": [
+          "capiz-earrings",
+          "capiz-pendant-lamp"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "hikaw",
+        "expected": [
+          "capiz-earrings"
+        ],
+        "slugs": [
+          "capiz-earrings"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "rattan stool",
+        "expected": [
+          "woven-rattan-stool"
+        ],
+        "slugs": [
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "upuan",
+        "expected": [
+          "woven-rattan-stool"
+        ],
+        "slugs": [
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "wooden stool",
+        "expected": [
+          "woven-rattan-stool"
+        ],
+        "slugs": [
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "linen blanket",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [
+          "linen-throw-blanket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kumot",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [
+          "linen-throw-blanket",
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "throw blanket",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [
+          "linen-throw-blanket",
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "ceramic mug",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "baso",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "coffee mug",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "coconut bowl",
+        "expected": [
+          "coconut-serving-bowl"
+        ],
+        "slugs": [
+          "coconut-serving-bowl"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "serving bowl",
+        "expected": [
+          "coconut-serving-bowl"
+        ],
+        "slugs": [
+          "coconut-serving-bowl",
+          "acacia-serving-tray",
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "plato",
+        "expected": [
+          "coconut-serving-bowl"
+        ],
+        "slugs": [
+          "coconut-serving-bowl"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "bamboo utensils",
+        "expected": [
+          "bamboo-utensil-set"
+        ],
+        "slugs": [
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kutsara",
+        "expected": [
+          "bamboo-utensil-set"
+        ],
+        "slugs": [
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "wooden tray",
+        "expected": [
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "acacia tray",
+        "expected": [
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "serving tray",
+        "expected": [
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray",
+          "coconut-serving-bowl",
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "sampaguita candle",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kandila",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "soy candle",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "placemat",
+        "expected": [
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "table mat",
+        "expected": [
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "mesa",
+        "expected": [
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "pangregalo",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "regalo",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "gift",
+        "expected": [
+          "abaca-market-basket",
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "abaca-market-basket"
+        ],
+        "recall": 0.5,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "mura",
+        "expected": [
+          "bamboo-utensil-set",
+          "bayong-tote",
+          "capiz-earrings",
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set",
+          "capiz-earrings",
+          "bayong-tote",
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "matibay",
+        "expected": [
+          "woven-rattan-stool",
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray",
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "magkano ang basket",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "may stock ba ang mug",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "pang kape",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "handwoven basket",
+        "expected": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "capiz shell",
+        "expected": [
+          "capiz-pendant-lamp",
+          "capiz-earrings"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp",
+          "capiz-earrings",
+          "coconut-serving-bowl"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "home decor",
+        "expected": [
+          "capiz-pendant-lamp",
+          "woven-rattan-stool",
+          "linen-throw-blanket",
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "linen-throw-blanket",
+          "sampaguita-candle",
+          "woven-rattan-stool",
+          "capiz-pendant-lamp",
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kitchen items",
+        "expected": [
+          "ceramic-mug",
+          "coconut-serving-bowl",
+          "bamboo-utensil-set",
+          "acacia-serving-tray",
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set",
+          "bamboo-utensil-set",
+          "acacia-serving-tray",
+          "ceramic-mug",
+          "coconut-serving-bowl"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "baskett",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "candel",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "blankett",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [
+          "linen-throw-blanket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "sampagita",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      }
+    ],
+    "fts": [
+      {
+        "query": "abaca basket",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote",
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "abaca market basket",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote",
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "woven basket",
+        "expected": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "woven-placemat-set",
+          "woven-rattan-stool",
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "bayong",
+        "expected": [
+          "bayong-tote"
+        ],
+        "slugs": [
+          "bayong-tote",
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "bayong tote",
+        "expected": [
+          "bayong-tote"
+        ],
+        "slugs": [
+          "bayong-tote",
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "tote bag",
+        "expected": [
+          "bayong-tote"
+        ],
+        "slugs": [
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "capiz lamp",
+        "expected": [
+          "capiz-pendant-lamp"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp",
+          "capiz-earrings"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "pendant light",
+        "expected": [
+          "capiz-pendant-lamp"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp",
+          "capiz-earrings",
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "ilaw",
+        "expected": [
+          "capiz-pendant-lamp"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp",
+          "capiz-earrings",
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "capiz earrings",
+        "expected": [
+          "capiz-earrings"
+        ],
+        "slugs": [
+          "capiz-earrings",
+          "capiz-pendant-lamp"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "hikaw",
+        "expected": [
+          "capiz-earrings"
+        ],
+        "slugs": [
+          "capiz-earrings"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "rattan stool",
+        "expected": [
+          "woven-rattan-stool"
+        ],
+        "slugs": [
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "upuan",
+        "expected": [
+          "woven-rattan-stool"
+        ],
+        "slugs": [
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "wooden stool",
+        "expected": [
+          "woven-rattan-stool"
+        ],
+        "slugs": [
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "linen blanket",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [
+          "linen-throw-blanket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kumot",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [
+          "linen-throw-blanket",
+          "ceramic-mug",
+          "capiz-pendant-lamp"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "throw blanket",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [
+          "linen-throw-blanket",
+          "ceramic-mug",
+          "capiz-pendant-lamp"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "ceramic mug",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "baso",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "coffee mug",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "coconut bowl",
+        "expected": [
+          "coconut-serving-bowl"
+        ],
+        "slugs": [
+          "coconut-serving-bowl"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "serving bowl",
+        "expected": [
+          "coconut-serving-bowl"
+        ],
+        "slugs": [
+          "coconut-serving-bowl",
+          "acacia-serving-tray",
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "plato",
+        "expected": [
+          "coconut-serving-bowl"
+        ],
+        "slugs": [
+          "coconut-serving-bowl"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "bamboo utensils",
+        "expected": [
+          "bamboo-utensil-set"
+        ],
+        "slugs": [
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kutsara",
+        "expected": [
+          "bamboo-utensil-set"
+        ],
+        "slugs": [
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "wooden tray",
+        "expected": [
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "acacia tray",
+        "expected": [
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "serving tray",
+        "expected": [
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray",
+          "coconut-serving-bowl",
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "sampaguita candle",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kandila",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "soy candle",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "placemat",
+        "expected": [
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "table mat",
+        "expected": [
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set",
+          "acacia-serving-tray",
+          "ceramic-mug",
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "mesa",
+        "expected": [
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "pangregalo",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "regalo",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "gift",
+        "expected": [
+          "abaca-market-basket",
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "abaca-market-basket"
+        ],
+        "recall": 0.5,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "mura",
+        "expected": [
+          "bamboo-utensil-set",
+          "bayong-tote",
+          "capiz-earrings",
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set",
+          "capiz-earrings",
+          "bayong-tote",
+          "bamboo-utensil-set"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "matibay",
+        "expected": [
+          "woven-rattan-stool",
+          "acacia-serving-tray"
+        ],
+        "slugs": [
+          "acacia-serving-tray",
+          "woven-rattan-stool"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "magkano ang basket",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "may stock ba ang mug",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "pang kape",
+        "expected": [
+          "ceramic-mug"
+        ],
+        "slugs": [
+          "ceramic-mug",
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "handwoven basket",
+        "expected": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "slugs": [
+          "abaca-market-basket",
+          "bayong-tote"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "capiz shell",
+        "expected": [
+          "capiz-pendant-lamp",
+          "capiz-earrings"
+        ],
+        "slugs": [
+          "capiz-pendant-lamp",
+          "capiz-earrings",
+          "coconut-serving-bowl"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "home decor",
+        "expected": [
+          "capiz-pendant-lamp",
+          "woven-rattan-stool",
+          "linen-throw-blanket",
+          "sampaguita-candle"
+        ],
+        "slugs": [
+          "sampaguita-candle",
+          "linen-throw-blanket",
+          "woven-rattan-stool",
+          "capiz-pendant-lamp",
+          "abaca-market-basket"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "kitchen items",
+        "expected": [
+          "ceramic-mug",
+          "coconut-serving-bowl",
+          "bamboo-utensil-set",
+          "acacia-serving-tray",
+          "woven-placemat-set"
+        ],
+        "slugs": [
+          "woven-placemat-set",
+          "acacia-serving-tray",
+          "bamboo-utensil-set",
+          "coconut-serving-bowl",
+          "ceramic-mug"
+        ],
+        "recall": 1,
+        "reciprocalRank": 1,
+        "top1": 1
+      },
+      {
+        "query": "baskett",
+        "expected": [
+          "abaca-market-basket"
+        ],
+        "slugs": [],
+        "recall": 0,
+        "reciprocalRank": 0,
+        "top1": 0
+      },
+      {
+        "query": "candel",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [],
+        "recall": 0,
+        "reciprocalRank": 0,
+        "top1": 0
+      },
+      {
+        "query": "blankett",
+        "expected": [
+          "linen-throw-blanket"
+        ],
+        "slugs": [],
+        "recall": 0,
+        "reciprocalRank": 0,
+        "top1": 0
+      },
+      {
+        "query": "sampagita",
+        "expected": [
+          "sampaguita-candle"
+        ],
+        "slugs": [],
+        "recall": 0,
+        "reciprocalRank": 0,
+        "top1": 0
+      }
+    ]
+  }
+}

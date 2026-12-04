@@ -158,6 +158,45 @@ export async function searchEndpoint(req: PayloadRequest): Promise<Response> {
   }
 }
 
+export async function sitemapEndpoint(req: PayloadRequest): Promise<Response> {
+  try {
+    const base = (process.env.CLIENT_URL || 'http://localhost:5174').replace(/\/$/, '')
+    const [products, pages] = await Promise.all([
+      req.payload.find({
+        collection: 'products',
+        where: { status: { equals: 'published' } },
+        limit: 1000,
+        depth: 0,
+        overrideAccess: true,
+      }),
+      req.payload.find({
+        collection: 'pages',
+        where: { published: { equals: true } },
+        limit: 500,
+        depth: 0,
+        overrideAccess: true,
+      }),
+    ])
+    const urls = [
+      `<url><loc>${base}/</loc><changefreq>weekly</changefreq></url>`,
+      ...products.docs.map(
+        (doc) =>
+          `<url><loc>${base}/product/${encodeURIComponent(String((doc as { slug?: string }).slug ?? doc.id))}</loc><changefreq>weekly</changefreq></url>`,
+      ),
+      ...pages.docs.map(
+        (doc) =>
+          `<url><loc>${base}/${encodeURIComponent(String((doc as { slug?: string }).slug ?? doc.id))}</loc></url>`,
+      ),
+    ]
+    return new Response(
+      `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`,
+      { headers: { 'Content-Type': 'application/xml' } },
+    )
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
 export async function ragEndpoint(req: PayloadRequest): Promise<Response> {
   try {
     const body = (await req.json?.()) as { query?: string; topK?: number } | undefined

@@ -73,6 +73,7 @@ export interface Config {
     categories: Category;
     brands: Brand;
     products: Product;
+    reviews: Review;
     carts: Cart;
     wishlists: Wishlist;
     conversations: Conversation;
@@ -101,6 +102,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     brands: BrandsSelect<false> | BrandsSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     carts: CartsSelect<false> | CartsSelect<true>;
     wishlists: WishlistsSelect<false> | WishlistsSelect<true>;
     conversations: ConversationsSelect<false> | ConversationsSelect<true>;
@@ -395,6 +397,22 @@ export interface Product {
     image?: (number | null) | Media;
     noIndex?: boolean | null;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  product: number | Product;
+  customer?: (number | null) | Customer;
+  rating: number;
+  title: string;
+  body: string;
+  status: 'pending' | 'approved' | 'rejected';
+  authorName?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -840,6 +858,10 @@ export interface PayloadLockedDocument {
         value: number | Product;
       } | null)
     | ({
+        relationTo: 'reviews';
+        value: number | Review;
+      } | null)
+    | ({
         relationTo: 'carts';
         value: number | Cart;
       } | null)
@@ -1142,6 +1164,21 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         noIndex?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  product?: T;
+  customer?: T;
+  rating?: T;
+  title?: T;
+  body?: T;
+  status?: T;
+  authorName?: T;
   updatedAt?: T;
   createdAt?: T;
 }
