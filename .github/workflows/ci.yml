@@ -53,13 +53,14 @@ jobs:
           cache: pip
       - run: pnpm install --no-frozen-lockfile
       - run: pip install -e "./agent[dev]"
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm --dir cms migrate
         env: &cms-env
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/phcommerce
           PAYLOAD_SECRET: ci-payload-secret-at-least-32-characters
           CUSTOMER_SESSION_SECRET: ci-customer-secret-at-least-32-characters
           NEXT_PUBLIC_SERVER_URL: http://localhost:3000
-          CLIENT_URL: http://localhost:5173
+          CLIENT_URL: http://localhost:5174
           ADMIN_EMAIL: owner@example.com
           ADMIN_PASSWORD: ChangeMe123!
           ALLOW_MOCK_AUTH: "true"
@@ -82,8 +83,9 @@ jobs:
             curl -sf http://localhost:8000/health && break
             sleep 2
           done
-          CMS_URL=http://localhost:3000 CLIENT_URL=http://localhost:5173 pnpm eval:search
+          CMS_URL=http://localhost:3000 CLIENT_URL=http://localhost:5174 pnpm eval:search
           AGENT_URL=http://localhost:8000 pnpm eval:agent
+          E2E_BASE_URL=http://localhost:5174 pnpm test:e2e
         env: *cms-env
 
   verify:
