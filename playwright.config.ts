@@ -20,7 +20,7 @@ export default defineConfig({
       timeout: 180_000,
     },
     {
-      command: 'pnpm --dir client dev -- --port 5174 --strictPort',
+      command: 'pnpm --dir client exec vite --port 5174 --strictPort',
       url: 'http://localhost:5174',
       reuseExistingServer: true,
       timeout: 120_000,
