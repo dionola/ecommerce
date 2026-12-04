@@ -75,6 +75,9 @@ export interface Config {
     products: Product;
     carts: Cart;
     wishlists: Wishlist;
+    orders: Order;
+    'stock-reservations': StockReservation;
+    'webhook-events': WebhookEvent;
     banners: Banner;
     promos: Promo;
     pages: Page;
@@ -96,6 +99,9 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     carts: CartsSelect<false> | CartsSelect<true>;
     wishlists: WishlistsSelect<false> | WishlistsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    'stock-reservations': StockReservationsSelect<false> | StockReservationsSelect<true>;
+    'webhook-events': WebhookEventsSelect<false> | WebhookEventsSelect<true>;
     banners: BannersSelect<false> | BannersSelect<true>;
     promos: PromosSelect<false> | PromosSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -406,21 +412,69 @@ export interface Wishlist {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "banners".
+ * via the `definition` "orders".
  */
-export interface Banner {
+export interface Order {
   id: number;
-  title: string;
-  placement: 'home-hero' | 'home-strip';
-  image: number | Media;
-  eyebrow?: string | null;
-  body?: string | null;
-  linkLabel?: string | null;
-  linkUrl?: string | null;
-  active?: boolean | null;
-  sortOrder?: number | null;
-  startsAt?: string | null;
-  endsAt?: string | null;
+  orderNumber: string;
+  idempotencyKey: string;
+  customer?: (number | null) | Customer;
+  guestEmail?: string | null;
+  guestPhone?: string | null;
+  status:
+    | 'pending_payment'
+    | 'paid'
+    | 'confirmed'
+    | 'preparing'
+    | 'shipped'
+    | 'delivered'
+    | 'cancelled'
+    | 'refunded'
+    | 'payment_failed';
+  paymentMethod: 'paymongo' | 'stripe' | 'cod';
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
+  providerReference?: string | null;
+  promo?: (number | null) | Promo;
+  promoCode?: string | null;
+  subtotalCentavos: number;
+  discountCentavos: number;
+  shippingCentavos: number;
+  vatCentavos: number;
+  totalCentavos: number;
+  items: {
+    product: number | Product;
+    variantId: string;
+    variantName: string;
+    sku: string;
+    quantity: number;
+    unitPriceCentavos: number;
+    lineTotalCentavos: number;
+    id?: string | null;
+  }[];
+  shippingAddress:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  reservationExpiresAt?: string | null;
+  paidAt?: string | null;
+  cancelledAt?: string | null;
+  refundedAt?: string | null;
+  refundReason?: string | null;
+  refundedBy?: string | null;
+  timeline?:
+    | {
+        status: string;
+        note?: string | null;
+        at: string;
+        actor?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -441,6 +495,63 @@ export interface Promo {
   usageLimit?: number | null;
   usedCount?: number | null;
   active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stock-reservations".
+ */
+export interface StockReservation {
+  id: number;
+  product: number | Product;
+  variantId: string;
+  quantity: number;
+  cart?: (number | null) | Cart;
+  order?: (number | null) | Order;
+  status: 'active' | 'converted' | 'released';
+  expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhook-events".
+ */
+export interface WebhookEvent {
+  id: number;
+  provider: string;
+  eventId: string;
+  payload?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  processedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "banners".
+ */
+export interface Banner {
+  id: number;
+  title: string;
+  placement: 'home-hero' | 'home-strip';
+  image: number | Media;
+  eyebrow?: string | null;
+  body?: string | null;
+  linkLabel?: string | null;
+  linkUrl?: string | null;
+  active?: boolean | null;
+  sortOrder?: number | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -625,6 +736,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'wishlists';
         value: number | Wishlist;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'stock-reservations';
+        value: number | StockReservation;
+      } | null)
+    | ({
+        relationTo: 'webhook-events';
+        value: number | WebhookEvent;
       } | null)
     | ({
         relationTo: 'banners';
@@ -911,6 +1034,85 @@ export interface WishlistsSelect<T extends boolean = true> {
         addedAt?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  orderNumber?: T;
+  idempotencyKey?: T;
+  customer?: T;
+  guestEmail?: T;
+  guestPhone?: T;
+  status?: T;
+  paymentMethod?: T;
+  paymentStatus?: T;
+  providerReference?: T;
+  promo?: T;
+  promoCode?: T;
+  subtotalCentavos?: T;
+  discountCentavos?: T;
+  shippingCentavos?: T;
+  vatCentavos?: T;
+  totalCentavos?: T;
+  items?:
+    | T
+    | {
+        product?: T;
+        variantId?: T;
+        variantName?: T;
+        sku?: T;
+        quantity?: T;
+        unitPriceCentavos?: T;
+        lineTotalCentavos?: T;
+        id?: T;
+      };
+  shippingAddress?: T;
+  reservationExpiresAt?: T;
+  paidAt?: T;
+  cancelledAt?: T;
+  refundedAt?: T;
+  refundReason?: T;
+  refundedBy?: T;
+  timeline?:
+    | T
+    | {
+        status?: T;
+        note?: T;
+        at?: T;
+        actor?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stock-reservations_select".
+ */
+export interface StockReservationsSelect<T extends boolean = true> {
+  product?: T;
+  variantId?: T;
+  quantity?: T;
+  cart?: T;
+  order?: T;
+  status?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhook-events_select".
+ */
+export interface WebhookEventsSelect<T extends boolean = true> {
+  provider?: T;
+  eventId?: T;
+  payload?: T;
+  processedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

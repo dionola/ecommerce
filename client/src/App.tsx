@@ -7,6 +7,7 @@ import { AuthProvider } from './contexts/AuthContext'
 import { CartProvider } from './contexts/CartContext'
 import About from './pages/About'
 import Checkout from './pages/Checkout'
+import CheckoutReturn from './pages/CheckoutReturn'
 import Contact from './pages/Contact'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
@@ -30,6 +31,7 @@ function App() {
               <Route path="/orders" element={<Orders />} />
               <Route path="/wishlist" element={<Wishlist />} />
               <Route path="/checkout" element={<Checkout />} />
+              <Route path="/checkout/return" element={<CheckoutReturn />} />
               <Route path="/about" element={<About />} />
               <Route path="/shipping" element={<Shipping />} />
               <Route path="/returns" element={<Returns />} />

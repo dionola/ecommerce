@@ -16,9 +16,12 @@ import { Faqs } from './collections/Faqs'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Policies } from './collections/Policies'
+import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
 import { Promos } from './collections/Promos'
+import { StockReservations } from './collections/StockReservations'
 import { Users } from './collections/Users'
+import { WebhookEvents } from './collections/WebhookEvents'
 import { Wishlists } from './collections/Wishlists'
 import { Settings } from './globals/Settings'
 import {
@@ -35,6 +38,15 @@ import {
   removeCartItemEndpoint,
   updateCartItemEndpoint,
 } from './endpoints/cartEndpoints'
+import {
+  cancelOrderEndpoint,
+  checkoutEndpoint,
+  getOrderEndpoint,
+  mockPayEndpoint,
+  myOrdersEndpoint,
+  releaseReservationsEndpoint,
+  shippingQuoteEndpoint,
+} from './endpoints/commerceEndpoints'
 import { healthEndpoint } from './endpoints/health'
 import {
   addWishlistItemEndpoint,
@@ -63,6 +75,9 @@ export default buildConfig({
     Products,
     Carts,
     Wishlists,
+    Orders,
+    StockReservations,
+    WebhookEvents,
     Banners,
     Promos,
     Pages,
@@ -87,6 +102,13 @@ export default buildConfig({
     { path: '/store/wishlist/items', method: 'post', handler: addWishlistItemEndpoint },
     { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },
     { path: '/store/wishlist', method: 'delete', handler: clearWishlistEndpoint },
+    { path: '/store/checkout', method: 'post', handler: checkoutEndpoint },
+    { path: '/store/orders', method: 'get', handler: myOrdersEndpoint },
+    { path: '/store/orders/:orderNumber', method: 'get', handler: getOrderEndpoint },
+    { path: '/store/orders/:orderNumber/mock-pay', method: 'post', handler: mockPayEndpoint },
+    { path: '/store/orders/:orderNumber/cancel', method: 'post', handler: cancelOrderEndpoint },
+    { path: '/store/shipping/quote', method: 'post', handler: shippingQuoteEndpoint },
+    { path: '/store/jobs/release-reservations', method: 'post', handler: releaseReservationsEndpoint },
   ],
   cors: [clientURL],
   csrf: [clientURL],

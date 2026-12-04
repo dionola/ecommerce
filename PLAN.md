@@ -1,6 +1,6 @@
 # PH Commerce Platform — v2 Plan
 
-Status: **approved; Phase 1 complete locally, deployment pending credentials**
+Status: **approved; Phase 1 complete locally, Phase 2 first slice built locally, deployment pending credentials**
 Owner: Stephen (`dionola`)
 Starting point: `v1-dual-backend` (tagged 2026-12-04)
 Audit: [`docs/audit-v1.md`](docs/audit-v1.md)
@@ -74,6 +74,30 @@ scripts/                Seed, demo reset, backfill, release checks
 .github/workflows/      CI/CD
 PLAN.md                 This file
 ```
+
+## 3a. Two deployment profiles, one codebase
+
+The product is implemented once. Infrastructure and provider adapters are selected per
+profile; features, schema, tests and evals are shared.
+
+| | `standard` (documented) | `aws-serverless` |
+| --- | --- | --- |
+| Storefront | Vercel | AWS Amplify Hosting |
+| CMS | Vercel | AWS Amplify Hosting (Next SSR) |
+| Database | Neon Postgres + pgvector | Amplify Postgres if direct connection + pgvector pass the spike; otherwise Neon (fallback: Aurora Serverless at 0 ACU) |
+| Media | Vercel Blob | S3 via Payload S3 adapter |
+| Agent | Lambda container + Web Adapter | Lambda container + Web Adapter (AgentCore optional later) |
+| Webhooks / jobs | API Gateway + SQS + EventBridge | API Gateway + SQS + EventBridge |
+| Email | Resend | SES |
+| Secrets | Vercel env | AWS Secrets Manager |
+
+**Amplify caveat:** the new Amplify bundles Postgres/auth/data API into a flat monthly
+plan, not metered pay-per-use. The AWS profile will spike Payload against Amplify Postgres
+(including pgvector and migrations). If that fails, it falls back to Neon so idle cost stays
+near zero. A small monthly Amplify plan is acceptable if it materially simplifies hosting.
+
+**Auth:** Amplify Auth/Cognito is not added. Customers keep the Google → CMS session; admin
+keeps Payload auth. This avoids two customer identity systems.
 
 ## 4. Decisions taken in this plan
 

@@ -2,7 +2,7 @@
 
 A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/Stripe checkout, Lalamove delivery, hybrid Taglish search, and a LangGraph shopping assistant for web, Messenger and Instagram.
 
-> **Status: Phase 1 complete locally.** Catalog, variants, guest cart, Google/customer session plumbing, wishlist, admin, audit log, seed data, tests and production builds work against a local Postgres. Deployment and later phases are tracked in [`PLAN.md`](PLAN.md).
+> **Status: Phase 2 in progress locally.** Catalog, variants, guest cart, mock Google/customer session, wishlist, admin, audit log, checkout, stock reservations, mock PayMongo, COD, cancellation/refund, and PSGC address selection work against a local Postgres. Delivery is flat-rate/mock for now; Lalamove, real emails, receipts and the sales dashboard are next.
 
 ## Stack
 
@@ -16,12 +16,14 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 
 ## What works now
 
-- Payload admin with owner / staff / support roles and an audit log.
+- Payload admin with owner / staff / support roles, audit log, orders and stock reservations.
 - Catalog: 12 seeded products, 3 categories, 3 brands, variants with per-variant stock.
-- Storefront: home hero, catalog filters, product detail with variant picker, guest cart, wishlist, static content pages.
+- Storefront: home hero, catalog filters, product detail with variant picker, guest cart, wishlist, checkout, order status.
 - Server-side guest cart keyed by an HttpOnly cookie; cart merges when a customer signs in.
-- Google Identity Services button wired to a CMS endpoint that verifies the credential and sets a signed customer session.
-- PHP formatting in centavos, VAT-inclusive settings, mobile-first layout, product JSON-LD and baseline SEO.
+- Customer auth: Google Identity Services endpoint plus a **local-only mock sign-in** while no OAuth client is configured.
+- Checkout: PSGC region/province/city/barangay picker, PH mobile field, promo validation, VAT-inclusive totals, flat-rate delivery, mock PayMongo, COD.
+- Orders: idempotent checkout, 30-minute stock reservation, mock payment confirmation, order history, cancel/refund, timeline and state machine.
+- PHP formatting in centavos, product JSON-LD and baseline SEO.
 - Unit tests and coverage gates on shared logic; production builds for both apps.
 
 ## Local setup

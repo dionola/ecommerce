@@ -57,12 +57,31 @@ Payload migrations own the schema. Phase 3 adds a reviewed SQL migration for the
 extension, `content_chunks` and its HNSW index; Payload will not manage that table. The
 agent only reads it.
 
+## Deployment profiles
+
+The same codebase ships two profiles:
+
+| | `standard` | `aws-serverless` |
+| --- | --- | --- |
+| Client + CMS | Vercel | Amplify Hosting |
+| Database | Neon | Amplify Postgres spike → Neon fallback |
+| Media | Vercel Blob | S3 |
+| Email | Resend | SES |
+| Agent + jobs | Lambda, API Gateway, SQS, EventBridge | same |
+
+The AWS profile is not a fork. Storage, email and hosting are selected through environment
+variables and adapters. Amplify Auth/Cognito is deliberately not introduced; customers
+keep the Google → CMS session.
+
 ## Runtime choices
 
-- **Vercel** hosts the Vite client and the Next/Payload CMS as separate projects.
+- **Vercel** hosts the Vite client and the Next/Payload CMS as separate projects in the
+  standard profile.
+- **Amplify Hosting** supports Next.js 16 SSR and hosts both apps in the AWS profile.
 - **AWS Lambda + Web Adapter** hosts the streaming agent; API Gateway + SQS handle Meta
   webhooks so bursts are buffered and retried.
-- **Neon** provides branchable Postgres and pgvector for preview environments.
+- **Neon** provides branchable Postgres and pgvector for preview environments and is the
+  scale-to-zero fallback when Amplify's bundled database cannot run Payload.
 - **Langfuse** records traces, token cost and latency; **Sentry** records exceptions in all
   three runtimes.
 

@@ -3,7 +3,6 @@ import { Loader2, Minus, Plus, ShoppingBag, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import { useCart } from '../contexts/CartContext'
-import { useAuth } from '../contexts/AuthContext'
 import { formatCurrency } from '../lib/currency'
 import { toProduct } from '../types/product'
 import { Button } from './ui/button'
@@ -13,7 +12,6 @@ import { dismissToastsByTitle, toast } from './ui/toaster'
 
 export function CartSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { cart, subtotalCentavos, updateItem, removeItem } = useCart()
-  const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const [pendingItemId, setPendingItemId] = useState<string | null>(null)
 
@@ -24,14 +22,6 @@ export function CartSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
   const items = cart?.items ?? []
 
   const handleCheckout = () => {
-    if (!isAuthenticated) {
-      toast({
-        title: 'Sign in required',
-        description: 'Please sign in to checkout',
-        variant: 'default',
-      })
-      return
-    }
     onClose()
     navigate('/checkout')
   }

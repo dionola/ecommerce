@@ -9,7 +9,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['src/lib/**/*.ts'],
+      include: [
+        'src/lib/**/*.ts',
+        'src/commerce/money.ts',
+        'src/commerce/shipping.ts',
+        'src/commerce/orderToken.ts',
+      ],
       thresholds: {
         lines: 90,
         functions: 90,
