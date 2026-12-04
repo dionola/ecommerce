@@ -4,9 +4,9 @@ import { useSeo } from "../lib/seo"
 
 export default function Home() {
   useSeo({
-    title: 'Tindahan — Everyday pieces from Filipino makers',
+    title: 'dionola — Home essentials',
     description:
-      'Shop home, kitchen and accessory pieces from local Philippine workshops. VAT-inclusive prices and Lalamove delivery.',
+      'Home essentials selected for longevity, utility, and aesthetic permanence. VAT-inclusive prices and secure checkout.',
   })
   return (
     <>

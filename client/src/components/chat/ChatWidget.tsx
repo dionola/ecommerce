@@ -76,7 +76,7 @@ export function ChatWidget() {
         <div className="fixed bottom-24 right-4 z-[60] w-[calc(100vw-2rem)] max-w-sm border border-border bg-background shadow-xl">
           <header className="flex items-center justify-between border-b border-border p-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest">Tindahan assistant</p>
+              <p className="text-xs font-bold uppercase tracking-widest">dionola assistant</p>
               <p className="text-[10px] text-muted-foreground">English · Taglish · Tagalog</p>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close chat">

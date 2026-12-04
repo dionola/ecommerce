@@ -93,7 +93,7 @@ export default function ProductDetail() {
     () =>
       product
         ? {
-            title: `${product.name} — Tindahan`,
+            title: `${product.name} — dionola`,
             description: product.description,
             image: product.mainImage,
             jsonLd: {
@@ -111,7 +111,7 @@ export default function ProductDetail() {
               },
             },
           }
-        : { title: 'Product — Tindahan' },
+        : { title: 'Product — dionola' },
     [product, price, stock],
   )
   useSeo(seo)

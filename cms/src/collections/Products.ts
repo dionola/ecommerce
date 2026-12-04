@@ -28,6 +28,13 @@ export const Products: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true, index: true },
     {
+      name: 'sourceId',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
       name: 'slug',
       type: 'text',
       required: true,
@@ -91,6 +98,15 @@ export const Products: CollectionConfig = {
     },
     { name: 'category', type: 'relationship', relationTo: 'categories', index: true },
     { name: 'brand', type: 'relationship', relationTo: 'brands', index: true },
+    {
+      name: 'externalImages',
+      type: 'array',
+      admin: { description: 'Legacy v1 image URLs; used when no media upload exists.' },
+      fields: [
+        { name: 'url', type: 'text', required: true },
+        { name: 'isMain', type: 'checkbox', defaultValue: false },
+      ],
+    },
     {
       name: 'images',
       type: 'relationship',

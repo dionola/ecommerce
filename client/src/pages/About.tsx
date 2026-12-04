@@ -6,15 +6,15 @@ export default function About() {
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <Info className="w-8 h-8" />
-          <h1 className="text-4xl font-bold uppercase tracking-tighter">About Tindahan</h1>
+          <h1 className="text-4xl font-bold uppercase tracking-tighter">About dionola</h1>
         </div>
-        <p className="text-muted-foreground">Everyday pieces from Filipino makers</p>
+        <p className="text-muted-foreground">Home essentials, chosen well</p>
       </div>
 
       <div className="max-w-2xl space-y-6 text-muted-foreground leading-relaxed">
         <p className="text-lg text-foreground">
-          Tindahan is a Philippine commerce platform built around small workshops: abaca weavers,
-          capiz makers, and home studios working with local materials.
+          dionola is a home commerce platform built around durable, useful objects: textiles,
+          lighting, tableware, and small furniture chosen for everyday life.
         </p>
         <p>
           Prices are shown in Philippine pesos and include 12% VAT. Delivery is quoted through

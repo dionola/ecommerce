@@ -7,12 +7,12 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 mb-20">
           <div className="md:col-span-6">
             <h2 className="text-6xl md:text-8xl font-bold tracking-tighter uppercase leading-[0.85]">
-              Tindahan
+              dionola
             </h2>
             <div className="mt-8 max-w-md">
               <p className="text-background/60 uppercase text-xs tracking-widest mb-6 leading-relaxed">
-                Everyday pieces from Filipino makers. Prices include VAT; delivery is quoted by
-                Lalamove at checkout.
+                Home essentials selected for longevity, utility, and aesthetic permanence.
+                Prices include VAT; delivery is quoted at checkout.
               </p>
               <p className="text-xs uppercase tracking-widest text-background/40">
                 Data Privacy Act compliant · Secure checkout
@@ -42,9 +42,9 @@ export function Footer() {
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-8 pt-12 border-t border-background/10">
           <p className="text-[10px] tracking-widest uppercase font-bold text-background/40">
-            © 2026 Tindahan. Metro Manila, Philippines.
+            © 2026 dionola. Metro Manila, Philippines.
           </p>
-          <div className="text-5xl font-bold tracking-tighter uppercase opacity-10">Tindahan</div>
+          <div className="text-5xl font-bold tracking-tighter uppercase opacity-10">dionola</div>
           <div className="flex items-center gap-4 text-[10px] tracking-widest uppercase font-bold text-background/40">
             <Link to="/contact" className="hover:text-background/60 transition-colors">Contact</Link>
           </div>

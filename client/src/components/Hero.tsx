@@ -6,9 +6,9 @@ import { getBanners } from '../services/banner'
 import type { Banner } from '../types/product'
 
 const FALLBACK = {
-  title: 'Slow goods, made here',
-  eyebrow: 'Made in the Philippines',
-  body: 'Everyday pieces from local makers, chosen for the way we actually live.',
+  title: 'The Art of Living Well',
+  eyebrow: 'Home essentials',
+  body: 'A curated selection of home essentials designed for longevity, utility, and aesthetic permanence.',
   linkLabel: 'Shop the edit',
   linkUrl: '/#collection',
 }
@@ -41,7 +41,7 @@ export function Hero() {
         body: banner.body ?? FALLBACK.body,
         linkLabel: banner.linkLabel ?? FALLBACK.linkLabel,
         linkUrl: banner.linkUrl ?? FALLBACK.linkUrl,
-        image: mediaURL(banner.image),
+        image: banner.externalImageUrl || mediaURL(banner.image),
       }
     : { ...FALLBACK, image: null }
 
@@ -72,7 +72,7 @@ export function Hero() {
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-secondary to-muted flex items-center justify-center">
             <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-muted-foreground">
-              Tindahan
+              dionola
             </span>
           </div>
         )}

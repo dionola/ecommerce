@@ -49,9 +49,16 @@ pnpm --dir cms dev
 pnpm seed
 ```
 
-`pnpm seed` is idempotent: it upserts categories, brands, products, banners, pages, FAQs,
-policies and settings, and copies generated placeholder art into `cms/.seed-assets/` and
-`cms/media/` for local uploads. Both folders are ignored by git.
+`pnpm seed` is idempotent. On an empty database it creates a 12-product demo catalog.
+If an imported catalog already exists (`sourceId` set), it skips the demo products, banner
+and settings.
+
+To import the real v1 catalog from the production Neon database:
+
+```bash
+V1_DATABASE_URL="postgresql://..." pnpm --dir cms import:v1
+pnpm --dir cms search:reindex
+```
 
 The seeded owner comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Defaults are
 `owner@tindahan.ph` / `ChangeMe123!`. Change them before any shared deployment.

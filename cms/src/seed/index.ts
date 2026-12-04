@@ -235,10 +235,26 @@ async function seedSettings(): Promise<void> {
   })
 }
 
+async function hasImportedCatalog(): Promise<boolean> {
+  const found = await payload.find({
+    collection: 'products',
+    where: { sourceId: { exists: true } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return found.docs.length > 0
+}
+
 await seedOwner()
-await seedCatalog()
-await seedBanner()
-await seedContent()
-await seedSettings()
+if (await hasImportedCatalog()) {
+  console.log('Imported v1 catalog detected; skipping demo catalog, banner and settings')
+  await seedContent()
+} else {
+  await seedCatalog()
+  await seedBanner()
+  await seedContent()
+  await seedSettings()
+}
 console.log('Seed complete')
 process.exit(0)

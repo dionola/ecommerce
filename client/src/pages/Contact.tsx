@@ -94,11 +94,11 @@ export default function Contact() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Project</p>
-              <p className="font-medium">Tindahan · Metro Manila</p>
+              <p className="font-medium">dionola · Metro Manila</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Dataset</p>
-              <p className="font-medium">Filipino makers, 2026 collection</p>
+              <p className="font-medium">Home collection, 2026</p>
             </div>
           </div>
         </div>

@@ -44,6 +44,7 @@ export interface PayloadProduct {
   featured?: boolean
   createdAt: string
   images?: PayloadMedia[]
+  externalImages?: Array<{ url: string; isMain?: boolean }>
   variants?: ProductVariant[]
   category?: PayloadCategory | string | null
   brand?: PayloadBrand | string | null
@@ -96,12 +97,21 @@ export function productStatuses(doc: PayloadProduct): string[] {
 
 export function toProduct(doc: PayloadProduct): Product {
   const variants = doc.variants ?? []
-  const images = (doc.images ?? []).map((image, index) => ({
+  const mediaImages = (doc.images ?? []).map((image, index) => ({
     id: image.id,
     url: mediaURL(image),
     is_main: index === 0,
     alt: image.alt ?? doc.title,
   }))
+  const externalImages = (doc.externalImages ?? [])
+    .map((image, index) => ({
+      id: `ext-${index}`,
+      url: image.url,
+      is_main: Boolean(image.isMain) || index === 0,
+      alt: doc.title,
+    }))
+    .sort((left, right) => Number(right.is_main) - Number(left.is_main))
+  const images = externalImages.length > 0 ? externalImages : mediaImages
   return {
     id: doc.id,
     title: doc.title,
@@ -144,7 +154,8 @@ export interface Banner {
   title: string
   eyebrow?: string | null
   body?: string | null
-  image: PayloadMedia
+  image?: PayloadMedia | null
+  externalImageUrl?: string | null
   linkLabel?: string | null
   linkUrl?: string | null
 }

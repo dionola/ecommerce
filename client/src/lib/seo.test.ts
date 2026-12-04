@@ -13,13 +13,13 @@ describe('useSeo', () => {
   it('sets the title, description and social tags', () => {
     renderHook(() =>
       useSeo({
-        title: 'Abaca Basket — Tindahan',
+        title: 'Abaca Basket — dionola',
         description: 'Woven by hand',
         image: 'https://cdn.example.com/basket.png',
       }),
     )
 
-    expect(document.title).toBe('Abaca Basket — Tindahan')
+    expect(document.title).toBe('Abaca Basket — dionola')
     expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
       'Woven by hand',
     )

@@ -323,6 +323,7 @@ export interface Brand {
 export interface Product {
   id: number;
   title: string;
+  sourceId?: string | null;
   slug: string;
   /**
    * Short plain-text summary used in listings and search.
@@ -358,6 +359,16 @@ export interface Product {
   lowStockThreshold?: number | null;
   category?: (number | null) | Category;
   brand?: (number | null) | Brand;
+  /**
+   * Legacy v1 image URLs; used when no media upload exists.
+   */
+  externalImages?:
+    | {
+        url: string;
+        isMain?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * First image is the card image. Order matters.
    */
@@ -656,7 +667,8 @@ export interface Banner {
   id: number;
   title: string;
   placement: 'home-hero' | 'home-strip';
-  image: number | Media;
+  image?: (number | null) | Media;
+  externalImageUrl?: string | null;
   eyebrow?: string | null;
   body?: string | null;
   linkLabel?: string | null;
@@ -1118,6 +1130,7 @@ export interface BrandsSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   title?: T;
+  sourceId?: T;
   slug?: T;
   description?: T;
   details?: T;
@@ -1130,6 +1143,13 @@ export interface ProductsSelect<T extends boolean = true> {
   lowStockThreshold?: T;
   category?: T;
   brand?: T;
+  externalImages?:
+    | T
+    | {
+        url?: T;
+        isMain?: T;
+        id?: T;
+      };
   images?: T;
   variants?:
     | T
@@ -1371,6 +1391,7 @@ export interface BannersSelect<T extends boolean = true> {
   title?: T;
   placement?: T;
   image?: T;
+  externalImageUrl?: T;
   eyebrow?: T;
   body?: T;
   linkLabel?: T;
