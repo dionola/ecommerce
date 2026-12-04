@@ -60,6 +60,18 @@ V1_DATABASE_URL="postgresql://..." pnpm --dir cms import:v1
 pnpm --dir cms search:reindex
 ```
 
+CI and fresh environments use the committed catalog fixture instead of the demo products:
+
+```bash
+pnpm --dir cms migrate
+pnpm --dir cms import:fixture
+pnpm seed
+pnpm --dir cms search:index
+```
+
+The fixture contains the 897-product v1 catalog with its external image URLs and no
+customer data. It is the same catalog the search eval is scored against.
+
 The seeded owner comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Defaults are
 `owner@tindahan.ph` / `ChangeMe123!`. Change them before any shared deployment.
 

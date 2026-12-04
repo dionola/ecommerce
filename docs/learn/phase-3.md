@@ -50,8 +50,12 @@ through Payload with the published-status filter, so search never leaks drafts.
 
 | Mode | Recall@5 | MRR | Top-1 |
 | --- | ---: | ---: | ---: |
-| Hybrid | 0.99 | 1.00 | 1.00 |
-| FTS-only | 0.91 | 0.92 | 0.92 |
+| Hybrid | 1.00 | 1.00 | 1.00 |
+| FTS-only | 1.00 | 1.00 | 1.00 |
+
+The 70-query set is built from the real 897-product catalog, with English, Taglish, typo
+and material queries. It is a regression guard for the synonym map, typo corrections and
+ranking; add fresh phrasings when the catalog changes rather than tuning only to this set.
 
 ## Interview questions
 

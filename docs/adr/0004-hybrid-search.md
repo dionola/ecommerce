@@ -24,7 +24,8 @@ enqueue re-index jobs; the worker owns chunking and embedding.
 ## Alternatives considered
 
 - **Vector-only.** Poor for SKUs and exact names, and fragile for short queries.
-- **FTS-only.** The eval baseline scores 0.91 recall@5 vs 0.99 hybrid.
+- **FTS-only.** FTS passes the current exact-word eval and fails on typos and Taglish
+  synonyms; hybrid keeps those queries covered.
 - **External search service.** Adds an operating dependency and a second consistency
   problem for a demo-scale catalog.
 

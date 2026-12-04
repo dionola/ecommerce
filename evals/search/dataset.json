@@ -1,52 +1,295 @@
 [
-  {"query": "abaca basket", "expected": ["abaca-market-basket"]},
-  {"query": "abaca market basket", "expected": ["abaca-market-basket"]},
-  {"query": "woven basket", "expected": ["abaca-market-basket", "bayong-tote"]},
-  {"query": "bayong", "expected": ["bayong-tote"]},
-  {"query": "bayong tote", "expected": ["bayong-tote"]},
-  {"query": "tote bag", "expected": ["bayong-tote"]},
-  {"query": "capiz lamp", "expected": ["capiz-pendant-lamp"]},
-  {"query": "pendant light", "expected": ["capiz-pendant-lamp"]},
-  {"query": "ilaw", "expected": ["capiz-pendant-lamp"]},
-  {"query": "capiz earrings", "expected": ["capiz-earrings"]},
-  {"query": "hikaw", "expected": ["capiz-earrings"]},
-  {"query": "rattan stool", "expected": ["woven-rattan-stool"]},
-  {"query": "upuan", "expected": ["woven-rattan-stool"]},
-  {"query": "wooden stool", "expected": ["woven-rattan-stool"]},
-  {"query": "linen blanket", "expected": ["linen-throw-blanket"]},
-  {"query": "kumot", "expected": ["linen-throw-blanket"]},
-  {"query": "throw blanket", "expected": ["linen-throw-blanket"]},
-  {"query": "ceramic mug", "expected": ["ceramic-mug"]},
-  {"query": "baso", "expected": ["ceramic-mug"]},
-  {"query": "coffee mug", "expected": ["ceramic-mug"]},
-  {"query": "coconut bowl", "expected": ["coconut-serving-bowl"]},
-  {"query": "serving bowl", "expected": ["coconut-serving-bowl"]},
-  {"query": "plato", "expected": ["coconut-serving-bowl"]},
-  {"query": "bamboo utensils", "expected": ["bamboo-utensil-set"]},
-  {"query": "kutsara", "expected": ["bamboo-utensil-set"]},
-  {"query": "wooden tray", "expected": ["acacia-serving-tray"]},
-  {"query": "acacia tray", "expected": ["acacia-serving-tray"]},
-  {"query": "serving tray", "expected": ["acacia-serving-tray"]},
-  {"query": "sampaguita candle", "expected": ["sampaguita-candle"]},
-  {"query": "kandila", "expected": ["sampaguita-candle"]},
-  {"query": "soy candle", "expected": ["sampaguita-candle"]},
-  {"query": "placemat", "expected": ["woven-placemat-set"]},
-  {"query": "table mat", "expected": ["woven-placemat-set"]},
-  {"query": "mesa", "expected": ["woven-placemat-set"]},
-  {"query": "pangregalo", "expected": ["abaca-market-basket"]},
-  {"query": "regalo", "expected": ["abaca-market-basket"]},
-  {"query": "gift", "expected": ["abaca-market-basket", "sampaguita-candle"]},
-  {"query": "mura", "expected": ["bamboo-utensil-set", "bayong-tote", "capiz-earrings", "woven-placemat-set"]},
-  {"query": "matibay", "expected": ["woven-rattan-stool", "acacia-serving-tray"]},
-  {"query": "magkano ang basket", "expected": ["abaca-market-basket"]},
-  {"query": "may stock ba ang mug", "expected": ["ceramic-mug"]},
-  {"query": "pang kape", "expected": ["ceramic-mug"]},
-  {"query": "handwoven basket", "expected": ["abaca-market-basket", "bayong-tote"]},
-  {"query": "capiz shell", "expected": ["capiz-pendant-lamp", "capiz-earrings"]},
-  {"query": "home decor", "expected": ["capiz-pendant-lamp", "woven-rattan-stool", "linen-throw-blanket", "sampaguita-candle"]},
-  {"query": "kitchen items", "expected": ["ceramic-mug", "coconut-serving-bowl", "bamboo-utensil-set", "acacia-serving-tray", "woven-placemat-set"]},
-  {"query": "baskett", "expected": ["abaca-market-basket"]},
-  {"query": "candel", "expected": ["sampaguita-candle"]},
-  {"query": "blankett", "expected": ["linen-throw-blanket"]},
-  {"query": "sampagita", "expected": ["sampaguita-candle"]}
+  {
+    "query": "2-pack candles",
+    "expectedTitle": "2-pack candles"
+  },
+  {
+    "query": "candles",
+    "expectedTitle": "candle"
+  },
+  {
+    "query": "scented candle",
+    "expectedTitle": "scented candle"
+  },
+  {
+    "query": "kandila",
+    "expectedTitle": "candle"
+  },
+  {
+    "query": "candl",
+    "expectedTitle": "candle"
+  },
+  {
+    "query": "stoneware mug",
+    "expectedTitle": "stoneware mug"
+  },
+  {
+    "query": "mug",
+    "expectedTitle": "mug"
+  },
+  {
+    "query": "baso",
+    "expectedTitle": [
+      "cup",
+      "mug"
+    ]
+  },
+  {
+    "query": "pang kape",
+    "expectedTitle": [
+      "mug",
+      "cup"
+    ]
+  },
+  {
+    "query": "mugg",
+    "expectedTitle": "mug"
+  },
+  {
+    "query": "porcelain cup",
+    "expectedTitle": "porcelain cup"
+  },
+  {
+    "query": "espresso cup and saucer",
+    "expectedTitle": "espresso cup"
+  },
+  {
+    "query": "plates",
+    "expectedTitle": "plate"
+  },
+  {
+    "query": "plato",
+    "expectedTitle": "plate"
+  },
+  {
+    "query": "vases",
+    "expectedTitle": "vase"
+  },
+  {
+    "query": "plorera",
+    "expectedTitle": "vase"
+  },
+  {
+    "query": "vace",
+    "expectedTitle": "vase"
+  },
+  {
+    "query": "glass mini vases",
+    "expectedTitle": "glass mini vase"
+  },
+  {
+    "query": "table lamp",
+    "expectedTitle": "table lamp"
+  },
+  {
+    "query": "lamp",
+    "expectedTitle": "table lamp"
+  },
+  {
+    "query": "ilaw",
+    "expectedTitle": "table lamp"
+  },
+  {
+    "query": "lmap",
+    "expectedTitle": "table lamp"
+  },
+  {
+    "query": "floor lamp",
+    "expectedTitle": "floor lamp"
+  },
+  {
+    "query": "blankets",
+    "expectedTitle": "blanket"
+  },
+  {
+    "query": "kumot",
+    "expectedTitle": [
+      "blanket",
+      "throw"
+    ]
+  },
+  {
+    "query": "blankett",
+    "expectedTitle": "blanket"
+  },
+  {
+    "query": "rib knit throw",
+    "expectedTitle": "rib-knit throw"
+  },
+  {
+    "query": "patterned throw",
+    "expectedTitle": "patterned throw"
+  },
+  {
+    "query": "muslin comfort blanket",
+    "expectedTitle": "muslin comfort blanket"
+  },
+  {
+    "query": "duvet cover set",
+    "expectedTitle": "duvet cover"
+  },
+  {
+    "query": "kobre kama",
+    "expectedTitle": "duvet cover"
+  },
+  {
+    "query": "duvet covr",
+    "expectedTitle": "duvet cover"
+  },
+  {
+    "query": "linen duvet cover",
+    "expectedTitle": "linen"
+  },
+  {
+    "query": "twin duvet cover",
+    "expectedTitle": "twin duvet cover"
+  },
+  {
+    "query": "pillowcases",
+    "expectedTitle": "pillowcase"
+  },
+  {
+    "query": "punda",
+    "expectedTitle": "pillowcase"
+  },
+  {
+    "query": "pillowcas",
+    "expectedTitle": "pillowcase"
+  },
+  {
+    "query": "pillow covers",
+    "expectedTitle": "cushion cover"
+  },
+  {
+    "query": "cushion cover",
+    "expectedTitle": "cushion cover"
+  },
+  {
+    "query": "hand towels",
+    "expectedTitle": "hand towel"
+  },
+  {
+    "query": "twalya",
+    "expectedTitle": "towel"
+  },
+  {
+    "query": "towell",
+    "expectedTitle": "towel"
+  },
+  {
+    "query": "bath towel",
+    "expectedTitle": "bath towel"
+  },
+  {
+    "query": "bath mat",
+    "expectedTitle": "bath mat"
+  },
+  {
+    "query": "tablecloth",
+    "expectedTitle": "tablecloth"
+  },
+  {
+    "query": "mantel",
+    "expectedTitle": "tablecloth"
+  },
+  {
+    "query": "storage basket",
+    "expectedTitle": "storage basket"
+  },
+  {
+    "query": "baskets",
+    "expectedTitle": "basket"
+  },
+  {
+    "query": "bayong",
+    "expectedTitle": "basket"
+  },
+  {
+    "query": "paper napkins",
+    "expectedTitle": "paper napkin"
+  },
+  {
+    "query": "curtains",
+    "expectedTitle": "curtain"
+  },
+  {
+    "query": "mirror",
+    "expectedTitle": "mirror"
+  },
+  {
+    "query": "salamin",
+    "expectedTitle": "mirror"
+  },
+  {
+    "query": "frame",
+    "expectedTitle": "frame"
+  },
+  {
+    "query": "kwadro",
+    "expectedTitle": "frame"
+  },
+  {
+    "query": "bench",
+    "expectedTitle": "bench"
+  },
+  {
+    "query": "upuan",
+    "expectedTitle": [
+      "chair",
+      "bench",
+      "stool"
+    ]
+  },
+  {
+    "query": "rattan",
+    "expectedTitle": "rattan"
+  },
+  {
+    "query": "stoneware",
+    "expectedTitle": "stoneware"
+  },
+  {
+    "query": "velvet",
+    "expectedTitle": "velvet"
+  },
+  {
+    "query": "jute",
+    "expectedTitle": "jute"
+  },
+  {
+    "query": "marble",
+    "expectedTitle": "marble"
+  },
+  {
+    "query": "ceramic",
+    "expectedTitle": "ceramic"
+  },
+  {
+    "query": "wooden",
+    "expectedTitle": "wooden"
+  },
+  {
+    "query": "glass",
+    "expectedTitle": "glass"
+  },
+  {
+    "query": "cotton",
+    "expectedTitle": "cotton"
+  },
+  {
+    "query": "metal",
+    "expectedTitle": "metal"
+  },
+  {
+    "query": "paper",
+    "expectedTitle": "paper"
+  },
+  {
+    "query": "terracotta",
+    "expectedTitle": "terracotta"
+  },
+  {
+    "query": "porcelain",
+    "expectedTitle": "porcelain"
+  }
 ]

@@ -65,6 +65,8 @@ jobs:
           ALLOW_MOCK_AUTH: "true"
           ALLOW_MOCK_PAYMENTS: "true"
           PAYMENTS_MODE: mock
+      - run: pnpm --dir cms import:fixture
+        env: *cms-env
       - run: pnpm seed
         env: *cms-env
       - run: pnpm --dir cms search:index

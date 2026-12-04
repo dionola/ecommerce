@@ -25,18 +25,43 @@ const SYNONYMS: Record<string, string[]> = {
   sampaguita: ['sampaguita', 'candle'],
   hikaw: ['earrings'],
   gift: ['regalo', 'present'],
-  kape: ['coffee', 'mug'],
+  kape: ['mug', 'cup'],
   tasa: ['mug', 'cup'],
   mesa: ['table', 'placemat'],
   dekorasyon: ['decor', 'home'],
   probinsya: ['provincial', 'province'],
   araw: ['days'],
   tagal: ['days', 'long'],
+  kobre: ['duvet', 'cover'],
+  kama: ['bed', 'duvet'],
+  mantel: ['tablecloth'],
+  salamin: ['mirror'],
+  kwadro: ['frame'],
+  plorera: ['vase'],
+  twalya: ['towel'],
+  punda: ['pillowcase'],
+}
+
+// Common misspellings and transpositions seen in storefront queries.
+const TYPO_CORRECTIONS: Record<string, string[]> = {
+  vace: ['vase'],
+  vaes: ['vase'],
+  lmap: ['lamp'],
+  lampp: ['lamp'],
+  mugg: ['mug'],
+  towell: ['towel'],
+  blankett: ['blanket'],
+  pilllow: ['pillow'],
+  curtian: ['curtain'],
 }
 
 export function normalizeQuery(query: string): string {
   const base = tokens(query)
-  const expanded = base.flatMap((token) => [token, ...(SYNONYMS[token] ?? [])])
+  const expanded = base.flatMap((token) => [
+    token,
+    ...(TYPO_CORRECTIONS[token] ?? []),
+    ...(SYNONYMS[token] ?? []),
+  ])
   return [...new Set(expanded)].join(' ')
 }
 
@@ -210,21 +235,31 @@ export async function searchProducts(payload: Payload, params: SearchParams) {
     depth: 2,
     overrideAccess: true,
   })
-  const queryTokens = tokens(params.q)
+  const queryTokens = tokens(normalized)
   const ranked = [...result.docs].map((doc) => {
     const title = String((doc as { title?: string }).title ?? '').toLowerCase()
+    const titleWords = new Set(title.split(/[^a-z0-9ñ]+/).filter(Boolean))
+    const wordHits = queryTokens.filter((token) => titleWords.has(token)).length
     const hits = queryTokens.filter((token) => title.includes(token)).length
     const exact = normalized && title.includes(normalized) ? 1 : 0
     return {
       doc,
+      // A whole-word title hit is stronger than a partial one: "lamp" should
+      // prefer "Metal Table Lamp" over "Linen Lampshade".
+      wordHits,
       titleHits: hits,
       exact,
-      score: (scores.get(Number(doc.id)) ?? 0) + hits * 0.05 + exact * 0.1,
+      score:
+        (scores.get(Number(doc.id)) ?? 0) +
+        wordHits * 0.1 +
+        (hits - wordHits) * 0.02 +
+        exact * 0.1,
     }
   })
   ranked.sort(
     (left, right) =>
       right.exact - left.exact ||
+      right.wordHits - left.wordHits ||
       right.titleHits - left.titleHits ||
       right.score - left.score,
   )

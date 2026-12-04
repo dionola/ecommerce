@@ -14,7 +14,7 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 
 | Item | Status |
 | --- | --- |
-| Taglish search finds the right product | ✅ local (hybrid eval 0.99 recall@5) |
+| Taglish search finds the right product | ✅ local (hybrid eval 1.00 recall@5, 70 queries) |
 | Chat answers shipping with a citation | ✅ local (RAG citation accuracy 1.00) |
 | Chat can return a checkout link | ✅ local |
 | Messenger receives a reply | ✅ local signed webhook |
@@ -45,7 +45,7 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 - Orders: idempotent checkout, 30-minute stock reservation, mock payment confirmation, order history, cancel/refund, timeline and state machine.
 - PHP formatting in centavos, product JSON-LD and baseline SEO.
 - Product reviews with admin moderation.
-- Hybrid search with FTS + trigram + pgvector RRF, a 50-query eval, and a local embedding adapter.
+- Hybrid search with FTS + trigram + pgvector RRF, a 70-query eval, and a local embedding adapter.
 - FastAPI + LangGraph shopping assistant with product search, policy RAG citations, order status, handoff, and a streaming web widget.
 - Import the v1 catalog with `V1_DATABASE_URL=... pnpm --dir cms import:v1`.
 - Unit tests and coverage gates on shared logic; production builds for both apps.
@@ -68,11 +68,11 @@ Versioned dataset: [`evals/search/dataset.json`](evals/search/dataset.json). Run
 
 | Mode | Recall@5 | MRR | Top-1 |
 | --- | ---: | ---: | ---: |
-| Hybrid (FTS + trigram + vector, RRF) | **0.99** | **1.00** | **1.00** |
-| FTS only | 0.91 | 0.91 | 0.90 |
+| Hybrid (FTS + trigram + vector, RRF) | **1.00** | **1.00** | **1.00** |
+| FTS only | 1.00 | 1.00 | 1.00 |
 
-50 English/Taglish/typo queries against the seeded catalog. The runner stores a timestamped
-JSON result under `evals/results/`.
+70 English/Taglish/typo/material queries against the imported 897-product catalog. The
+runner stores a timestamped JSON result under `evals/results/`.
 
 ## Local setup
 
