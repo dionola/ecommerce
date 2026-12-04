@@ -44,3 +44,6 @@ test-results/
 
 # Next.js generated agent notes
 cms/AGENTS.md
+
+# local OpenChamber artifacts
+.openchamber/
