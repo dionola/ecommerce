@@ -29,7 +29,7 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 | App | Stack |
 | --- | --- |
 | `client/` | React 19, Vite 7, TypeScript strict, Tailwind 4, Radix UI |
-| `cms/` | Payload 3, Next.js 16, PostgreSQL 18, Vercel Blob adapter |
+| `cms/` | Payload 3, Next.js 16, PostgreSQL 18, Vercel Blob or S3 media adapter |
 | `agent/` | Python 3.12, FastAPI, LangGraph (Phase 4) |
 | `infra/` | AWS CDK v2 (Phase 4) |
 | `evals/` | Versioned datasets and pytest runners (Phases 3–4) |

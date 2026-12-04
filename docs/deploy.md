@@ -45,7 +45,9 @@ Amplify for hosting. **Do not** use both databases for the same tables.
 
 ### Media and email
 
-- Set `MEDIA_BUCKET`/S3 credentials and use Payload's S3 adapter in the AWS profile.
+- Set `MEDIA_STORAGE=s3`, `S3_BUCKET`, `AWS_REGION`, and `S3_ENDPOINT` if you use a
+  non-AWS S3 provider. On Amplify, omit `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` so the
+  adapter uses the app's IAM role.
 - Set `RESEND_API_KEY` or switch to SES behind `notifications.ts`; the outbox shape stays.
 
 ### Agent and webhooks
@@ -78,8 +80,9 @@ is the reference implementation and remains useful for a single-instance deploym
 | `CUSTOMER_SESSION_SECRET` | Vercel | Amplify env |
 | `CLIENT_URL` | shop domain | shop domain |
 | `NEXT_PUBLIC_SERVER_URL` | cms domain | cms domain |
+| `MEDIA_STORAGE` | `vercel-blob` | `s3` |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob | — |
-| `MEDIA_BUCKET` | — | S3 |
+| `S3_BUCKET`, `AWS_REGION`, optional `S3_ENDPOINT` | — | S3 |
 | `RESEND_API_KEY` | Resend | optional; SES later |
 | `VITE_AGENT_URL` | Agent URL | Agent Function URL / CloudFront |
 | `META_*` | Vercel env | Secrets Manager |

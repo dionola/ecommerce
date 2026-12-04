@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -78,6 +79,13 @@ import {
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const clientURL = process.env.CLIENT_URL || 'http://localhost:5173'
+const mediaDriver =
+  process.env.MEDIA_STORAGE ||
+  (process.env.S3_BUCKET
+    ? 's3'
+    : process.env.BLOB_READ_WRITE_TOKEN
+      ? 'vercel-blob'
+      : 'local')
 
 export default buildConfig({
   admin: {
@@ -174,9 +182,34 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
-    vercelBlobStorage({
-      collections: { media: true },
-      token: process.env.BLOB_READ_WRITE_TOKEN,
-    }),
+    ...(mediaDriver === 's3' && process.env.S3_BUCKET
+      ? [
+          s3Storage({
+            collections: { media: true },
+            bucket: process.env.S3_BUCKET,
+            config: {
+              region: process.env.AWS_REGION || 'ap-southeast-1',
+              ...(process.env.S3_ENDPOINT
+                ? { endpoint: process.env.S3_ENDPOINT, forcePathStyle: true }
+                : {}),
+              ...(process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY
+                ? {
+                    credentials: {
+                      accessKeyId: process.env.S3_ACCESS_KEY_ID,
+                      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+                    },
+                  }
+                : {}),
+            },
+          }),
+        ]
+      : mediaDriver === 'vercel-blob' && process.env.BLOB_READ_WRITE_TOKEN
+        ? [
+            vercelBlobStorage({
+              collections: { media: true },
+              token: process.env.BLOB_READ_WRITE_TOKEN,
+            }),
+          ]
+        : []),
   ],
 })
