@@ -83,7 +83,7 @@ function contentChunks(type: SourceType, doc: TextDoc): Chunk[] {
   const url =
     type === 'faq' ? `/support#faq` : `/${doc.slug ?? String(doc.id)}`
   return chunkText(body).map((chunk, index) => ({
-    title: doc.title ?? doc.question ?? 'Tindahan',
+    title: doc.title ?? doc.question ?? 'dionola',
     url,
     text: chunk,
     metadata: {

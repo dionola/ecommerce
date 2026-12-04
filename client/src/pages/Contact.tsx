@@ -90,7 +90,7 @@ export default function Contact() {
           <div className="space-y-4">
             <div>
               <p className="text-sm text-muted-foreground mb-1">Email</p>
-              <p className="font-medium">hello@tindahan.ph</p>
+              <p className="font-medium">hello@dionola.com</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Project</p>

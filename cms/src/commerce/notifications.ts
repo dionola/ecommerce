@@ -78,7 +78,7 @@ async function deliver(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: process.env.EMAIL_FROM || 'Tindahan <hello@tindahan.ph>',
+          from: process.env.EMAIL_FROM || 'dionola <hello@dionola.com>',
           to: [data.recipient],
           subject: data.subject,
           text: data.body,
@@ -119,6 +119,6 @@ export async function notifyOrder(
     type,
     recipient,
     subject: `${SUBJECTS[type]} · ${order.orderNumber ?? ''}`.trim(),
-    body: `Hi,\n\n${COPY[type]}\n\nOrder: ${order.orderNumber ?? 'unknown'}\nTotal: PHP ${((order.totalCentavos ?? 0) / 100).toFixed(2)}\n\nTindahan`,
+    body: `Hi,\n\n${COPY[type]}\n\nOrder: ${order.orderNumber ?? 'unknown'}\nTotal: PHP ${((order.totalCentavos ?? 0) / 100).toFixed(2)}\n\ndionola`,
   })
 }

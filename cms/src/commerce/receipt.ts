@@ -100,7 +100,7 @@ export async function createReceipt(order: ReceiptOrder): Promise<Uint8Array> {
 
   text(`Payment: ${order.paymentMethod ?? ''}`, 9, muted)
   y -= 20
-  text('This receipt is generated from the Tindahan order record.', 8, muted)
+  text('This receipt is generated from the dionola order record.', 8, muted)
   text('Prices are VAT-inclusive. Keep this receipt for returns.', 8, muted)
 
   return pdf.save()

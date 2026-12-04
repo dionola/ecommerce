@@ -290,7 +290,7 @@ export async function createOrder(
   const reference = await provider.createCheckout({
     orderNumber: nextOrderNumber,
     totalCentavos,
-    description: 'Tindahan order',
+    description: 'dionola order',
   })
 
   const now = new Date().toISOString()

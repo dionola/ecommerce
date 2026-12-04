@@ -114,7 +114,7 @@ export async function mockAuthEndpoint(req: PayloadRequest): Promise<Response> {
   if (!allowedOrigin(req)) return forbidden()
 
   const body = (await req.json?.()) as { email?: string; name?: string } | undefined
-  const email = (body?.email || 'demo@tindahan.ph').toLowerCase()
+  const email = (body?.email || 'demo@dionola.com').toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return Response.json({ error: 'Invalid email' }, { status: 400 })
   }

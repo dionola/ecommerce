@@ -1,4 +1,4 @@
-# Tindahan agent
+# dionola agent
 
 FastAPI + LangGraph shopping assistant. Local mode uses deterministic routing and template
 answers, so it runs without Bedrock credentials. Set `BEDROCK_MODEL_ID` and

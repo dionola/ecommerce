@@ -13,7 +13,7 @@ export const Settings: GlobalConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'storeName', type: 'text', required: true, defaultValue: 'Tindahan' },
+        { name: 'storeName', type: 'text', required: true, defaultValue: 'dionola' },
         { name: 'supportEmail', type: 'email', required: true, defaultValue: 'hello@example.com' },
       ],
     },

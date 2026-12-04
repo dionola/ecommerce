@@ -14,7 +14,7 @@ from app.config import settings
 from app.graph import run_agent
 from app.router import classify
 
-app = FastAPI(title="Tindahan Agent", version="0.1.0")
+app = FastAPI(title="dionola Agent", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.client_url, "http://localhost:5173"],

@@ -22,7 +22,7 @@ export function AuthModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
   const buttonRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  const [email, setEmail] = useState('demo@tindahan.ph')
+  const [email, setEmail] = useState('demo@dionola.com')
 
   useEffect(() => {
     if (!isOpen || !buttonRef.current || MOCK_ENABLED) return

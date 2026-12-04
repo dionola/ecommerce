@@ -37,7 +37,7 @@ def router_node(state: AgentState) -> dict[str, Any]:
 def handoff_node(state: AgentState) -> dict[str, Any]:
     return {
         "answer": (
-            "I’m connecting you to a human from the Tindahan team. "
+            "I’m connecting you to a human from the dionola team. "
             "Leave your order number or question here and someone will pick it up."
         ),
         "handoff": True,

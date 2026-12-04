@@ -25,7 +25,7 @@ export const categories = [
 ]
 
 export const brands = [
-  { name: 'Tindahan Studio', slug: 'tindahan-studio' },
+  { name: 'Dionola Studio', slug: 'dionola-studio' },
   { name: 'Likhang Bahay', slug: 'likhang-bahay' },
   { name: 'Ani Goods', slug: 'ani-goods' },
 ]
@@ -50,7 +50,7 @@ export const products: SeedProduct[] = [
     slug: 'capiz-pendant-lamp',
     description: 'Soft capiz shell pendant that throws a warm, diffused light.',
     category: 'home-living',
-    brand: 'tindahan-studio',
+    brand: 'dionola-studio',
     priceCentavos: 345000,
     tags: ['capiz', 'lamp', 'lighting', 'pendant', 'ilaw'],
     variants: [
@@ -86,7 +86,7 @@ export const products: SeedProduct[] = [
     slug: 'ceramic-mug',
     description: 'Stoneware mug with a soft matte glaze. Holds 350 ml.',
     category: 'kitchen-dining',
-    brand: 'tindahan-studio',
+    brand: 'dionola-studio',
     priceCentavos: 62000,
     tags: ['ceramic', 'mug', 'coffee', 'stoneware', 'baso'],
     variants: [
@@ -119,7 +119,7 @@ export const products: SeedProduct[] = [
     slug: 'acacia-serving-tray',
     description: 'Solid acacia tray with cutout handles. Great for merienda.',
     category: 'kitchen-dining',
-    brand: 'tindahan-studio',
+    brand: 'dionola-studio',
     priceCentavos: 128000,
     tags: ['acacia', 'tray', 'wood', 'matibay'],
     variants: [
@@ -145,7 +145,7 @@ export const products: SeedProduct[] = [
     slug: 'capiz-earrings',
     description: 'Lightweight capiz drop earrings on hypoallergenic hooks.',
     category: 'accessories',
-    brand: 'tindahan-studio',
+    brand: 'dionola-studio',
     priceCentavos: 35000,
     tags: ['capiz', 'earrings', 'jewelry', 'sulit', 'mura'],
     variants: [

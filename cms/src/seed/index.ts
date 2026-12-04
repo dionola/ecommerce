@@ -216,8 +216,8 @@ async function seedSettings(): Promise<void> {
   await payload.updateGlobal({
     slug: 'settings',
     data: {
-      storeName: 'Tindahan',
-      supportEmail: 'hello@tindahan.ph',
+      storeName: 'dionola',
+      supportEmail: 'hello@dionola.com',
       announcement: 'Free Metro Manila delivery on orders over PHP 3,000',
       vatRate: 12,
       flatRateCentavos: 12000,

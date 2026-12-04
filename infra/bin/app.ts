@@ -4,15 +4,15 @@ import { AgentStack } from '../lib/agent-stack.js'
 const app = new cdk.App()
 const profile = app.node.tryGetContext('profile') ?? 'aws-serverless'
 const clientUrl =
-  app.node.tryGetContext('clientUrl') ?? 'https://shop.tindahan.ph'
-const cmsUrl = app.node.tryGetContext('cmsUrl') ?? 'https://cms.tindahan.ph'
+  app.node.tryGetContext('clientUrl') ?? 'https://shop.dionola.com'
+const cmsUrl = app.node.tryGetContext('cmsUrl') ?? 'https://cms.dionola.com'
 
-new AgentStack(app, `TindahanAgent-${profile}`, {
+new AgentStack(app, `DionolaAgent-${profile}`, {
   clientUrl,
   cmsUrl,
   env: {
     account: process.env.CDK_ACCOUNT,
     region: process.env.CDK_REGION ?? 'ap-southeast-1',
   },
-  description: 'Streaming LangGraph agent and media bucket for Tindahan',
+  description: 'Streaming LangGraph agent and media bucket for dionola',
 })
