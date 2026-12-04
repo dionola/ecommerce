@@ -1,14 +1,15 @@
 import { ProductCard } from "./ProductCard"
 import { ProductListItem } from "./ProductListItem"
+import type { Product } from "../../types/product"
 
 interface ProductGridContentProps {
-  products: any[]
+  products: Product[]
   viewMode: "grid" | "list"
   isAuthenticated: boolean
-  wishlistProductIds: Set<number>
-  pendingCartProductIds: Set<number>
-  onToggleWishlist: (event: React.MouseEvent, productId: number) => void
-  onAddToCart: (product: any, quantity?: number) => void
+  wishlistProductIds: Set<string>
+  pendingCartProductIds: Set<string>
+  onToggleWishlist: (event: React.MouseEvent, productId: string) => void
+  onAddToCart: (product: Product, quantity?: number) => void
 }
 
 export function ProductGridContent({

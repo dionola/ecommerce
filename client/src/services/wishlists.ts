@@ -1,36 +1,37 @@
-import { api } from './api';
+import { cmsFetch } from '../lib/cms'
+import type { PayloadProduct } from '../types/product'
 
 export interface WishlistItem {
-  product: {
-    id: number;
-    name: string;
-    description: string | null;
-    base_price: number;
-    country_of_origin: string | null;
-    stock_quantity: number;
-    manufacturer_id: number | null;
-    images: Array<{ id: number; url: string; is_main: boolean }>;
-    statuses: string[];
-  };
+  id: string
+  productId: string
+  product: PayloadProduct
 }
 
-export interface Wishlist {
-  id: number;
-  user_id: number;
-  items: WishlistItem[];
+interface WishlistResponse {
+  id: string
+  items: WishlistItem[]
 }
 
-export async function getWishlist(): Promise<Wishlist> {
-  const response = await api.get<Wishlist>('/wishlists');
-  return response.data;
+export async function getWishlist(): Promise<WishlistItem[]> {
+  const data = await cmsFetch<WishlistResponse>('/api/store/wishlist')
+  return data.items
 }
 
-export async function addToWishlist(productId: number): Promise<Wishlist> {
-  const response = await api.post<Wishlist>('/wishlists/items', { product_id: productId });
-  return response.data;
+export async function addToWishlist(productId: string): Promise<WishlistItem[]> {
+  const data = await cmsFetch<WishlistResponse>('/api/store/wishlist/items', {
+    method: 'POST',
+    body: JSON.stringify({ productId }),
+  })
+  return data.items
 }
 
-export async function removeFromWishlist(productId: number): Promise<void> {
-  await api.delete(`/wishlists/items/${productId}`);
+export async function removeFromWishlist(productId: string): Promise<WishlistItem[]> {
+  const data = await cmsFetch<WishlistResponse>(`/api/store/wishlist/items/${productId}`, {
+    method: 'DELETE',
+  })
+  return data.items
 }
 
+export async function clearWishlist(): Promise<void> {
+  await cmsFetch('/api/store/wishlist', { method: 'DELETE' })
+}

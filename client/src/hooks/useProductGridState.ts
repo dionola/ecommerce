@@ -1,39 +1,40 @@
-import { useEffect, useRef, useState } from "react"
-import { useSearchParams } from "react-router-dom"
-import { getProducts } from "../services/products"
-import { mapProductDtoToProduct } from "../types/product"
-import { addToWishlist, getWishlist, removeFromWishlist } from "../services/wishlists"
-import { toast } from "../components/ui/toaster"
-import type { ProductFilters as FilterType } from "../components/ProductFilters"
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
-type ViewMode = "grid" | "list"
+import { getProducts } from '../services/products'
+import { addToWishlist, getWishlist, removeFromWishlist } from '../services/wishlists'
+import { toast } from '../components/ui/toaster'
+import type { ProductFilters as FilterType } from '../components/ProductFilters'
+import { defaultVariant, type Product } from '../types/product'
+
+type ViewMode = 'grid' | 'list'
 
 interface UseProductGridStateArgs {
   isAuthenticated: boolean
-  addItem: (productId: number, quantity?: number) => Promise<void>
+  addItem: (productId: string, quantity?: number, variantId?: string) => Promise<void>
 }
 
 export function useProductGridState({ isAuthenticated, addItem }: UseProductGridStateArgs) {
-  const [products, setProducts] = useState<any[]>([])
+  const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<FilterType>({})
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const [viewMode, setViewMode] = useState<ViewMode>("grid")
-  const [wishlistProductIds, setWishlistProductIds] = useState<Set<number>>(new Set())
-  const [pendingCartProductIds, setPendingCartProductIds] = useState<Set<number>>(new Set())
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
+  const [wishlistProductIds, setWishlistProductIds] = useState<Set<string>>(new Set())
+  const [pendingCartProductIds, setPendingCartProductIds] = useState<Set<string>>(new Set())
   const [searchParams] = useSearchParams()
   const sentinelRef = useRef<HTMLDivElement>(null)
   const productGridRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const category = searchParams.get("category")
+    const category = searchParams.get('category')
     if (category) {
       setFilters((prev) => ({ ...prev, category }))
       window.setTimeout(() => {
-        productGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+        productGridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 100)
     }
   }, [searchParams])
@@ -49,26 +50,18 @@ export function useProductGridState({ isAuthenticated, addItem }: UseProductGrid
     const fetchProducts = async () => {
       if (page === 1) setLoading(true)
       else setIsLoadingMore(true)
-
       setError(null)
       try {
-        const queryParams: any = { ...filters, page, limit: 20 }
-        if (filters.categories && filters.categories.length > 0) {
-          queryParams.categories = filters.categories
-          delete queryParams.category
-        }
-        const response = await getProducts(queryParams)
-        const mappedProducts = response.products.map(mapProductDtoToProduct)
-        setProducts((prev) => (page === 1 ? mappedProducts : [...prev, ...mappedProducts]))
+        const response = await getProducts({ ...filters, page, limit: 20 })
+        setProducts((prev) => (page === 1 ? response.products : [...prev, ...response.products]))
         setHasMore(response.hasMore)
-      } catch (err: any) {
-        setError(err.message || "Failed to load products")
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load products')
       } finally {
         setLoading(false)
         setIsLoadingMore(false)
       }
     }
-
     void fetchProducts()
   }, [filters, page])
 
@@ -79,61 +72,53 @@ export function useProductGridState({ isAuthenticated, addItem }: UseProductGrid
           setPage((prev) => prev + 1)
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     )
-
     const currentSentinel = sentinelRef.current
     if (currentSentinel) observer.observe(currentSentinel)
-
     return () => {
       if (currentSentinel) observer.unobserve(currentSentinel)
     }
   }, [hasMore, isLoadingMore, loading])
 
   useEffect(() => {
-    if (!isAuthenticated) return
-
-    const loadWishlist = async () => {
-      try {
-        const wishlist = await getWishlist()
-        setWishlistProductIds(new Set(wishlist.items.map((item) => item.product.id)))
-      } catch {
-        // Ignore missing wishlist state for guests/new users.
-      }
+    if (!isAuthenticated) {
+      setWishlistProductIds(new Set())
+      return
     }
-
-    void loadWishlist()
+    getWishlist()
+      .then((items) => setWishlistProductIds(new Set(items.map((item) => item.productId))))
+      .catch(() => undefined)
   }, [isAuthenticated])
 
   useEffect(() => {
     const handleHashChange = () => {
-      if (window.location.hash === "#collection") {
+      if (window.location.hash === '#collection') {
         window.setTimeout(() => {
-          productGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+          productGridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }, 100)
       }
     }
-
     handleHashChange()
-    window.addEventListener("hashchange", handleHashChange)
-    return () => window.removeEventListener("hashchange", handleHashChange)
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
   }, [])
 
-  const handleAddToCart = async (product: any, quantity = 1) => {
+  const handleAddToCart = async (product: Product, quantity = 1) => {
     setPendingCartProductIds((prev) => new Set(prev).add(product.id))
-
     try {
-      await addItem(product.id, quantity)
+      const variant = defaultVariant(product)
+      await addItem(product.id, quantity, variant?.id)
       toast({
-        title: "Added to cart",
+        title: 'Added to cart',
         description: `${product.name} has been added to your cart`,
-        variant: "success",
+        variant: 'success',
       })
-    } catch (err: any) {
+    } catch (err) {
       toast({
-        title: "Error",
-        description: err.message || "Failed to add to cart",
-        variant: "destructive",
+        title: 'Error',
+        description: err instanceof Error ? err.message : 'Failed to add to cart',
+        variant: 'destructive',
       })
     } finally {
       setPendingCartProductIds((prev) => {
@@ -144,15 +129,14 @@ export function useProductGridState({ isAuthenticated, addItem }: UseProductGrid
     }
   }
 
-  const handleToggleWishlist = async (event: React.MouseEvent, productId: number) => {
+  const handleToggleWishlist = async (event: React.MouseEvent, productId: string) => {
     event.preventDefault()
     event.stopPropagation()
-
     if (!isAuthenticated) {
       toast({
-        title: "Sign in required",
-        description: "Please sign in to add items to your wishlist",
-        variant: "default",
+        title: 'Sign in required',
+        description: 'Please sign in to use your wishlist',
+        variant: 'default',
       })
       return
     }
@@ -165,17 +149,17 @@ export function useProductGridState({ isAuthenticated, addItem }: UseProductGrid
           next.delete(productId)
           return next
         })
-        toast({ title: "Removed from wishlist", variant: "success" })
+        toast({ title: 'Removed from wishlist', variant: 'success' })
       } else {
         await addToWishlist(productId)
         setWishlistProductIds((prev) => new Set(prev).add(productId))
-        toast({ title: "Added to wishlist", variant: "success" })
+        toast({ title: 'Added to wishlist', variant: 'success' })
       }
-    } catch (err: any) {
+    } catch (err) {
       toast({
-        title: "Error",
-        description: err.message || "Failed to update wishlist",
-        variant: "destructive",
+        title: 'Error',
+        description: err instanceof Error ? err.message : 'Failed to update wishlist',
+        variant: 'destructive',
       })
     }
   }

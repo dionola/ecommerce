@@ -30,7 +30,7 @@ export default function Contact() {
           <Mail className="w-8 h-8" />
           <h1 className="text-4xl font-bold">Contact</h1>
         </div>
-        <p className="text-muted-foreground">Demo contact details for Stephen&apos;s test storefront</p>
+        <p className="text-muted-foreground">Questions about an order, a product, or a return?</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -90,15 +90,15 @@ export default function Contact() {
           <div className="space-y-4">
             <div>
               <p className="text-sm text-muted-foreground mb-1">Email</p>
-              <p className="font-medium">stephen+demo@dionola.com</p>
+              <p className="font-medium">hello@tindahan.ph</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Project</p>
-              <p className="font-medium">dionola storefront sandbox</p>
+              <p className="font-medium">Tindahan · Metro Manila</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Dataset</p>
-              <p className="font-medium">H&amp;M dataset sample by Luminati</p>
+              <p className="font-medium">Filipino makers, 2026 collection</p>
             </div>
           </div>
         </div>

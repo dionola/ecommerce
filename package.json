@@ -7,9 +7,21 @@
   "packageManager": "pnpm@10.27.0",
   "scripts": {
     "dev:client": "pnpm --dir client dev",
+    "dev:cms": "pnpm --dir cms dev",
     "build:client": "pnpm --dir client build",
+    "build:cms": "pnpm --dir cms build",
+    "seed": "pnpm --dir cms seed",
+    "demo:reset": "pnpm --dir cms seed",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "@tailwindcss/oxide",
+      "unrs-resolver"
+    ]
   }
 }

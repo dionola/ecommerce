@@ -2,14 +2,15 @@ import { Link } from "react-router-dom"
 import { Heart, Loader2 } from "lucide-react"
 import { ProductStatusBadge } from "../ProductStatusBadge"
 import { formatCurrency } from "../../lib/currency"
+import type { Product } from "../../types/product"
 
 interface ProductListItemProps {
-  product: any
+  product: Product
   isAuthenticated: boolean
   isWishlisted: boolean
   isAddingToCart: boolean
-  onToggleWishlist: (event: React.MouseEvent, productId: number) => void
-  onAddToCart: (product: any, quantity?: number) => void
+  onToggleWishlist: (event: React.MouseEvent, productId: string) => void
+  onAddToCart: (product: Product, quantity?: number) => void
 }
 
 export function ProductListItem({
@@ -22,7 +23,7 @@ export function ProductListItem({
 }: ProductListItemProps) {
   return (
     <div className="group flex gap-8 border-b border-border pb-8">
-      <Link to={`/product/${product.id}`} className="flex-shrink-0 w-48 h-64 overflow-hidden bg-secondary relative group/image">
+      <Link to={`/product/${product.slug}`} className="flex-shrink-0 w-48 h-64 overflow-hidden bg-secondary relative group/image">
         <img
           src={product.mainImage || "/placeholder.svg"}
           alt={product.name}
@@ -49,7 +50,7 @@ export function ProductListItem({
       </Link>
       <div className="flex-1 flex flex-col justify-between">
         <div>
-          <Link to={`/product/${product.id}`} className="block">
+          <Link to={`/product/${product.slug}`} className="block">
             <h3 className="text-2xl font-bold uppercase tracking-tight group-hover:underline decoration-2 underline-offset-4 mb-2">
               {product.name}
             </h3>

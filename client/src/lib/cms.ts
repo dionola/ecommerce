@@ -1,0 +1,56 @@
+export const CMS_URL = (import.meta.env.VITE_CMS_URL || 'http://localhost:3000').replace(/\/$/, '')
+
+export class CmsError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+type RequestOptions = RequestInit & { query?: Record<string, string | number | boolean | undefined> }
+
+function buildURL(path: string, query?: RequestOptions['query']): string {
+  const url = new URL(`${CMS_URL}${path}`)
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined) url.searchParams.set(key, String(value))
+  }
+  return url.toString()
+}
+
+export async function cmsFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { query, headers, ...rest } = options
+  const response = await fetch(buildURL(path, query), {
+    ...rest,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+  })
+
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`
+    try {
+      const body = await response.json()
+      message =
+        body?.errors?.[0]?.message ||
+        body?.error ||
+        body?.message ||
+        message
+    } catch {
+      // Keep the status-based message.
+    }
+    throw new CmsError(message, response.status)
+  }
+
+  if (response.status === 204) return {} as T
+  return response.json() as Promise<T>
+}
+
+export function mediaURL(media: { url?: string | null } | null | undefined): string {
+  if (!media?.url) return '/placeholder.svg'
+  if (/^https?:\/\//.test(media.url)) return media.url
+  return `${CMS_URL}${media.url}`
+}

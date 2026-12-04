@@ -1,4 +1,4 @@
-import { Truck } from 'lucide-react';
+import { Truck } from 'lucide-react'
 
 export default function Shipping() {
   return (
@@ -6,39 +6,34 @@ export default function Shipping() {
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <Truck className="w-8 h-8" />
-          <h1 className="text-4xl font-bold">Shipping</h1>
+          <h1 className="text-4xl font-bold uppercase tracking-tighter">Shipping</h1>
         </div>
-        <p className="text-muted-foreground">Demo notes for checkout and fulfillment behavior</p>
+        <p className="text-muted-foreground">Metro Manila and provincial delivery</p>
       </div>
 
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-semibold mb-3">Shipping Options</h2>
-          <p className="text-muted-foreground mb-4">
-            dionola is a test storefront, so shipping rates and options are meant to exercise the checkout flow rather than represent a live fulfillment operation.
+      <div className="max-w-2xl space-y-8 text-muted-foreground leading-relaxed">
+        <section>
+          <h2 className="text-xl font-bold uppercase tracking-tight text-foreground mb-3">Delivery options</h2>
+          <p>
+            Lalamove quotes are shown at checkout for serviceable addresses. If a quote is not
+            available, the flat-rate fallback applies. We currently ship within the Philippines.
           </p>
-        </div>
-
-        <div>
-          <h2 className="text-2xl font-semibold mb-3">Processing Time</h2>
-          <p className="text-muted-foreground mb-4">
-            Order creation, payment, and status updates are useful for testing the purchase lifecycle, but shipment timelines here should be treated as sample data.
+        </section>
+        <section>
+          <h2 className="text-xl font-bold uppercase tracking-tight text-foreground mb-3">Processing time</h2>
+          <p>
+            Orders are prepared within one working day after payment. Metro Manila deliveries
+            usually arrive in 1–3 working days; provincial orders take 3–7 working days.
           </p>
-        </div>
-
-        <div>
-          <h2 className="text-2xl font-semibold mb-3">Tracking</h2>
-          <p className="text-muted-foreground mb-4">
-            If you extend this project with tracking, carrier updates, or notification emails, this page is where the final policy copy would live.
+        </section>
+        <section>
+          <h2 className="text-xl font-bold uppercase tracking-tight text-foreground mb-3">Tracking</h2>
+          <p>
+            Once a booking is confirmed, the order timeline in your account shows the Lalamove
+            status and tracking number.
           </p>
-        </div>
+        </section>
       </div>
     </div>
-  );
+  )
 }
-
-
-
-
-
-

@@ -1,17 +1,15 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
-import { Switch } from "../ui/switch"
-import { Label } from "../ui/label"
+import { Label } from '../ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { Switch } from '../ui/switch'
 
 interface FilterSelectsProps {
   minPrice: string
   maxPrice: string
   selectedSort: string
-  selectedOrigin: string
   inStockOnly: boolean
   onMinPriceChange: (value: string) => void
   onMaxPriceChange: (value: string) => void
   onSortChange: (value: string) => void
-  onOriginChange: (value: string) => void
   onStockChange: (checked: boolean) => void
 }
 
@@ -19,18 +17,16 @@ export function FilterSelects({
   minPrice,
   maxPrice,
   selectedSort,
-  selectedOrigin,
   inStockOnly,
   onMinPriceChange,
   onMaxPriceChange,
   onSortChange,
-  onOriginChange,
   onStockChange,
 }: FilterSelectsProps) {
   return (
     <>
       <div className="space-y-4">
-        <Label className="text-[10px] font-bold uppercase tracking-widest">Price Range</Label>
+        <Label className="text-[10px] font-bold uppercase tracking-widest">Price Range (PHP)</Label>
         <div className="flex items-center gap-4">
           <input
             type="number"
@@ -56,44 +52,27 @@ export function FilterSelects({
             <SelectValue placeholder="Latest" />
           </SelectTrigger>
           <SelectContent className="rounded-none border-border">
-            <SelectItem value="created_at" className="text-xs uppercase font-bold">Newest</SelectItem>
-            <SelectItem value="price_asc" className="text-xs uppercase font-bold">Price: Low to High</SelectItem>
-            <SelectItem value="price_desc" className="text-xs uppercase font-bold">Price: High to Low</SelectItem>
+            <SelectItem value="newest" className="text-xs uppercase font-bold">Newest</SelectItem>
+            <SelectItem value="price-asc" className="text-xs uppercase font-bold">Price: Low to High</SelectItem>
+            <SelectItem value="price-desc" className="text-xs uppercase font-bold">Price: High to Low</SelectItem>
             <SelectItem value="name" className="text-xs uppercase font-bold">Name</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="space-y-4">
-        <Label className="text-[10px] font-bold uppercase tracking-widest">Origin</Label>
-        <Select value={selectedOrigin} onValueChange={onOriginChange}>
-          <SelectTrigger className="rounded-none border-border bg-background text-xs uppercase font-bold tracking-widest">
-            <SelectValue placeholder="All Regions" />
-          </SelectTrigger>
-          <SelectContent className="rounded-none border-border">
-            <SelectItem value="all" className="text-xs uppercase font-bold">All Regions</SelectItem>
-            <SelectItem value="sweden" className="text-xs uppercase font-bold">Sweden</SelectItem>
-            <SelectItem value="switzerland" className="text-xs uppercase font-bold">Switzerland</SelectItem>
-            <SelectItem value="germany" className="text-xs uppercase font-bold">Germany</SelectItem>
-            <SelectItem value="denmark" className="text-xs uppercase font-bold">Denmark</SelectItem>
-            <SelectItem value="italy" className="text-xs uppercase font-bold">Italy</SelectItem>
-            <SelectItem value="france" className="text-xs uppercase font-bold">France</SelectItem>
-            <SelectItem value="spain" className="text-xs uppercase font-bold">Spain</SelectItem>
-            <SelectItem value="portugal" className="text-xs uppercase font-bold">Portugal</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex items-center gap-4 mt-auto h-12">
-        <Switch
-          id="in-stock"
-          checked={inStockOnly}
-          className="data-[state=checked]:bg-black"
-          onCheckedChange={onStockChange}
-        />
-        <Label htmlFor="in-stock" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">
-          In Stock Only
-        </Label>
+        <Label className="text-[10px] font-bold uppercase tracking-widest">Availability</Label>
+        <div className="flex items-center gap-4 h-9">
+          <Switch
+            id="in-stock"
+            checked={inStockOnly}
+            className="data-[state=checked]:bg-black"
+            onCheckedChange={onStockChange}
+          />
+          <Label htmlFor="in-stock" className="text-[10px] font-bold uppercase tracking-widest cursor-pointer">
+            In Stock Only
+          </Label>
+        </div>
       </div>
     </>
   )

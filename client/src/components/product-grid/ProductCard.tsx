@@ -2,14 +2,15 @@ import { Link } from "react-router-dom"
 import { Heart, Loader2 } from "lucide-react"
 import { ProductStatusBadge } from "../ProductStatusBadge"
 import { formatCurrency } from "../../lib/currency"
+import type { Product } from "../../types/product"
 
 interface ProductCardProps {
-  product: any
+  product: Product
   isAuthenticated: boolean
   isWishlisted: boolean
   isAddingToCart: boolean
-  onToggleWishlist: (event: React.MouseEvent, productId: number) => void
-  onAddToCart: (product: any, quantity?: number) => void
+  onToggleWishlist: (event: React.MouseEvent, productId: string) => void
+  onAddToCart: (product: Product, quantity?: number) => void
 }
 
 export function ProductCard({
@@ -22,7 +23,7 @@ export function ProductCard({
 }: ProductCardProps) {
   return (
     <div className="group block">
-      <Link to={`/product/${product.id}`} className="block">
+      <Link to={`/product/${product.slug}`} className="block">
         <div className="aspect-[3/4] overflow-hidden bg-secondary mb-6 relative group/image">
           <img
             src={product.mainImage || "/placeholder.svg"}

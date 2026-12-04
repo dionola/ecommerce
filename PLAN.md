@@ -1,6 +1,6 @@
 # PH Commerce Platform — v2 Plan
 
-Status: **draft for approval**
+Status: **approved; Phase 1 complete locally, deployment pending credentials**
 Owner: Stephen (`dionola`)
 Starting point: `v1-dual-backend` (tagged 2026-12-04)
 Audit: [`docs/audit-v1.md`](docs/audit-v1.md)

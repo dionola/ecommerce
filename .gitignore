@@ -6,6 +6,8 @@ node_modules/
 client/dist/
 cms/.next/
 cms/dist/
+cms/media/
+cms/.seed-assets/
 *.tsbuildinfo
 
 # env
@@ -39,3 +41,6 @@ test-results/
 # OS / editors
 .DS_Store
 *.swp
+
+# Next.js generated agent notes
+cms/AGENTS.md

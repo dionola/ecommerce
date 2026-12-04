@@ -1,0 +1,106 @@
+import { postgresAdapter } from '@payloadcms/db-postgres'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
+import path from 'path'
+import { buildConfig } from 'payload'
+import { fileURLToPath } from 'url'
+import sharp from 'sharp'
+
+import { AuditLogs } from './collections/AuditLogs'
+import { Banners } from './collections/Banners'
+import { Brands } from './collections/Brands'
+import { Carts } from './collections/Carts'
+import { Categories } from './collections/Categories'
+import { Customers } from './collections/Customers'
+import { Faqs } from './collections/Faqs'
+import { Media } from './collections/Media'
+import { Pages } from './collections/Pages'
+import { Policies } from './collections/Policies'
+import { Products } from './collections/Products'
+import { Promos } from './collections/Promos'
+import { Users } from './collections/Users'
+import { Wishlists } from './collections/Wishlists'
+import { Settings } from './globals/Settings'
+import { googleAuthEndpoint, logoutEndpoint, meEndpoint } from './endpoints/customerAuth'
+import {
+  addCartItemEndpoint,
+  clearCartEndpoint,
+  getCartEndpoint,
+  mergeCartEndpoint,
+  removeCartItemEndpoint,
+  updateCartItemEndpoint,
+} from './endpoints/cartEndpoints'
+import { healthEndpoint } from './endpoints/health'
+import {
+  addWishlistItemEndpoint,
+  clearWishlistEndpoint,
+  getWishlistEndpoint,
+  removeWishlistItemEndpoint,
+} from './endpoints/wishlistEndpoints'
+
+const dirname = path.dirname(fileURLToPath(import.meta.url))
+const clientURL = process.env.CLIENT_URL || 'http://localhost:5173'
+
+export default buildConfig({
+  admin: {
+    user: Users.slug,
+    importMap: { baseDir: path.resolve(dirname) },
+    meta: {
+      titleSuffix: ' — PH Commerce',
+    },
+  },
+  collections: [
+    Users,
+    Customers,
+    Media,
+    Categories,
+    Brands,
+    Products,
+    Carts,
+    Wishlists,
+    Banners,
+    Promos,
+    Pages,
+    Faqs,
+    Policies,
+    AuditLogs,
+  ],
+  globals: [Settings],
+  endpoints: [
+    { path: '/health', method: 'get', handler: healthEndpoint },
+    { path: '/store/auth/google', method: 'post', handler: googleAuthEndpoint },
+    { path: '/store/auth/me', method: 'get', handler: meEndpoint },
+    { path: '/store/auth/logout', method: 'post', handler: logoutEndpoint },
+    { path: '/store/cart', method: 'get', handler: getCartEndpoint },
+    { path: '/store/cart/items', method: 'post', handler: addCartItemEndpoint },
+    { path: '/store/cart/items/:itemId', method: 'patch', handler: updateCartItemEndpoint },
+    { path: '/store/cart/items/:itemId', method: 'delete', handler: removeCartItemEndpoint },
+    { path: '/store/cart', method: 'delete', handler: clearCartEndpoint },
+    { path: '/store/cart/merge', method: 'post', handler: mergeCartEndpoint },
+    { path: '/store/wishlist', method: 'get', handler: getWishlistEndpoint },
+    { path: '/store/wishlist/items', method: 'post', handler: addWishlistItemEndpoint },
+    { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },
+    { path: '/store/wishlist', method: 'delete', handler: clearWishlistEndpoint },
+  ],
+  cors: [clientURL],
+  csrf: [clientURL],
+  serverURL: process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000',
+  editor: lexicalEditor(),
+  secret: process.env.PAYLOAD_SECRET || '',
+  typescript: {
+    outputFile: path.resolve(dirname, 'payload-types.ts'),
+  },
+  db: postgresAdapter({
+    pool: {
+      connectionString: process.env.DATABASE_URL || '',
+    },
+    push: process.env.NODE_ENV !== 'production',
+  }),
+  sharp,
+  plugins: [
+    vercelBlobStorage({
+      collections: { media: true },
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    }),
+  ],
+})

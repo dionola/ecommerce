@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.27.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm --filter client test:coverage
+      - run: pnpm --filter cms test:coverage
+      - run: pnpm build:client
+        env:
+          VITE_CMS_URL: https://cms.example.com
+      - run: pnpm build:cms
+        env:
+          DATABASE_URL: postgresql://user:password@localhost:5432/phcommerce
+          PAYLOAD_SECRET: ci-payload-secret-at-least-32-characters
+          CUSTOMER_SESSION_SECRET: ci-customer-secret-at-least-32-characters
+          NEXT_PUBLIC_SERVER_URL: https://cms.example.com
+          CLIENT_URL: https://shop.example.com
