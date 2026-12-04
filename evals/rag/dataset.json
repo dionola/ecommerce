@@ -1,0 +1,10 @@
+[
+  {"query": "How long is shipping to Cebu?", "citationIncludes": "delivery"},
+  {"query": "Do you accept cash on delivery?", "citationIncludes": "COD"},
+  {"query": "Can I return an item?", "citationIncludes": "return"},
+  {"query": "Do you ship outside the Philippines?", "citationIncludes": "outside"},
+  {"query": "What is the shipping policy?", "citationIncludes": "shipping"},
+  {"query": "What is your privacy policy?", "citationIncludes": "Privacy"},
+  {"query": "Ilang araw ang delivery sa probinsya?", "citationIncludes": "delivery"},
+  {"query": "Pwede ba mag return ng item?", "citationIncludes": "return"}
+]

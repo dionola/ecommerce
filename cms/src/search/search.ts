@@ -1,0 +1,233 @@
+import type { Payload } from 'payload'
+
+import { searchPool } from './db'
+import { embedText, tokens } from './embedding'
+
+const SYNONYMS: Record<string, string[]> = {
+  baso: ['mug', 'cup'],
+  plato: ['plate', 'bowl'],
+  regalo: ['gift', 'present'],
+  pangregalo: ['gift', 'present'],
+  mura: ['sulit', 'affordable', 'budget'],
+  sulit: ['value', 'affordable'],
+  matibay: ['matibay', 'durable', 'quality'],
+  malambot: ['soft'],
+  basket: ['basket', 'bayong'],
+  bayong: ['bayong', 'basket'],
+  ilaw: ['lamp', 'light'],
+  kandila: ['candle'],
+  upuan: ['stool', 'chair'],
+  telang: ['linen', 'blanket'],
+  kumot: ['blanket', 'throw'],
+  pinggan: ['plate', 'bowl'],
+  kutsara: ['utensil'],
+  kutson: ['mat'],
+  sampaguita: ['sampaguita', 'candle'],
+  hikaw: ['earrings'],
+  gift: ['regalo', 'present'],
+  kape: ['coffee', 'mug'],
+  tasa: ['mug', 'cup'],
+  mesa: ['table', 'placemat'],
+  dekorasyon: ['decor', 'home'],
+  probinsya: ['provincial', 'province'],
+  araw: ['days'],
+  tagal: ['days', 'long'],
+}
+
+export function normalizeQuery(query: string): string {
+  const base = tokens(query)
+  const expanded = base.flatMap((token) => [token, ...(SYNONYMS[token] ?? [])])
+  return [...new Set(expanded)].join(' ')
+}
+
+function ftsQuery(normalized: string): string {
+  return tokens(normalized)
+    .map((token) => `${token}:*`)
+    .join(' | ')
+}
+
+type Ranked = { source_id: number; rank: number }
+
+async function ftsResults(normalized: string): Promise<Ranked[]> {
+  if (!normalized) return []
+  const result = await searchPool().query<Ranked>(
+    `SELECT source_id,
+            row_number() OVER (
+              ORDER BY ts_rank_cd(
+                to_tsvector('simple', coalesce(title, '') || ' ' || text),
+                to_tsquery('simple', $1)
+              ) DESC
+            )::int AS rank
+       FROM search.content_chunks
+      WHERE source_type = 'product'
+        AND to_tsvector('simple', coalesce(title, '') || ' ' || text) @@ to_tsquery('simple', $1)
+      LIMIT 50`,
+    [ftsQuery(normalized)],
+  )
+  return result.rows
+}
+
+async function trigramResults(normalized: string): Promise<Ranked[]> {
+  if (!normalized) return []
+  const result = await searchPool().query<Ranked>(
+    `SELECT source_id,
+            row_number() OVER (ORDER BY similarity(coalesce(title, ''), $1) DESC)::int AS rank
+       FROM search.content_chunks
+      WHERE source_type = 'product'
+        AND similarity(coalesce(title, ''), $1) > 0.1
+      LIMIT 50`,
+    [normalized],
+  )
+  return result.rows
+}
+
+async function vectorResults(normalized: string): Promise<Ranked[]> {
+  if (!normalized) return []
+  const vector = `[${embedText(normalized).join(',')}]`
+  const result = await searchPool().query<Ranked>(
+    `SELECT source_id, row_number() OVER (ORDER BY embedding <=> $1::vector)::int AS rank
+       FROM search.content_chunks
+      WHERE source_type = 'product'
+        AND embedding IS NOT NULL
+        AND 1 - (embedding <=> $1::vector) > 0.1
+      LIMIT 50`,
+    [vector],
+  )
+  return result.rows
+}
+
+export function fuse(lists: Ranked[][], k = 60): Map<number, number> {
+  const scores = new Map<number, number>()
+  for (const list of lists) {
+    for (const entry of list) {
+      scores.set(entry.source_id, (scores.get(entry.source_id) ?? 0) + 1 / (k + entry.rank))
+    }
+  }
+  return scores
+}
+
+export type RagHit = {
+  sourceType: string
+  sourceId: number
+  title: string
+  url: string
+  text: string
+  score: number
+}
+
+export async function ragSearch(query: string, topK = 4): Promise<RagHit[]> {
+  const normalized = normalizeQuery(query)
+  if (!normalized) return []
+  const vector = `[${embedText(normalized).join(',')}]`
+  const result = await searchPool().query<{
+    source_type: string
+    source_id: number
+    title: string
+    url: string
+    text: string
+    score: number
+  }>(
+    `SELECT source_type, source_id, title, url, text,
+            1 - (embedding <=> $1::vector) AS score
+       FROM search.content_chunks
+      WHERE source_type IN ('faq', 'policy', 'page')
+        AND embedding IS NOT NULL
+      ORDER BY embedding <=> $1::vector
+      LIMIT $2`,
+    [vector, topK],
+  )
+  return result.rows.map((row) => ({
+    sourceType: row.source_type,
+    sourceId: row.source_id,
+    title: row.title,
+    url: row.url,
+    text: row.text,
+    score: Number(row.score),
+  }))
+}
+
+export type SearchParams = {
+  q: string
+  category?: string
+  minPriceCentavos?: number
+  maxPriceCentavos?: number
+  inStock?: boolean
+  page?: number
+  limit?: number
+  mode?: 'hybrid' | 'fts'
+}
+
+export async function searchProducts(payload: Payload, params: SearchParams) {
+  const normalized = normalizeQuery(params.q)
+  const [fts, trigram, vector] = await Promise.all([
+    ftsResults(normalized),
+    trigramResults(normalized),
+    vectorResults(normalized),
+  ])
+  const lists = params.mode === 'fts' ? [fts] : [fts, trigram, vector]
+  const scores = fuse(lists)
+  if (params.mode !== 'fts') {
+    const counts = new Map<number, number>()
+    for (const list of lists) {
+      for (const entry of list) {
+        counts.set(entry.source_id, (counts.get(entry.source_id) ?? 0) + 1)
+      }
+    }
+    for (const id of [...scores.keys()]) {
+      if ((counts.get(id) ?? 0) < 2) scores.delete(id)
+    }
+    if (scores.size === 0) {
+      const fallback = [trigram, vector, fts].find((list) => list.length > 0) ?? []
+      for (const entry of fallback) scores.set(entry.source_id, 1 / (60 + entry.rank))
+    }
+  }
+  const ids = [...scores.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 100)
+    .map(([id]) => id)
+  if (ids.length === 0) return { docs: [], totalDocs: 0 }
+
+  const where: Record<string, unknown> = {
+    id: { in: ids },
+    status: { equals: 'published' },
+  }
+  if (params.category) where['category.slug'] = { equals: params.category }
+  if (params.minPriceCentavos !== undefined) {
+    where.priceCentavos = { greater_than_equal: params.minPriceCentavos }
+  }
+  if (params.maxPriceCentavos !== undefined) {
+    where.priceCentavos = {
+      ...(where.priceCentavos as object),
+      less_than_equal: params.maxPriceCentavos,
+    }
+  }
+  if (params.inStock) where.inStock = { equals: true }
+
+  const result = await payload.find({
+    collection: 'products',
+    where: where as never,
+    limit: 100,
+    depth: 2,
+    overrideAccess: true,
+  })
+  const queryTokens = tokens(params.q)
+  const ranked = [...result.docs].map((doc) => {
+    const title = String((doc as { title?: string }).title ?? '').toLowerCase()
+    const hits = queryTokens.filter((token) => title.includes(token)).length
+    const exact = normalized && title.includes(normalized) ? 1 : 0
+    return {
+      doc,
+      titleHits: hits,
+      exact,
+      score: (scores.get(Number(doc.id)) ?? 0) + hits * 0.05 + exact * 0.1,
+    }
+  })
+  ranked.sort(
+    (left, right) =>
+      right.exact - left.exact ||
+      right.titleHits - left.titleHits ||
+      right.score - left.score,
+  )
+  const docs = ranked.map((entry) => entry.doc)
+  return { docs, totalDocs: docs.length }
+}

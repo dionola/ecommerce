@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-12-04T20:28:36.019Z",
+  "rag": {
+    "cases": 8,
+    "citationAccuracy": 1,
+    "groundedness": 1
+  },
+  "tools": {
+    "cases": 20,
+    "accuracy": 1
+  },
+  "details": {
+    "rag": [
+      {
+        "query": "How long is shipping to Cebu?",
+        "citationIncludes": "delivery",
+        "citation": "How long does delivery take?",
+        "confidence": 0.19316712362506627,
+        "citationHit": true,
+        "grounded": true
+      },
+      {
+        "query": "Do you accept cash on delivery?",
+        "citationIncludes": "COD",
+        "citation": "Do you accept COD?",
+        "confidence": 0.6250202842166184,
+        "citationHit": true,
+        "grounded": true
+      },
+      {
+        "query": "Can I return an item?",
+        "citationIncludes": "return",
+        "citation": "Can I return an item?",
+        "confidence": 0.560112292898342,
+        "citationHit": true,
+        "grounded": true
+      },
+      {
+        "query": "Do you ship outside the Philippines?",
+        "citationIncludes": "outside",
+        "citation": "Do you ship outside the Philippines?",
+        "confidence": 0.7592567315784444,
+        "citationHit": true,
+        "grounded": true
+      },
+      {
+        "query": "What is the shipping policy?",
+        "citationIncludes": "shipping",
+        "citation": "Shipping",
+        "confidence": 0.1946247046032049,
+        "citationHit": true,
+        "grounded": true
+      },
+      {
+        "query": "What is your privacy policy?",
+        "citationIncludes": "Privacy",
+        "citation": "Privacy Policy",
+        "confidence": 0.4287466448931936,
+        "citationHit": true,
+        "grounded": true
+      },
+      {
+        "query": "Ilang araw ang delivery sa probinsya?",
+        "citationIncludes": "delivery",
+        "citation": "How long does delivery take?",
+        "confidence": 0.29204088897113545,
+        "citationHit": true,
+        "grounded": true
+      },
+      {
+        "query": "Pwede ba mag return ng item?",
+        "citationIncludes": "return",
+        "citation": "Can I return an item?",
+        "confidence": 0.242535518509569,
+        "citationHit": true,
+        "grounded": true
+      }
+    ],
+    "tools": [
+      {
+        "query": "Show me abaca baskets",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "I need a gift under 1000",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "Do you have capiz lamps?",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "How long is shipping to Cebu?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Do you accept GCash?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "What is the return policy?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Do you ship outside the Philippines?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Where is my order TDH-20261204-ABCD?",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "Track my order",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "Can I cancel my order?",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "I want to talk to a human",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      },
+      {
+        "query": "Connect me to support",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      },
+      {
+        "query": "Kausap ko ang tao",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      },
+      {
+        "query": "Magkano ang abaca basket?",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "May stock ba ang ceramic mug?",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "Pwede ba mag return?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Nasaan na ang order ko?",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "Saan pwede magbayad ng COD?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "I want a woven placemat",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "Talk to a representative",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      }
+    ]
+  }
+}

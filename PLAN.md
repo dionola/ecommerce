@@ -1,6 +1,6 @@
 # PH Commerce Platform — v2 Plan
 
-Status: **approved; Phases 1–2 mostly built locally, live provider keys and the AWS profile pending**
+Status: **approved; Phases 1–4 working locally, live provider keys, channels and both deployments pending**
 Owner: Stephen (`dionola`)
 Starting point: `v1-dual-backend` (tagged 2026-12-04)
 Audit: [`docs/audit-v1.md`](docs/audit-v1.md)

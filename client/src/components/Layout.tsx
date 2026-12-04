@@ -1,7 +1,8 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { ErrorBoundary } from './ErrorBoundary';
+import { ErrorBoundary } from './ErrorBoundary'
+import { ChatWidget } from './chat/ChatWidget';
 
 export function Layout() {
     return (
@@ -13,6 +14,7 @@ export function Layout() {
                 </ErrorBoundary>
             </main>
             <Footer />
+            <ChatWidget />
         </div>
     );
 }

@@ -4,6 +4,7 @@ import { publishedOrStaff, staffFieldOnly, staffOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { auditAfterChange, auditAfterDelete } from '../hooks/audit'
 import { productTotals } from '../hooks/productTotals'
+import { embeddingAfterChange, embeddingAfterDelete } from '../search/hooks'
 import { slugFieldHook } from '../hooks/slugField'
 
 export const Products: CollectionConfig = {
@@ -21,8 +22,8 @@ export const Products: CollectionConfig = {
   },
   hooks: {
     beforeChange: [productTotals],
-    afterChange: [auditAfterChange('products')],
-    afterDelete: [auditAfterDelete('products')],
+    afterChange: [auditAfterChange('products'), embeddingAfterChange('product')],
+    afterDelete: [auditAfterDelete('products'), embeddingAfterDelete('product')],
   },
   fields: [
     { name: 'title', type: 'text', required: true, index: true },

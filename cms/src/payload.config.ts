@@ -12,6 +12,7 @@ import { Brands } from './collections/Brands'
 import { Carts } from './collections/Carts'
 import { Categories } from './collections/Categories'
 import { Customers } from './collections/Customers'
+import { EmbeddingJobs } from './collections/EmbeddingJobs'
 import { Faqs } from './collections/Faqs'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
@@ -52,9 +53,11 @@ import {
   mockPayEndpoint,
   myOrdersEndpoint,
   paymongoWebhookEndpoint,
+  ragEndpoint,
   receiptEndpoint,
   releaseReservationsEndpoint,
   reorderEndpoint,
+  searchEndpoint,
   shippingQuoteEndpoint,
 } from './endpoints/commerceEndpoints'
 import { healthEndpoint } from './endpoints/health'
@@ -101,6 +104,7 @@ export default buildConfig({
     Pages,
     Faqs,
     Policies,
+    EmbeddingJobs,
     AuditLogs,
   ],
   globals: [Settings],
@@ -120,6 +124,8 @@ export default buildConfig({
     { path: '/store/wishlist/items', method: 'post', handler: addWishlistItemEndpoint },
     { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },
     { path: '/store/wishlist', method: 'delete', handler: clearWishlistEndpoint },
+    { path: '/store/search', method: 'get', handler: searchEndpoint },
+    { path: '/store/rag', method: 'post', handler: ragEndpoint },
     { path: '/store/checkout', method: 'post', handler: checkoutEndpoint },
     { path: '/store/orders', method: 'get', handler: myOrdersEndpoint },
     { path: '/store/orders/:orderNumber', method: 'get', handler: getOrderEndpoint },

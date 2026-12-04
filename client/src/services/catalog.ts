@@ -68,6 +68,26 @@ function productSort(sort: ProductFilters['sort']): string {
 export async function getProducts(filters: ProductFilters = {}): Promise<ProductPage> {
   const page = filters.page ?? 1
   const limit = filters.limit ?? 24
+  if (filters.search) {
+    const result = await cmsFetch<PayloadList<PayloadProduct>>('/api/store/search', {
+      query: {
+        q: filters.search,
+        category: filters.category,
+        minPriceCentavos: filters.minPriceCentavos,
+        maxPriceCentavos: filters.maxPriceCentavos,
+        inStock: filters.inStock,
+        page,
+        limit,
+      },
+    })
+    return {
+      products: result.docs.map(toProduct),
+      total: result.totalDocs,
+      page: result.page,
+      limit: result.limit,
+      hasMore: result.hasNextPage,
+    }
+  }
   const result = await cmsFetch<PayloadList<PayloadProduct>>('/api/products', {
     query: {
       where: JSON.stringify(productWhere(filters)),

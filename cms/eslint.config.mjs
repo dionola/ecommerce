@@ -24,6 +24,13 @@ const config = [
     },
   },
   {
+    files: ['src/search/**/*.ts', 'src/endpoints/commerceEndpoints.ts'],
+    rules: {
+      // TODO(phase-3 cleanup): split filter parsing and ranking.
+      complexity: ['error', 25],
+    },
+  },
+  {
     files: ['src/commerce/**/*.ts'],
     rules: {
       // TODO(phase-2 cleanup): split checkout into quote, order, and payment modules.

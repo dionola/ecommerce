@@ -39,7 +39,7 @@ export const products: SeedProduct[] = [
     brand: 'likhang-bahay',
     priceCentavos: 185000,
     compareAtCentavos: 220000,
-    tags: ['abaca', 'basket', 'market', 'woven'],
+    tags: ['abaca', 'basket', 'market', 'woven', 'regalo', 'pangregalo'],
     variants: [
       { name: 'Natural', sku: 'BAS-NAT', priceCentavos: 185000, stock: 12, options: [{ name: 'Color', value: 'Natural' }] },
       { name: 'Black', sku: 'BAS-BLK', priceCentavos: 195000, stock: 6, options: [{ name: 'Color', value: 'Black' }] },
@@ -52,7 +52,7 @@ export const products: SeedProduct[] = [
     category: 'home-living',
     brand: 'tindahan-studio',
     priceCentavos: 345000,
-    tags: ['capiz', 'lamp', 'lighting', 'pendant'],
+    tags: ['capiz', 'lamp', 'lighting', 'pendant', 'ilaw'],
     variants: [
       { name: 'Round', sku: 'LMP-RND', priceCentavos: 345000, stock: 4 },
       { name: 'Dome', sku: 'LMP-DOM', priceCentavos: 375000, stock: 3 },
@@ -65,7 +65,7 @@ export const products: SeedProduct[] = [
     category: 'home-living',
     brand: 'likhang-bahay',
     priceCentavos: 450000,
-    tags: ['rattan', 'stool', 'furniture'],
+    tags: ['rattan', 'stool', 'furniture', 'upuan', 'matibay'],
     variants: [{ name: 'Natural', sku: 'STL-NAT', priceCentavos: 450000, stock: 5 }],
   },
   {
@@ -75,7 +75,7 @@ export const products: SeedProduct[] = [
     category: 'home-living',
     brand: 'ani-goods',
     priceCentavos: 265000,
-    tags: ['linen', 'blanket', 'throw'],
+    tags: ['linen', 'blanket', 'throw', 'kumot'],
     variants: [
       { name: 'Sand', sku: 'THR-SND', priceCentavos: 265000, stock: 9 },
       { name: 'Moss', sku: 'THR-MOS', priceCentavos: 265000, stock: 7 },
@@ -88,7 +88,7 @@ export const products: SeedProduct[] = [
     category: 'kitchen-dining',
     brand: 'tindahan-studio',
     priceCentavos: 62000,
-    tags: ['ceramic', 'mug', 'coffee', 'stoneware'],
+    tags: ['ceramic', 'mug', 'coffee', 'stoneware', 'baso'],
     variants: [
       { name: 'Oat', sku: 'MUG-OAT', priceCentavos: 62000, stock: 24 },
       { name: 'Charcoal', sku: 'MUG-CHR', priceCentavos: 62000, stock: 18 },
@@ -101,7 +101,7 @@ export const products: SeedProduct[] = [
     category: 'kitchen-dining',
     brand: 'ani-goods',
     priceCentavos: 48000,
-    tags: ['coconut', 'bowl', 'serving'],
+    tags: ['coconut', 'bowl', 'serving', 'plato'],
     variants: [{ name: 'Natural', sku: 'BWL-COC', priceCentavos: 48000, stock: 20 }],
   },
   {
@@ -111,7 +111,7 @@ export const products: SeedProduct[] = [
     category: 'kitchen-dining',
     brand: 'ani-goods',
     priceCentavos: 39000,
-    tags: ['bamboo', 'utensils', 'zero-waste'],
+    tags: ['bamboo', 'utensils', 'zero-waste', 'sulit', 'mura'],
     variants: [{ name: 'Set of 5', sku: 'UTN-SET5', priceCentavos: 39000, stock: 30 }],
   },
   {
@@ -121,7 +121,7 @@ export const products: SeedProduct[] = [
     category: 'kitchen-dining',
     brand: 'tindahan-studio',
     priceCentavos: 128000,
-    tags: ['acacia', 'tray', 'wood'],
+    tags: ['acacia', 'tray', 'wood', 'matibay'],
     variants: [
       { name: 'Small', sku: 'TRY-S', priceCentavos: 128000, stock: 8 },
       { name: 'Large', sku: 'TRY-L', priceCentavos: 168000, stock: 4 },
@@ -134,7 +134,7 @@ export const products: SeedProduct[] = [
     category: 'accessories',
     brand: 'likhang-bahay',
     priceCentavos: 95000,
-    tags: ['bayong', 'tote', 'bag'],
+    tags: ['bayong', 'tote', 'bag', 'sulit', 'mura'],
     variants: [
       { name: 'Natural', sku: 'TOT-NAT', priceCentavos: 95000, stock: 14 },
       { name: 'Stripe', sku: 'TOT-STR', priceCentavos: 105000, stock: 8 },
@@ -147,7 +147,7 @@ export const products: SeedProduct[] = [
     category: 'accessories',
     brand: 'tindahan-studio',
     priceCentavos: 35000,
-    tags: ['capiz', 'earrings', 'jewelry'],
+    tags: ['capiz', 'earrings', 'jewelry', 'sulit', 'mura'],
     variants: [
       { name: 'Pearl', sku: 'EAR-PRL', priceCentavos: 35000, stock: 22 },
       { name: 'Amber', sku: 'EAR-AMB', priceCentavos: 35000, stock: 15 },
@@ -160,7 +160,7 @@ export const products: SeedProduct[] = [
     category: 'home-living',
     brand: 'ani-goods',
     priceCentavos: 85000,
-    tags: ['candle', 'sampaguita', 'soy'],
+    tags: ['candle', 'sampaguita', 'soy', 'kandila'],
     variants: [{ name: '200 g', sku: 'CND-SMP', priceCentavos: 85000, stock: 25 }],
   },
   {
@@ -170,7 +170,7 @@ export const products: SeedProduct[] = [
     category: 'kitchen-dining',
     brand: 'likhang-bahay',
     priceCentavos: 72000,
-    tags: ['pandan', 'placemat', 'table'],
+    tags: ['pandan', 'placemat', 'table', 'mesa', 'sulit', 'mura'],
     variants: [
       { name: 'Set of 4', sku: 'PLC-4', priceCentavos: 72000, stock: 16 },
       { name: 'Set of 6', sku: 'PLC-6', priceCentavos: 98000, stock: 9 },

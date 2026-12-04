@@ -2,7 +2,7 @@
 
 A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/Stripe checkout, Lalamove delivery, hybrid Taglish search, and a LangGraph shopping assistant for web, Messenger and Instagram.
 
-> **Status: Phase 2 in progress locally.** Catalog, variants, guest cart, mock Google/customer session, wishlist, admin, audit log, checkout, stock reservations, mock PayMongo, COD, cancellation/refund, and PSGC address selection work against a local Postgres. Delivery is flat-rate/mock for now; Lalamove, real emails, receipts and the sales dashboard are next.
+> **Status: Phases 1–4 working locally.** Catalog, checkout, stock reservations, mock PayMongo, COD, Lalamove mock/webhook, email outbox, PDF receipts, saved addresses, reorder, admin dashboard, hybrid search, and the LangGraph chat assistant all run against local Postgres. Real provider keys, Messenger/Instagram, the AWS profile, and final polish are next.
 
 ## Stack
 
@@ -24,7 +24,33 @@ A Philippine e-commerce platform: React storefront, Payload CMS, PayMongo/COD/St
 - Checkout: PSGC region/province/city/barangay picker, PH mobile field, promo validation, VAT-inclusive totals, flat-rate delivery, mock PayMongo, COD.
 - Orders: idempotent checkout, 30-minute stock reservation, mock payment confirmation, order history, cancel/refund, timeline and state machine.
 - PHP formatting in centavos, product JSON-LD and baseline SEO.
+- Hybrid search with FTS + trigram + pgvector RRF, a 50-query eval, and a local embedding adapter.
+- FastAPI + LangGraph shopping assistant with product search, policy RAG citations, order status, handoff, and a streaming web widget.
 - Unit tests and coverage gates on shared logic; production builds for both apps.
+
+## Evals
+
+### Agent
+
+| Metric | Result |
+| --- | ---: |
+| RAG citation accuracy | 1.00 |
+| RAG groundedness | 1.00 |
+| Tool-choice accuracy | 1.00 |
+
+Run: `pnpm eval:agent` (agent on `:8002`).
+
+## Search evals
+
+Versioned dataset: [`evals/search/dataset.json`](evals/search/dataset.json). Run with `pnpm eval:search`.
+
+| Mode | Recall@5 | MRR | Top-1 |
+| --- | ---: | ---: | ---: |
+| Hybrid (FTS + trigram + vector, RRF) | **0.99** | **1.00** | **1.00** |
+| FTS only | 0.91 | 0.91 | 0.90 |
+
+50 English/Taglish/typo queries against the seeded catalog. The runner stores a timestamped
+JSON result under `evals/results/`.
 
 ## Local setup
 
@@ -77,6 +103,8 @@ pnpm demo:reset
 - [Architecture](docs/architecture.md)
 - [Phase 1 learning notes](docs/learn/phase-1.md)
 - [Phase 2 learning notes](docs/learn/phase-2.md)
+- [Phase 3 learning notes](docs/learn/phase-3.md)
+- [Phase 4 learning notes](docs/learn/phase-4.md)
 
 ## History
 

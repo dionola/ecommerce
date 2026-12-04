@@ -10,6 +10,7 @@ import {
 import { currentCustomerId } from './cartHelpers'
 import { handleLalamoveWebhook } from '../commerce/deliveryWebhook'
 import { handlePaymongoWebhook } from '../commerce/paymentWebhook'
+import { ragSearch, searchProducts } from '../search/search'
 import { createReceipt } from '../commerce/receipt'
 import { reorder } from '../commerce/reorder'
 import { releaseExpiredReservations } from '../commerce/reservations'
@@ -117,6 +118,55 @@ export async function receiptEndpoint(req: PayloadRequest): Promise<Response> {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="${orderNumber}.pdf"`,
       },
+    })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+export async function searchEndpoint(req: PayloadRequest): Promise<Response> {
+  try {
+    const params = req.searchParams
+    const q = params?.get('q') ?? ''
+    if (!q.trim()) return Response.json({ docs: [], totalDocs: 0 })
+    const page = Math.max(1, Number(params?.get('page') ?? 1))
+    const limit = Math.min(50, Math.max(1, Number(params?.get('limit') ?? 20)))
+    const result = await searchProducts(req.payload, {
+      q,
+      category: params?.get('category') ?? undefined,
+      minPriceCentavos: params?.get('minPriceCentavos')
+        ? Number(params.get('minPriceCentavos'))
+        : undefined,
+      maxPriceCentavos: params?.get('maxPriceCentavos')
+        ? Number(params.get('maxPriceCentavos'))
+        : undefined,
+      inStock: params?.get('inStock') === 'true',
+      page,
+      limit,
+      mode: params?.get('mode') === 'fts' ? 'fts' : 'hybrid',
+    })
+    const start = (page - 1) * limit
+    return Response.json({
+      docs: result.docs.slice(start, start + limit),
+      totalDocs: result.totalDocs,
+      page,
+      limit,
+      hasNextPage: start + limit < result.totalDocs,
+    })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+export async function ragEndpoint(req: PayloadRequest): Promise<Response> {
+  try {
+    const body = (await req.json?.()) as { query?: string; topK?: number } | undefined
+    if (!body?.query?.trim()) return Response.json({ hits: [], confidence: 0 })
+    const hits = await ragSearch(body.query, Math.min(8, Math.max(1, body.topK ?? 4)))
+    return Response.json({
+      hits,
+      confidence: hits[0]?.score ?? 0,
+      citation: hits[0] ? { title: hits[0].title, url: hits[0].url } : null,
     })
   } catch (error) {
     return errorResponse(error)

@@ -84,6 +84,7 @@ export interface Config {
     pages: Page;
     faqs: Faq;
     policies: Policy;
+    'embedding-jobs': EmbeddingJob;
     'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -109,6 +110,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     policies: PoliciesSelect<false> | PoliciesSelect<true>;
+    'embedding-jobs': EmbeddingJobsSelect<false> | EmbeddingJobsSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -697,6 +699,21 @@ export interface Policy {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "embedding-jobs".
+ */
+export interface EmbeddingJob {
+  id: number;
+  sourceType: 'product' | 'faq' | 'policy' | 'page';
+  sourceId: number;
+  action: 'index' | 'delete';
+  status: 'pending' | 'processing' | 'done' | 'failed';
+  attempts?: number | null;
+  error?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "audit-logs".
  */
 export interface AuditLog {
@@ -818,6 +835,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'policies';
         value: number | Policy;
+      } | null)
+    | ({
+        relationTo: 'embedding-jobs';
+        value: number | EmbeddingJob;
       } | null)
     | ({
         relationTo: 'audit-logs';
@@ -1292,6 +1313,20 @@ export interface PoliciesSelect<T extends boolean = true> {
   summary?: T;
   content?: T;
   published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "embedding-jobs_select".
+ */
+export interface EmbeddingJobsSelect<T extends boolean = true> {
+  sourceType?: T;
+  sourceId?: T;
+  action?: T;
+  status?: T;
+  attempts?: T;
+  error?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone, staffOnly } from '../access'
 import { auditAfterChange, auditAfterDelete } from '../hooks/audit'
+import { embeddingAfterChange, embeddingAfterDelete } from '../search/hooks'
 
 export const Faqs: CollectionConfig = {
   slug: 'faqs',
@@ -17,8 +18,8 @@ export const Faqs: CollectionConfig = {
     delete: staffOnly,
   },
   hooks: {
-    afterChange: [auditAfterChange('faqs')],
-    afterDelete: [auditAfterDelete('faqs')],
+    afterChange: [auditAfterChange('faqs'), embeddingAfterChange('faq')],
+    afterDelete: [auditAfterDelete('faqs'), embeddingAfterDelete('faq')],
   },
   fields: [
     { name: 'question', type: 'text', required: true },

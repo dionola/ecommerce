@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone, staffOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { auditAfterChange, auditAfterDelete } from '../hooks/audit'
+import { embeddingAfterChange, embeddingAfterDelete } from '../search/hooks'
 import { slugFieldHook } from '../hooks/slugField'
 
 export const Pages: CollectionConfig = {
@@ -19,8 +20,8 @@ export const Pages: CollectionConfig = {
     delete: staffOnly,
   },
   hooks: {
-    afterChange: [auditAfterChange('pages')],
-    afterDelete: [auditAfterDelete('pages')],
+    afterChange: [auditAfterChange('pages'), embeddingAfterChange('page')],
+    afterDelete: [auditAfterDelete('pages'), embeddingAfterDelete('page')],
   },
   fields: [
     { name: 'title', type: 'text', required: true },

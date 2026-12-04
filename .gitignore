@@ -47,3 +47,5 @@ cms/AGENTS.md
 
 # local OpenChamber artifacts
 .openchamber/
+
+*.egg-info/
