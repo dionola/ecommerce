@@ -9,7 +9,7 @@ import {
 } from '../commerce/checkout'
 import { currentCustomerId } from './cartHelpers'
 import { handleLalamoveWebhook } from '../commerce/deliveryWebhook'
-import { handlePaymongoWebhook } from '../commerce/paymentWebhook'
+import { handlePaymongoWebhook, handleStripeWebhook } from '../commerce/paymentWebhook'
 import { ragSearch, searchProducts } from '../search/search'
 import { createReceipt } from '../commerce/receipt'
 import { reorder } from '../commerce/reorder'
@@ -215,6 +215,13 @@ export async function ragEndpoint(req: PayloadRequest): Promise<Response> {
 export async function paymongoWebhookEndpoint(req: PayloadRequest): Promise<Response> {
   const raw = await req.text?.()
   const result = await handlePaymongoWebhook(req.payload, req, req.headers, raw ?? '')
+  if (!result.ok) return Response.json(result, { status: 401 })
+  return Response.json(result)
+}
+
+export async function stripeWebhookEndpoint(req: PayloadRequest): Promise<Response> {
+  const raw = (await req.text?.()) ?? ''
+  const result = await handleStripeWebhook(req.payload, req, req.headers, raw)
   if (!result.ok) return Response.json(result, { status: 401 })
   return Response.json(result)
 }

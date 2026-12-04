@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import type { Payload, PayloadRequest } from 'payload'
+import Stripe from 'stripe'
 
 import { markOrderPaid } from './checkout'
 
@@ -36,6 +37,60 @@ function verifySignature(secret: string, header: string, raw: string): boolean {
   if (!parts.t || !parts.te) return false
   const expected = createHmac('sha256', secret).update(`${parts.t}.${raw}`).digest('hex')
   return safeEqual(parts.te, expected) || (Boolean(parts.li) && safeEqual(parts.li, expected))
+}
+
+export async function handleStripeWebhook(
+  payload: Payload,
+  req: PayloadRequest,
+  headers: Headers,
+  raw: string,
+): Promise<{ ok: boolean; reason?: string }> {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET
+  const signature = headers.get('stripe-signature') ?? ''
+  if (!secret || !signature) return { ok: false, reason: 'Stripe webhook is not configured' }
+
+  let event: Stripe.Event
+  try {
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder')
+    event = stripe.webhooks.constructEvent(raw, signature, secret)
+  } catch {
+    return { ok: false, reason: 'invalid signature' }
+  }
+
+  const duplicate = await payload.find({
+    collection: 'webhook-events',
+    where: { eventId: { equals: event.id } },
+    limit: 1,
+    overrideAccess: true,
+  })
+  if (duplicate.docs[0]) return { ok: true }
+  await payload.create({
+    collection: 'webhook-events',
+    data: {
+      provider: 'stripe',
+      eventId: event.id,
+      payload: event as never,
+      processedAt: new Date().toISOString(),
+    } as never,
+    overrideAccess: true,
+  })
+
+  if (event.type !== 'checkout.session.completed') return { ok: true }
+  const session = event.data.object as Stripe.Checkout.Session
+  const orderNumber = session.metadata?.order_number
+  if (!orderNumber) return { ok: true }
+  const found = await payload.find({
+    collection: 'orders',
+    where: { orderNumber: { equals: orderNumber } },
+    limit: 1,
+    depth: 2,
+    overrideAccess: true,
+  })
+  const order = found.docs[0] as unknown as Record<string, unknown> | undefined
+  if (order) {
+    await markOrderPaid(payload, req, order, 'Stripe webhook: checkout.session.completed', session.id)
+  }
+  return { ok: true }
 }
 
 export async function handlePaymongoWebhook(

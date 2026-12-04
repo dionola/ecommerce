@@ -285,9 +285,10 @@ export async function createOrder(
   }
   const vatCentavos = vatFromInclusive(totalCentavos, settings.vatRate)
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString()
+  const nextOrderNumber = orderNumber()
   const provider = paymentProvider(method, process.env.CLIENT_URL || 'http://localhost:5173')
   const reference = await provider.createCheckout({
-    orderNumber: 'pending',
+    orderNumber: nextOrderNumber,
     totalCentavos,
     description: 'Tindahan order',
   })
@@ -297,7 +298,7 @@ export async function createOrder(
     collection: 'orders',
     overrideAccess: true,
     data: {
-      orderNumber: orderNumber(),
+      orderNumber: nextOrderNumber,
       idempotencyKey: input.idempotencyKey,
       customer: customerId,
       guestEmail: customerId ? undefined : email,

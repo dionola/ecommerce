@@ -62,6 +62,7 @@ import {
   reorderEndpoint,
   searchEndpoint,
   shippingQuoteEndpoint,
+  stripeWebhookEndpoint,
   sitemapEndpoint,
 } from './endpoints/commerceEndpoints'
 import { healthEndpoint } from './endpoints/health'
@@ -153,6 +154,7 @@ export default buildConfig({
     { path: '/webhooks/meta', method: 'post', handler: metaWebhookEndpoint },
     { path: '/webhooks/lalamove', method: 'post', handler: lalamoveWebhookEndpoint },
     { path: '/webhooks/paymongo', method: 'post', handler: paymongoWebhookEndpoint },
+    { path: '/webhooks/stripe', method: 'post', handler: stripeWebhookEndpoint },
   ],
   cors: [clientURL],
   csrf: [clientURL],
