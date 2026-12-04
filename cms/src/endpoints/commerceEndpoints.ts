@@ -158,6 +158,8 @@ export async function searchEndpoint(req: PayloadRequest): Promise<Response> {
   }
 }
 
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
 export async function imageProxyEndpoint(req: PayloadRequest): Promise<Response> {
   const raw = req.searchParams?.get('url') ?? ''
   let target: URL
@@ -177,6 +179,7 @@ export async function imageProxyEndpoint(req: PayloadRequest): Promise<Response>
         'User-Agent': 'dionola-storefront/1.0',
       },
       redirect: 'follow',
+      signal: AbortSignal.timeout(12_000),
     })
     if (!upstream.ok) return new Response(null, { status: upstream.status })
     if (new URL(upstream.url).hostname !== 'image.hm.com') {
@@ -186,7 +189,15 @@ export async function imageProxyEndpoint(req: PayloadRequest): Promise<Response>
     if (!contentType.startsWith('image/')) {
       return new Response('Upstream did not return an image', { status: 502 })
     }
-    return new Response(await upstream.arrayBuffer(), {
+    const declaredLength = Number(upstream.headers.get('content-length') ?? 0)
+    if (declaredLength > MAX_IMAGE_BYTES) {
+      return new Response('Image is too large', { status: 413 })
+    }
+    const body = await upstream.arrayBuffer()
+    if (body.byteLength > MAX_IMAGE_BYTES) {
+      return new Response('Image is too large', { status: 413 })
+    }
+    return new Response(body, {
       headers: {
         'Content-Type': contentType,
         'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
