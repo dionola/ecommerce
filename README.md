@@ -117,6 +117,7 @@ pnpm --filter client test:coverage
 pnpm --filter cms test:coverage
 pnpm build:client
 pnpm build:cms
+pnpm test:e2e               # starts the CMS and storefront, then runs Playwright
 pnpm demo:reset
 ```
 

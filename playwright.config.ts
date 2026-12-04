@@ -12,4 +12,18 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chromium' } },
   ],
+  webServer: [
+    {
+      command: 'pnpm --dir cms dev',
+      url: 'http://localhost:3000/api/health',
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+    {
+      command: 'pnpm --dir client dev -- --port 5174 --strictPort',
+      url: 'http://localhost:5174',
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+  ],
 })

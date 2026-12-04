@@ -65,7 +65,12 @@ function productSort(sort: ProductFilters['sort']): string {
   return '-createdAt'
 }
 
-export async function getProducts(filters: ProductFilters = {}): Promise<ProductPage> {
+type RequestOptions = { signal?: AbortSignal }
+
+export async function getProducts(
+  filters: ProductFilters = {},
+  options: RequestOptions = {},
+): Promise<ProductPage> {
   const page = filters.page ?? 1
   const limit = filters.limit ?? 24
   if (filters.search) {
@@ -79,6 +84,7 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
         page,
         limit,
       },
+      signal: options.signal,
     })
     return {
       products: result.docs.map(toProduct),
@@ -96,6 +102,7 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
       limit,
       depth: 2,
     },
+    signal: options.signal,
   })
   return {
     products: result.docs.map(toProduct),

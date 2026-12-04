@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { getProducts } from '../services/products'
+import { useDebouncedValue } from './useDebouncedValue'
 import { addToWishlist, getWishlist, removeFromWishlist } from '../services/wishlists'
 import { toast } from '../components/ui/toaster'
 import type { ProductFilters as FilterType } from '../components/ProductFilters'
@@ -28,6 +29,27 @@ export function useProductGridState({ isAuthenticated, addItem }: UseProductGrid
   const [searchParams] = useSearchParams()
   const sentinelRef = useRef<HTMLDivElement>(null)
   const productGridRef = useRef<HTMLDivElement>(null)
+  const requestId = useRef(0)
+  const resettingRef = useRef(false)
+  const debouncedSearch = useDebouncedValue(filters.search, 300)
+  const effectiveFilters = useMemo(
+    () => ({
+      category: filters.category,
+      minPriceCentavos: filters.minPriceCentavos,
+      maxPriceCentavos: filters.maxPriceCentavos,
+      inStock: filters.inStock,
+      sort: filters.sort,
+      search: debouncedSearch,
+    }),
+    [
+      filters.category,
+      filters.minPriceCentavos,
+      filters.maxPriceCentavos,
+      filters.inStock,
+      filters.sort,
+      debouncedSearch,
+    ],
+  )
 
   useEffect(() => {
     const category = searchParams.get('category')
@@ -40,30 +62,45 @@ export function useProductGridState({ isAuthenticated, addItem }: UseProductGrid
   }, [searchParams])
 
   useEffect(() => {
+    resettingRef.current = true
     setPage(1)
     setLoading(true)
     setProducts([])
     setError(null)
-  }, [filters])
+  }, [effectiveFilters])
 
   useEffect(() => {
+    // When filters change from page 2+, wait for the reset effect to move to page 1.
+    if (resettingRef.current && page !== 1) return
+    resettingRef.current = false
+
+    const id = ++requestId.current
+    const controller = new AbortController()
     const fetchProducts = async () => {
       if (page === 1) setLoading(true)
       else setIsLoadingMore(true)
       setError(null)
       try {
-        const response = await getProducts({ ...filters, page, limit: 20 })
+        const response = await getProducts(
+          { ...effectiveFilters, page, limit: 20 },
+          { signal: controller.signal },
+        )
+        if (id !== requestId.current) return
         setProducts((prev) => (page === 1 ? response.products : [...prev, ...response.products]))
         setHasMore(response.hasMore)
       } catch (err) {
+        if (controller.signal.aborted || id !== requestId.current) return
         setError(err instanceof Error ? err.message : 'Failed to load products')
       } finally {
-        setLoading(false)
-        setIsLoadingMore(false)
+        if (id === requestId.current) {
+          setLoading(false)
+          setIsLoadingMore(false)
+        }
       }
     }
     void fetchProducts()
-  }, [filters, page])
+    return () => controller.abort()
+  }, [effectiveFilters, page])
 
   useEffect(() => {
     const observer = new IntersectionObserver(
