@@ -5,7 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     cms_url: str = "http://localhost:3000"
-    client_url: str = "http://localhost:5174"
+    client_url: str = "http://localhost:5173"
     bedrock_model_id: str = ""
     aws_region: str = "ap-southeast-1"
     use_mock_llm: bool = True

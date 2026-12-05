@@ -1,4 +1,4 @@
-const AGENT_URL = (import.meta.env.VITE_AGENT_URL || 'http://localhost:8000').replace(/\/$/, '')
+const AGENT_URL = (import.meta.env.VITE_AGENT_URL || 'http://localhost:8002').replace(/\/$/, '')
 
 export interface Citation {
   title: string

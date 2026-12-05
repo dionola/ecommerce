@@ -11,7 +11,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8002
 ```
 
 Endpoints: `GET /health`, `POST /chat/sync`, `POST /chat` (SSE), `POST /route`.
