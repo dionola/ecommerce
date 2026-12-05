@@ -138,6 +138,7 @@ export default function Wishlist() {
                       size="sm"
                       onClick={() => handleRemove(product.id)}
                       disabled={pendingRemove === product.id || pendingCart === product.id}
+                      aria-label="Remove from wishlist"
                     >
                       {pendingRemove === product.id ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

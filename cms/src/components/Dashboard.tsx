@@ -23,6 +23,7 @@ export default async function Dashboard({ initPageResult }: AdminProps) {
   })
   const products = await payload.find({
     collection: 'products',
+    where: { status: { equals: 'published' } },
     limit: 1000,
     depth: 0,
     overrideAccess: true,
@@ -40,6 +41,7 @@ export default async function Dashboard({ initPageResult }: AdminProps) {
 
   const productTotals = new Map<string, { title: string; quantity: number; revenue: number }>()
   for (const order of orders.docs) {
+    if (!paidStatuses.has(String(order.status))) continue
     const items = Array.isArray(order.items) ? (order.items as Array<Record<string, unknown>>) : []
     for (const item of items) {
       const title = String(

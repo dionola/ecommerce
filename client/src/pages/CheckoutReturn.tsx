@@ -9,6 +9,30 @@ import { formatCurrency } from '../lib/currency'
 import { toast } from '../components/ui/toaster'
 import { cancelOrder, getOrder, mockPay, reorder, type Order } from '../services/checkout'
 
+type OrderState = 'paid' | 'refunded' | 'cancelled' | 'failed' | 'pending'
+
+function orderState(order: Order): OrderState {
+  if (order.paymentStatus === 'paid' || order.status === 'confirmed') return 'paid'
+  if (order.status === 'refunded') return 'refunded'
+  if (order.status === 'cancelled') return 'cancelled'
+  if (order.status === 'payment_failed' || order.paymentStatus === 'failed') return 'failed'
+  return 'pending'
+}
+
+const ORDER_HEADINGS: Record<OrderState, string> = {
+  paid: 'Order confirmed',
+  refunded: 'Order refunded',
+  cancelled: 'Order cancelled',
+  failed: 'Payment failed',
+  pending: 'Waiting for payment',
+}
+
+function OrderStateIcon({ state }: { state: OrderState }) {
+  if (state === 'paid') return <CheckCircle className="w-14 h-14 mx-auto mb-4 text-green-600" />
+  if (state === 'pending') return <Loader2 className="w-14 h-14 mx-auto mb-4 text-muted-foreground" />
+  return <XCircle className="w-14 h-14 mx-auto mb-4 text-destructive" />
+}
+
 export default function CheckoutReturn() {
   const [params] = useSearchParams()
   const orderNumber = params.get('order') ?? ''
@@ -68,9 +92,23 @@ export default function CheckoutReturn() {
     if (!order) return
     setReordering(true)
     try {
-      await reorder(order.orderNumber, token)
+      const result = await reorder(order.orderNumber, token)
       await refreshCart()
-      toast({ title: 'Items added to your bag', variant: 'success' })
+      if (result.added === 0) {
+        toast({
+          title: 'Items are out of stock',
+          description: 'None of the items from this order could be added.',
+          variant: 'destructive',
+        })
+      } else if (result.skipped > 0) {
+        toast({
+          title: 'Some items are out of stock',
+          description: `${result.added} item(s) added; ${result.skipped} unavailable.`,
+          variant: 'default',
+        })
+      } else {
+        toast({ title: 'Items added to your bag', variant: 'success' })
+      }
     } catch (err) {
       toast({
         title: 'Could not reorder',
@@ -101,22 +139,17 @@ export default function CheckoutReturn() {
     )
   }
 
-  const paid = order.paymentStatus === 'paid' || order.status === 'confirmed'
-  const cancelled = order.status === 'cancelled'
+  const state = orderState(order)
+  const paid = state === 'paid'
+  const cancelled = state === 'cancelled'
+  const refunded = state === 'refunded'
+  const failed = state === 'failed'
 
   return (
     <div className="max-w-2xl mx-auto px-6 py-16">
       <div className="text-center mb-12">
-        {paid ? (
-          <CheckCircle className="w-14 h-14 mx-auto mb-4 text-green-600" />
-        ) : cancelled ? (
-          <XCircle className="w-14 h-14 mx-auto mb-4 text-destructive" />
-        ) : (
-          <Loader2 className="w-14 h-14 mx-auto mb-4 text-muted-foreground" />
-        )}
-        <h1 className="text-3xl font-bold uppercase tracking-tighter mb-2">
-          {paid ? 'Order confirmed' : cancelled ? 'Order cancelled' : 'Waiting for payment'}
-        </h1>
+        <OrderStateIcon state={state} />
+        <h1 className="text-3xl font-bold uppercase tracking-tighter mb-2">{ORDER_HEADINGS[state]}</h1>
         <p className="text-sm text-muted-foreground">
           {order.orderNumber} · {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'PayMongo'}
         </p>
@@ -134,6 +167,12 @@ export default function CheckoutReturn() {
         ))}
         <div className="border-t border-border pt-4 space-y-2 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(order.subtotalCentavos)}</span></div>
+          {order.discountCentavos > 0 && (
+            <div className="flex justify-between text-green-700">
+              <span>Discount{order.promoCode ? ` (${order.promoCode})` : ''}</span>
+              <span>-{formatCurrency(order.discountCentavos)}</span>
+            </div>
+          )}
           <div className="flex justify-between"><span>Delivery</span><span>{formatCurrency(order.shippingCentavos)}</span></div>
           <div className="flex justify-between"><span>VAT included</span><span>{formatCurrency(order.vatCentavos)}</span></div>
           <div className="flex justify-between font-bold text-lg"><span>Total</span><span>{formatCurrency(order.totalCentavos)}</span></div>
@@ -153,7 +192,7 @@ export default function CheckoutReturn() {
         </div>
       </div>
 
-      {!paid && !cancelled && (
+      {!paid && !cancelled && !refunded && !failed && (
         <div className="mt-8 text-center space-y-3">
           <p className="text-xs text-muted-foreground">
             Local mock payment. In production this button is replaced by the PayMongo checkout.
@@ -164,7 +203,7 @@ export default function CheckoutReturn() {
         </div>
       )}
 
-      {(paid || cancelled) && (
+      {(paid || cancelled || refunded) && (
         <div className="mt-8 space-y-3">
           <div className="flex flex-col sm:flex-row gap-3">
             <Link to="/" className="flex-1"><Button variant="outline" className="w-full">Continue shopping</Button></Link>

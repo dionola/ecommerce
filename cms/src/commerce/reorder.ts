@@ -47,24 +47,25 @@ export async function reorder(
   req: PayloadRequest,
   orderNumber: string,
   token: string | null,
-): Promise<{ count: number }> {
+): Promise<{ count: number; added: number; skipped: number }> {
   const order = await authorizeOrder(payload, req, orderNumber, token)
   const { cart } = await ensureCart(payload, req)
   let items = cartItems(cart)
   const orderItems = Array.isArray(order.items) ? (order.items as Array<Record<string, unknown>>) : []
+  let added = 0
+  let skipped = 0
 
   for (const item of orderItems) {
     const productId =
       typeof item.product === 'object' && item.product
         ? Number((item.product as { id: number }).id)
         : Number(item.product)
-    items = await addItem(
-      payload,
-      items,
-      productId,
-      String(item.variantId),
-      Number(item.quantity),
-    )
+    const quantity = Number(item.quantity)
+    const before = items.reduce((sum, entry) => sum + entry.quantity, 0)
+    items = await addItem(payload, items, productId, String(item.variantId), quantity)
+    const addedNow = items.reduce((sum, entry) => sum + entry.quantity, 0) - before
+    added += addedNow
+    skipped += quantity - addedNow
   }
 
   await payload.update({
@@ -73,5 +74,9 @@ export async function reorder(
     data: { items } as never,
     overrideAccess: true,
   })
-  return { count: items.reduce((sum, item) => sum + item.quantity, 0) }
+  return {
+    count: items.reduce((sum, item) => sum + item.quantity, 0),
+    added,
+    skipped,
+  }
 }

@@ -24,7 +24,8 @@
     "import:fixture": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/import-fixture.ts",
     "import:v1-orders": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/import-v1-orders.ts",
     "images:check": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/check-images.ts",
-    "storefront:apply": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/apply-storefront.ts"
+    "storefront:apply": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/apply-storefront.ts",
+    "stock:reset": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/reset-stock.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",

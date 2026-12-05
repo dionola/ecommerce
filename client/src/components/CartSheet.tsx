@@ -113,6 +113,7 @@ export function CartSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
                               disabled={isPending}
                               onClick={() => handleRemove(item.id)}
                               className="text-muted-foreground hover:text-foreground disabled:cursor-wait"
+                              aria-label="Remove from bag"
                             >
                               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
                             </button>

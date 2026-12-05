@@ -117,7 +117,8 @@ pnpm --filter client test:coverage
 pnpm --filter cms test:coverage
 pnpm build:client
 pnpm build:cms
-pnpm test:e2e               # starts the CMS and storefront, then runs Playwright
+pnpm test:e2e               # 9 Playwright flows; starts the CMS and storefront
+pnpm --dir cms stock:reset  # restore fixture stock after an interrupted e2e run
 pnpm audit --prod           # dependency vulnerabilities
 pnpm demo:reset
 ```

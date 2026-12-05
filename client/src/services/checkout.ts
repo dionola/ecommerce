@@ -21,6 +21,7 @@ export interface Order {
   paymentMethod: 'paymongo' | 'stripe' | 'cod'
   subtotalCentavos: number
   discountCentavos: number
+  promoCode?: string | null
   shippingCentavos: number
   vatCentavos: number
   totalCentavos: number
@@ -53,6 +54,22 @@ export interface CheckoutResult {
   order: Order
   accessToken: string
   mockPayment: boolean
+}
+
+export interface PromoPreview {
+  code: string | null
+  description: string | null
+  discountCentavos: number
+}
+
+export async function previewPromo(
+  code: string,
+  subtotalCentavos: number,
+): Promise<PromoPreview> {
+  return cmsFetch<PromoPreview>('/api/store/promo', {
+    method: 'POST',
+    body: JSON.stringify({ code, subtotalCentavos }),
+  })
 }
 
 export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
@@ -110,8 +127,11 @@ export async function cancelOrder(orderNumber: string, token?: string): Promise<
   return data.order
 }
 
-export async function reorder(orderNumber: string, token?: string): Promise<{ count: number }> {
-  return cmsFetch<{ count: number }>(
+export async function reorder(
+  orderNumber: string,
+  token?: string,
+): Promise<{ count: number; added: number; skipped: number }> {
+  return cmsFetch<{ count: number; added: number; skipped: number }>(
     `/api/store/orders/${encodeURIComponent(orderNumber)}/reorder`,
     { method: 'POST', body: JSON.stringify({ token }) },
   )

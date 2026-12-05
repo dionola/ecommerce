@@ -103,6 +103,7 @@ export function ProductFilters({
     const next = selectedCategory === slug ? undefined : slug
     setSelectedCategory(next)
     onFilterChange({ category: next })
+    setIsCategoryDropdownOpen(false)
   }
 
   return (
@@ -145,6 +146,7 @@ export function ProductFilters({
             onClearCategories={() => {
               setSelectedCategory(undefined)
               onFilterChange({ category: undefined })
+              setIsCategoryDropdownOpen(false)
             }}
           />
 

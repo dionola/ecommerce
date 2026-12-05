@@ -35,6 +35,7 @@ type CheckoutInput = {
 type Promo = {
   id: number
   code: string
+  description?: string | null
   discountType: 'percentage' | 'fixed'
   percentOff?: number | null
   amountOffCentavos?: number | null
@@ -119,7 +120,7 @@ async function loadVariant(
   return { product, variant }
 }
 
-async function resolvePromo(
+export async function resolvePromo(
   payload: Payload,
   code: string | undefined,
   subtotalCentavos: number,
@@ -443,8 +444,10 @@ export async function cancelOrder(
 
   const orderId = Number(order.id)
   const items = Array.isArray(order.items) ? (order.items as Array<Record<string, unknown>>) : []
+  const wasPaid = String(order.paymentStatus) === 'paid'
+  const stockWasRemoved = wasPaid || status === 'confirmed'
 
-  if (status !== 'pending_payment') {
+  if (stockWasRemoved) {
     for (const item of items) {
       const productId =
         typeof item.product === 'object' && item.product
@@ -452,6 +455,8 @@ export async function cancelOrder(
           : Number(item.product)
       await restoreStock(payload, req, productId, String(item.variantId), Number(item.quantity))
     }
+  }
+  if (wasPaid) {
     const provider = paymentProvider(
       String(order.paymentMethod) as 'paymongo' | 'stripe' | 'cod',
       process.env.CLIENT_URL || 'http://localhost:5173',
@@ -481,16 +486,16 @@ export async function cancelOrder(
     collection: 'orders',
     id: orderId,
     data: {
-      status: status === 'pending_payment' ? 'cancelled' : 'refunded',
-      paymentStatus: status === 'pending_payment' ? 'pending' : 'refunded',
+      status: wasPaid ? 'refunded' : 'cancelled',
+      ...(wasPaid ? { paymentStatus: 'refunded' } : {}),
       cancelledAt: now,
-      refundedAt: status === 'pending_payment' ? undefined : now,
-      refundReason: status === 'pending_payment' ? undefined : 'Customer cancelled before preparation',
+      refundedAt: wasPaid ? now : undefined,
+      refundReason: wasPaid ? 'Customer cancelled before preparation' : undefined,
       timeline: [
         ...timeline,
         {
-          status: status === 'pending_payment' ? 'cancelled' : 'refunded',
-          note: status === 'pending_payment' ? 'Cancelled before payment' : 'Refunded in full',
+          status: wasPaid ? 'refunded' : 'cancelled',
+          note: wasPaid ? 'Refunded in full' : 'Cancelled before dispatch',
           at: now,
           actor: 'customer',
         },

@@ -6,6 +6,7 @@ import {
   CheckoutError,
   createOrder,
   mockPayOrder,
+  resolvePromo,
 } from '../commerce/checkout'
 import { currentCustomerId } from './cartHelpers'
 import { handleLalamoveWebhook } from '../commerce/deliveryWebhook'
@@ -29,6 +30,27 @@ export async function checkoutEndpoint(req: PayloadRequest): Promise<Response> {
     const body = (await req.json?.()) as Parameters<typeof createOrder>[2] | undefined
     const result = await createOrder(req.payload, req, body ?? {})
     return Response.json(result, { status: 201 })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+export async function promoPreviewEndpoint(req: PayloadRequest): Promise<Response> {
+  try {
+    const body = (await req.json?.()) as
+      | { code?: string; subtotalCentavos?: number }
+      | undefined
+    const subtotalCentavos = Math.max(0, Number(body?.subtotalCentavos ?? 0))
+    const { promo, discountCentavos } = await resolvePromo(
+      req.payload,
+      body?.code,
+      subtotalCentavos,
+    )
+    return Response.json({
+      code: promo?.code ?? null,
+      description: promo?.description ?? null,
+      discountCentavos,
+    })
   } catch (error) {
     return errorResponse(error)
   }

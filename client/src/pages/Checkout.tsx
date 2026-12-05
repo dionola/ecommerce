@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Loader2, ShoppingBag } from 'lucide-react'
+import { ShoppingBag } from 'lucide-react'
 
 import { AddressPicker, type AddressSelection } from '../components/checkout/AddressPicker'
+import { CheckoutSummary } from '../components/checkout/CheckoutSummary'
+import { PromoField } from '../components/checkout/PromoField'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart } from '../contexts/CartContext'
-import { ProductImage } from '../components/ProductImage'
 import { formatCurrency } from '../lib/currency'
 import { getAddresses, saveAddress, type SavedAddress } from '../services/addresses'
-import { checkout, quoteShipping } from '../services/checkout'
-import { toProduct } from '../types/product'
+import { checkout, previewPromo, quoteShipping } from '../services/checkout'
 
 const EMPTY_ADDRESS: AddressSelection = {
   regionCode: '',
@@ -37,6 +37,9 @@ export default function Checkout() {
   const [landmark, setLandmark] = useState('')
   const [email, setEmail] = useState(customer?.email ?? '')
   const [promoCode, setPromoCode] = useState('')
+  const [promoDiscountCentavos, setPromoDiscountCentavos] = useState(0)
+  const [promoMessage, setPromoMessage] = useState<string | null>(null)
+  const [checkingPromo, setCheckingPromo] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState<'paymongo' | 'cod'>('paymongo')
   const [consent, setConsent] = useState(false)
   const [shippingCentavos, setShippingCentavos] = useState(0)
@@ -48,7 +51,7 @@ export default function Checkout() {
   const idempotencyKey = useRef(crypto.randomUUID())
 
   const items = cart?.items ?? []
-  const totalCentavos = subtotalCentavos + shippingCentavos
+  const totalCentavos = Math.max(0, subtotalCentavos + shippingCentavos - promoDiscountCentavos)
 
   useEffect(() => {
     if (!customer) return
@@ -91,6 +94,26 @@ export default function Checkout() {
       })
       .catch(() => setShippingCentavos(0))
   }, [subtotalCentavos])
+
+  const applyPromo = async () => {
+    if (!promoCode.trim()) return
+    setCheckingPromo(true)
+    setPromoMessage(null)
+    try {
+      const preview = await previewPromo(promoCode.trim(), subtotalCentavos)
+      setPromoDiscountCentavos(preview.discountCentavos)
+      setPromoMessage(
+        preview.discountCentavos > 0
+          ? `Promo applied: ${formatCurrency(preview.discountCentavos)} off`
+          : 'Promo code is valid but has no discount for this order.',
+      )
+    } catch (err) {
+      setPromoDiscountCentavos(0)
+      setPromoMessage(err instanceof Error ? err.message : 'Promo code is not valid')
+    } finally {
+      setCheckingPromo(false)
+    }
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -247,10 +270,18 @@ export default function Checkout() {
                 <p className="text-[11px] text-muted-foreground mt-1">Pay the courier on arrival</p>
               </button>
             </div>
-            <div>
-              <Label htmlFor="promo" className="text-[10px] uppercase tracking-widest">Promo code</Label>
-              <Input id="promo" value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} className="mt-2 h-11 rounded-none" />
-            </div>
+            <PromoField
+              code={promoCode}
+              discountCentavos={promoDiscountCentavos}
+              message={promoMessage}
+              checking={checkingPromo}
+              onCodeChange={(value) => {
+                setPromoCode(value)
+                setPromoDiscountCentavos(0)
+                setPromoMessage(null)
+              }}
+              onApply={applyPromo}
+            />
             <label className="flex items-start gap-3 text-[11px] text-muted-foreground leading-relaxed">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" required />
               <span>
@@ -271,34 +302,17 @@ export default function Checkout() {
           </section>
         </div>
 
-        <aside className="lg:col-span-5">
-          <div className="border border-border p-6 space-y-4">
-            <h2 className="text-xs font-bold uppercase tracking-[0.3em] mb-4">Order summary</h2>
-            {items.map((item) => {
-              const product = toProduct(item.product)
-              return (
-                <div key={item.id} className="flex gap-3">
-                  <ProductImage src={product.mainImage} alt={product.name} className="w-14 h-16 object-cover" />
-                  <div className="flex-1 text-xs">
-                    <p className="font-bold uppercase">{product.name}</p>
-                    <p className="text-muted-foreground">{item.variantName} · ×{item.quantity}</p>
-                  </div>
-                  <p className="text-xs font-bold">{formatCurrency(item.unitPriceCentavos * item.quantity)}</p>
-                </div>
-              )
-            })}
-            <div className="border-t border-border pt-4 space-y-2 text-xs">
-              <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(subtotalCentavos)}</span></div>
-              <div className="flex justify-between"><span>Delivery</span><span>{shippingLabel}</span></div>
-              <div className="flex justify-between text-base font-bold border-t border-border pt-3"><span>Total</span><span>{formatCurrency(totalCentavos)}</span></div>
-              <p className="text-[10px] text-muted-foreground">VAT included. Promo discount is validated when the order is placed.</p>
-            </div>
-            {error && <p className="text-xs text-destructive">{error}</p>}
-            <Button type="submit" disabled={submitting} className="w-full h-14 rounded-none uppercase tracking-[0.3em] text-xs">
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : paymentMethod === 'cod' ? 'Place COD order' : 'Continue to payment'}
-            </Button>
-          </div>
-        </aside>
+        <CheckoutSummary
+          items={items}
+          subtotalCentavos={subtotalCentavos}
+          shippingLabel={shippingLabel}
+          promoCode={promoCode}
+          promoDiscountCentavos={promoDiscountCentavos}
+          totalCentavos={totalCentavos}
+          error={error}
+          submitting={submitting}
+          paymentMethod={paymentMethod}
+        />
       </form>
     </div>
   )
