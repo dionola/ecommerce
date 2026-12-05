@@ -13,10 +13,6 @@ anonymized customer data.
 
 ![Guest checkout demo](docs/assets/demo.gif)
 
-![Storefront](docs/assets/storefront.jpg)
-
-![Admin dashboard](docs/assets/admin-dashboard.jpg)
-
 > **Status:** Phases 1–6 are implemented and tested locally. The two live deployments and
 > live payment/delivery/Meta credentials are pending external accounts.
 
@@ -39,7 +35,34 @@ anonymized customer data.
 - [Security notes](#security-notes)
 - [Troubleshooting](#troubleshooting)
 - [Known limitations](#known-limitations)
+- [Screenshots](#screenshots)
 - [Further documentation](#further-documentation)
+
+## Screenshots
+
+| Storefront | Catalog and filters |
+| --- | --- |
+| ![Storefront home](docs/assets/storefront.jpg) | ![Catalog with filters](docs/assets/catalog.jpg) |
+
+| Taglish search | Product detail |
+| --- | --- |
+| ![Taglish search results](docs/assets/search.jpg) | ![Product detail](docs/assets/product.jpg) |
+
+| Cart drawer | Checkout with promo preview |
+| --- | --- |
+| ![Cart drawer](docs/assets/cart.jpg) | ![Checkout](docs/assets/checkout.jpg) |
+
+| Order confirmation | Wishlist |
+| --- | --- |
+| ![Order confirmation](docs/assets/order-confirmation.jpg) | ![Wishlist](docs/assets/wishlist.jpg) |
+
+| Shopping assistant | Mobile storefront |
+| --- | --- |
+| ![Assistant with citation](docs/assets/chat.jpg) | ![Mobile storefront](docs/assets/mobile-home.jpg) |
+
+| Admin dashboard | Admin orders | Admin reviews |
+| --- | --- | --- |
+| ![Admin dashboard](docs/assets/admin-dashboard.jpg) | ![Admin orders](docs/assets/admin-orders.jpg) | ![Admin reviews](docs/assets/admin-reviews.jpg) |
 
 ## Architecture
 
