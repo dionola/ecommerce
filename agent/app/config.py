@@ -25,9 +25,15 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-5-mini"
+    app_env: str = "local"
+    app_version: str = "0.3.0"
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"
+    otel_exporter_otlp_endpoint: str = ""
+    otel_traces_sample_rate: float = 1.0
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.1
     request_timeout_seconds: float = 12.0
     max_message_length: int = 2000
     agent_service_token: str = ""

@@ -1,5 +1,8 @@
 import { createHmac, timingSafeEqual } from 'crypto'
+import * as Sentry from '@sentry/nextjs'
 import type { Payload, PayloadRequest } from 'payload'
+
+import { createTraceparent } from '../lib/trace'
 
 type MetaMessaging = {
   sender?: { id?: string }
@@ -66,16 +69,22 @@ async function agentReply(
   handoff: boolean
 }> {
   const base = process.env.AGENT_URL || 'http://localhost:8002'
+  const { traceparent, traceId } = createTraceparent()
   try {
     const response = await fetch(`${base}/chat/sync`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        traceparent,
+        'x-trace-id': traceId,
+      },
       body: JSON.stringify({ message: text, session_id: sessionId, channel }),
     })
     if (!response.ok) throw new Error(`agent ${response.status}`)
     const body = (await response.json()) as { answer?: string; handoff?: boolean }
     return { answer: body.answer || 'Let me connect you to a human.', handoff: Boolean(body.handoff) }
-  } catch {
+  } catch (error) {
+    Sentry.captureException(error, { tags: { trace_id: traceId, channel } })
     return {
       answer: 'I’m having trouble right now. Let me connect you to a human from our team.',
       handoff: true,

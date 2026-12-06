@@ -30,6 +30,8 @@ def test_health_reports_provider_checkpoint_safety_and_tools() -> None:
     assert body["checkpoint"] == "memory"
     assert body["safety"] == "none"
     assert body["abuse"] == "memory"
+    assert body["observability"]["tracing"] is False
+    assert body["observability"]["sentry"] is False
     assert body["tools"] == 10
 
 

@@ -40,6 +40,15 @@ and the price/stock verifier still run.
 `debug` tool results for paid evals; empty disables them. Turnstile is only enforced
 on the first web request of a session.
 
+## Observability
+
+`LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` enable native OpenTelemetry export to
+`<LANGFUSE_HOST>/api/public/otel/v1/traces`; empty keys are a no-op. `SENTRY_DSN` enables the
+agent Sentry project. `APP_ENV`/`APP_VERSION` label both. `OTEL_TRACES_SAMPLE_RATE` and
+`SENTRY_TRACES_SAMPLE_RATE` control sampling. The agent accepts `traceparent` or `x-trace-id`
+and always returns `x-trace-id`; spans carry model, tokens, cost, tool names and session but
+never message bodies or customer PII. See `docs/learn/observability.md`.
+
 ## Memory and budgets
 
 Set `CHECKPOINT_DATABASE_URL` to the CMS Postgres database to use `AsyncPostgresSaver`; the
@@ -70,7 +79,7 @@ in `/health` under `provider.errors`.
 ## Tests
 
 ```bash
-pytest -q                    # 135 tests, coverage gate >= 90% (currently ~93.1%)
+pytest -q                    # 148 tests, coverage gate >= 90% (currently ~92.6%)
 ruff check app tests
 mypy --config-file mypy.ini app
 python ../scripts/check_function_length.py app
