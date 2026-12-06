@@ -1,6 +1,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { azureStorage } from '@payloadcms/storage-azure'
+import { gcsStorage } from '@payloadcms/storage-gcs'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
@@ -99,9 +100,11 @@ const mediaDriver =
     ? 's3'
     : process.env.AZURE_STORAGE_CONNECTION_STRING
       ? 'azure'
-      : process.env.BLOB_READ_WRITE_TOKEN
-        ? 'vercel-blob'
-        : 'local')
+      : process.env.GCS_BUCKET
+        ? 'gcs'
+        : process.env.BLOB_READ_WRITE_TOKEN
+          ? 'vercel-blob'
+          : 'local')
 const azureStorageBaseUrl =
   process.env.AZURE_STORAGE_BASE_URL ||
   (process.env.AZURE_STORAGE_ACCOUNT
@@ -227,6 +230,18 @@ export default buildConfig({
             containerAccess: 'private',
           }),
         ]
+      : mediaDriver === 'gcs' && process.env.GCS_BUCKET
+        ? [
+            gcsStorage({
+              collections: { media: true },
+              bucket: process.env.GCS_BUCKET,
+              acl: 'Private',
+              options: {
+                projectId:
+                  process.env.GOOGLE_CLOUD_PROJECT || process.env.GCP_PROJECT,
+              },
+            }),
+          ]
       : mediaDriver === 's3' && process.env.S3_BUCKET
       ? [
           s3Storage({

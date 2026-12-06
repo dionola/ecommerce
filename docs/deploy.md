@@ -97,13 +97,17 @@ or run the worker in a small container with Neon access.
   `docs/deploy/results/azure-<date>.json`; destroy; confirm nothing billable remains.
 - Runbook: `deploy/azure/README.md`; decisions: ADR 0021; notes: `docs/learn/azure-deploy.md`.
 
-## GCP target (planned)
+## GCP target (scaffolded)
 
-- Terraform in `deploy/gcp`.
-- Firebase Hosting or Cloud Storage for the storefront; Cloud Run (scale to 0) for the CMS and
-  agent; Cloud SQL for PostgreSQL smallest tier; GCS + Pub/Sub; Secret Manager; Vertex AI
-  (Gemini or Claude on Vertex) with safety settings.
-- Same test → record → destroy cycle as Azure.
+- Terraform in `deploy/gcp`; `terraform validate` passes against Google provider 8.x, but
+  `plan`/`apply` were not run (no GCP credentials).
+- Firebase Hosting + `firebase.json` for the storefront; Cloud Run (scale to 0) for the CMS and
+  agent; Cloud SQL PostgreSQL 16 `db-f1-micro` over the Cloud Run Unix socket; GCS + Pub/Sub;
+  Secret Manager; Vertex AI `google/gemini-3.5-flash-lite` and a Model Armor template.
+- The CMS has a GCS adapter (`MEDIA_STORAGE=gcs`) and Pub/Sub support in the Meta queue; the
+  agent runs the normal container image with ADC.
+- Same test → record → destroy cycle as Azure. Runbook: `deploy/gcp/README.md`; decisions:
+  ADR 0022; notes: `docs/learn/gcp-deploy.md`.
 
 ## Environment matrix (target)
 
