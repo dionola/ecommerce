@@ -360,7 +360,9 @@ Open `http://localhost:3000/admin` for Payload.
 | `CLIENT_URL` | yes | Storefront origin for CORS/CSRF |
 | `GOOGLE_CLIENT_ID` | for real sign-in | Google Identity client ID |
 | `CUSTOMER_SESSION_SECRET` | yes | Customer session cookie signing |
-| `MEDIA_STORAGE` | no | `local`, `vercel-blob` or `s3` |
+| `MEDIA_STORAGE` | no | `local`, `vercel-blob`, `s3` or `azure` |
+| `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_ACCOUNT`, `AZURE_STORAGE_BASE_URL` | Azure media | Blob storage; container defaults to `media` |
+| `AZURE_STORAGE_CONTAINER`, `AZURE_STORAGE_QUEUE_NAME` | Azure media/queue | Blob container and Storage Queue name |
 | `EMBEDDING_PROVIDER` | no | `local` (default), `titan` or `cohere`; reindex after changing |
 | `EMBEDDING_REGION` | for Bedrock | Region for Titan/Cohere embeddings |
 | `EMBEDDING_MODEL_VERSION` | no | Override the stored model version |
@@ -578,7 +580,7 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad (32 and 66 tests); the agent has **148 pytest tests** and
+The client and CMS suites are broad (32 and 67 tests); the agent has **148 pytest tests** and
 **92.6% line coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
@@ -732,14 +734,16 @@ schema change, generate and commit both the migration `.ts` and `.json` files.
 
 ## Deployment
 
-**Status: AWS and startup targets scaffolded, not deployed.** `infra/` contains the agent
-stack (Lambda container, streaming Function URL, S3, SQS/DLQ, four CloudWatch alarms, budget),
-an Aurora Serverless v2 data stack and an Amplify hosting stack; `cdk synth` succeeds with a
-placeholder account. `deploy/startup/` contains the Cloudflare Pages/Vercel/Neon runbook and
-`cms/vercel.json`, `agent/vercel.json` and `wrangler.toml`. No v2 environment is live; DNS and
-custom domains remain context-gated. The four-target plan and cost envelope are in
-[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md); the decisions are ADR 0019 (AWS) and ADR 0020
-(startup).
+**Status: AWS, startup and Azure targets scaffolded, not deployed.** `infra/` contains the
+agent stack (Lambda container, streaming Function URL, S3, SQS/DLQ, four CloudWatch alarms,
+budget), an Aurora Serverless v2 data stack and an Amplify hosting stack; `cdk synth` succeeds
+with a placeholder account. `deploy/startup/` contains the Cloudflare Pages/Vercel/Neon runbook
+and `cms/vercel.json`, `agent/vercel.json` and `wrangler.toml`. `deploy/azure/` contains
+Terraform for Static Web Apps, Container Apps, PostgreSQL, Blob/Queue, Key Vault and Content
+Safety; `terraform validate` passes. No v2 environment is live; DNS and custom domains remain
+context-gated. The four-target plan and cost envelope are in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md); the decisions are ADR 0019 (AWS), 0020 (startup) and
+0021 (Azure).
 
 | Target | Storefront | CMS + agent | Database | Media / queue | LLM + safety |
 | --- | --- | --- | --- | --- | --- |
@@ -831,6 +835,9 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - The startup target is scaffolded for Cloudflare Pages + Vercel + Neon but not deployed: no
   Vercel/Neon/Cloudflare credentials exist here. The Vercel agent relies on the 300 s Hobby
   streaming duration; the startup target does not use SQS.
+- The Azure target is scaffolded in Terraform and validates, but no Azure credentials exist:
+  no `plan`, `apply`, live URL or teardown. Azure OpenAI is disabled by default until model and
+  quota access are confirmed; Content Safety is F0. The CMS/agent URLs need a two-phase apply.
 - The `v2.0.0` tag, final recording and four-target comparison are pending.
 
 **Assistant**
@@ -904,6 +911,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Channels and commerce](docs/learn/channels-and-commerce.md)
 - [AWS deployment target](docs/learn/aws-deploy.md)
 - [Startup deployment target](docs/learn/startup-deploy.md)
+- [Azure deployment target](docs/learn/azure-deploy.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

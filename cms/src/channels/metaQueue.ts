@@ -4,6 +4,7 @@ import {
   SendMessageCommand,
   SQSClient,
 } from '@aws-sdk/client-sqs'
+import { QueueClient } from '@azure/storage-queue'
 import * as Sentry from '@sentry/nextjs'
 import type { Payload } from 'payload'
 
@@ -45,6 +46,15 @@ let client: SQSClient | null = null
 function sqs(): SQSClient {
   client ??= new SQSClient({ region: process.env.AWS_REGION })
   return client
+}
+
+function azureQueue(): QueueClient {
+  const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING
+  if (!connectionString) throw new Error('AZURE_STORAGE_CONNECTION_STRING is not configured')
+  return new QueueClient(
+    connectionString,
+    process.env.AZURE_STORAGE_QUEUE_NAME || 'webhook',
+  )
 }
 
 export function channelFor(object: string | undefined): MetaChannel {
@@ -133,18 +143,24 @@ export async function agentReply(
 
 export async function publishMetaEvent(
   event: MetaQueueEvent,
-  sender: MetaQueueSender = async (payload, queueUrl) => {
-    await sqs().send(
-      new SendMessageCommand({
-        QueueUrl: queueUrl,
-        MessageBody: JSON.stringify(payload),
-      }),
-    )
-  },
+  sender?: MetaQueueSender,
 ): Promise<void> {
+  if (sender) {
+    await sender(event, process.env.WEBHOOK_QUEUE_URL ?? 'azure')
+    return
+  }
+  if (process.env.AZURE_STORAGE_CONNECTION_STRING) {
+    await azureQueue().sendMessage(JSON.stringify(event))
+    return
+  }
   const queueUrl = process.env.WEBHOOK_QUEUE_URL
-  if (!queueUrl) throw new Error('WEBHOOK_QUEUE_URL is not configured')
-  await sender(event, queueUrl)
+  if (!queueUrl) throw new Error('WEBHOOK_QUEUE_URL or Azure Storage is required')
+  await sqs().send(
+    new SendMessageCommand({
+      QueueUrl: queueUrl,
+      MessageBody: JSON.stringify(event),
+    }),
+  )
 }
 
 export function parseMetaQueueMessage(body: string | undefined): MetaQueueEvent | null {
@@ -377,6 +393,34 @@ export async function receiveMetaMessages(
       await sqsClient.send(
         new DeleteMessageCommand({ QueueUrl: queueUrl, ReceiptHandle: record.ReceiptHandle }),
       )
+      processed += 1
+    } catch (error) {
+      console.error('[meta worker] processing failed; leaving the message for retry', error)
+    }
+  }
+  return processed
+}
+
+export async function receiveAzureMessages(
+  onEvent: (event: MetaQueueEvent) => Promise<void>,
+  options: { client?: QueueClient; max?: number } = {},
+): Promise<number> {
+  const queue = options.client ?? azureQueue()
+  const response = await queue.receiveMessages({
+    numberOfMessages: options.max ?? 10,
+    visibilityTimeout: 120,
+  })
+  let processed = 0
+  for (const message of response.receivedMessageItems ?? []) {
+    const event = parseMetaQueueMessage(message.messageText)
+    if (!event) {
+      console.error('[meta worker] invalid Azure queue message', message.messageText)
+      await queue.deleteMessage(message.messageId, message.popReceipt)
+      continue
+    }
+    try {
+      await onEvent(event)
+      await queue.deleteMessage(message.messageId, message.popReceipt)
       processed += 1
     } catch (error) {
       console.error('[meta worker] processing failed; leaving the message for retry', error)

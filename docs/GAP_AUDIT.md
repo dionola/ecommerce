@@ -261,6 +261,13 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 12 (6 Dec 2026):** scaffolded Azure with Terraform: Static Web App, Container Apps
+  for CMS/agent, PostgreSQL Flexible Server B1ms with `vector,pg_trgm`, Blob + Storage Queue,
+  Key Vault with managed-identity secret refs, Content Safety F0 and optional Azure OpenAI.
+  Added the Payload Azure Blob adapter and Azure Storage Queue support to the Meta queue, plus
+  normal-container Dockerfiles for the CMS and agent. `terraform validate` passes against
+  azurerm 4.81. Nothing was planned/applied or spent: no Azure credentials exist here, and
+  Azure OpenAI stays disabled until model/quota access is confirmed.
 - **Phase 11 (6 Dec 2026):** scaffolded the startup target: Cloudflare Pages config
   (`deploy/startup/wrangler.toml`, `_redirects`, `_headers`), Vercel configs for the CMS and
   the Python/ASGI agent, a Neon pgvector bootstrap, a deploy/test/record/destroy runbook, and

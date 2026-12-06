@@ -1,0 +1,26 @@
+prefix      = "dionola"
+environment = "startup"
+location    = "southeastasia"
+
+cms_image   = "ghcr.io/dionola/ecommerce-cms:latest"
+agent_image = "ghcr.io/dionola/ecommerce-agent:latest"
+
+# Set these after the first apply, then run terraform apply again.
+cms_public_url   = "https://cms.example.com"
+agent_public_url = "https://agent.example.com"
+client_public_url = ""
+
+# Azure OpenAI is disabled by default because model/quota access varies by subscription.
+enable_azure_openai       = false
+azure_openai_model        = "gpt-5-mini"
+azure_openai_model_version = "2025-08-07"
+
+# F0 gives 5,000 text records/month and stops at the cap.
+enable_content_safety = true
+content_safety_sku    = "F0"
+
+# Replace with the operator IP and the Container Apps egress range before apply.
+key_vault_allowed_cidrs = ["203.0.113.0/24"]
+
+postgres_sku = "B_Standard_B1ms"
+postgres_storage_mb = 32768
