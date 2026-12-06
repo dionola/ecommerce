@@ -6,9 +6,25 @@ class Settings(BaseSettings):
 
     cms_url: str = "http://localhost:3000"
     client_url: str = "http://localhost:5173"
-    bedrock_model_id: str = ""
     aws_region: str = "ap-southeast-1"
     use_mock_llm: bool = True
+    llm_provider: str = "bedrock"
+    llm_fallback_provider: str = ""
+    llm_timeout_seconds: float = 20.0
+    llm_max_attempts: int = 3
+    llm_retry_base_seconds: float = 0.25
+    llm_retry_max_seconds: float = 2.0
+    bedrock_model_id: str = ""
+    azure_openai_endpoint: str = ""
+    azure_openai_api_key: str = ""
+    azure_openai_deployment: str = ""
+    vertex_project: str = ""
+    vertex_location: str = "asia-southeast1"
+    vertex_model: str = "google/gemini-3.5-flash-lite"
+    vertex_access_token: str = ""
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-5-mini"
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"

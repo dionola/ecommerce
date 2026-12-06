@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.graph import run_agent
+from app.providers import provider_status
 from app.router import classify
 
 app = FastAPI(title="dionola Agent", version="0.1.0")
@@ -50,6 +51,7 @@ async def health() -> dict[str, Any]:
         "service": "agent",
         "mock_llm": settings.use_mock_llm,
         "model": settings.bedrock_model_id or "local-template",
+        "provider": provider_status(),
     }
 
 

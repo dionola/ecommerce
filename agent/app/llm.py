@@ -1,32 +1,39 @@
-import json
+from __future__ import annotations
 
-import boto3
+import logging
 
-from app.config import settings
+from app.providers import (
+    ChatRequest,
+    Message,
+    ProviderConfigError,
+    ProviderUnavailable,
+    get_provider,
+)
+
+logger = logging.getLogger(__name__)
+
+FALLBACK_MESSAGE = (
+    "The assistant is temporarily unavailable. Please try again in a moment, "
+    "or ask for a human."
+)
 
 
-def bedrock_reply(system: str, user: str) -> str | None:
-    if not settings.bedrock_model_id or settings.use_mock_llm:
-        return None
-    client = boto3.client("bedrock-runtime", region_name=settings.aws_region)
+async def paraphrase(system: str, user: str, *, max_tokens: int = 500) -> str:
+    """Ask the configured provider to phrase an answer. Raises on failure."""
+    request = ChatRequest(
+        system=system,
+        messages=[Message(role="user", content=user)],
+        max_tokens=max_tokens,
+    )
     try:
-        response = client.invoke_model(
-            modelId=settings.bedrock_model_id,
-            contentType="application/json",
-            accept="application/json",
-            body=json.dumps(
-                {
-                    "anthropic_version": "bedrock-2023-05-31",
-                    "max_tokens": 500,
-                    "system": system,
-                    "messages": [{"role": "user", "content": user}],
-                }
-            ),
+        response = await get_provider().complete(request)
+    except ProviderConfigError as error:
+        logger.error(
+            "provider_config_error",
+            extra={"provider": error.provider, "kind": error.kind},
         )
-        payload = json.loads(response["body"].read())
-        content = payload.get("content", [])
-        if content and content[0].get("text"):
-            return str(content[0]["text"])
-    except Exception:
-        return None
-    return None
+        raise ProviderUnavailable(str(error), provider=error.provider) from error
+    text = response.text.strip()
+    if not text:
+        raise ProviderUnavailable("provider returned an empty answer", provider=response.provider)
+    return text

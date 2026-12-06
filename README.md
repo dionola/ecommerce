@@ -128,7 +128,7 @@ cms/                    Payload 3 + Next.js admin and API
   src/search/           FTS/trigram/hash-vector index and ranking (real embeddings are v2)
   src/seed/             Demo seed, v1 import, fixture import, maintenance scripts
   src/migrations/       Committed Postgres migrations
-agent/                  Python 3.12 FastAPI + LangGraph deterministic prototype
+agent/                  Python 3.12 FastAPI + LangGraph; provider layer + deterministic prototype
 infra/                  AWS CDK: agent Lambda, S3, SQS, alarms (no storefront/CMS/DNS IaC yet)
 evals/                  Search and agent datasets/results
 e2e/                    Playwright end-to-end flows
@@ -197,8 +197,12 @@ PLAN.md                 Product plan, phases and acceptance criteria
 - **Current prototype:** keyword routing, 3 tools (`search_products`, `answer_faq`,
   `get_order_status`), template answers and a checkout-link stub. The model does not choose
   tools.
-- Bedrock is used only to paraphrase the top FAQ hit, and only when `BEDROCK_MODEL_ID` is set
-  and `USE_MOCK_LLM=false`. Failures silently fall back to the template.
+- The provider layer supports Bedrock Converse, Azure OpenAI/Foundry, Vertex AI (Gemini via
+  the OpenAI-compatible endpoint) and OpenAI, with timeouts, retries, fallback and failure
+  counters. Today the graph uses it only to paraphrase the top FAQ hit; the model-chosen tool
+  loop is Phase 5.
+- A configured provider failure returns a clear "assistant temporarily unavailable" message,
+  not a silent template.
 - Memory is an in-process deque. It is lost on restart and is not sent to the model.
 - `/chat` streams by splitting the finished answer into words; this is not model token
   streaming.
@@ -218,9 +222,9 @@ PLAN.md                 Product plan, phases and acceptance criteria
 | Search | PostgreSQL FTS + `pg_trgm` + pgvector, local hash embeddings (not semantic yet) |
 | Payments | PayMongo primary, Stripe secondary, COD, mock mode locally |
 | Delivery | Lalamove adapter with flat-rate fallback |
-| Agent | Python 3.12, FastAPI, LangGraph; deterministic router/templates today |
+| Agent | Python 3.12, FastAPI, LangGraph; portable provider layer (Bedrock/Azure/Vertex/OpenAI); deterministic router/templates today |
 | Infrastructure | AWS CDK v2 for the agent Lambda, Function URL, SQS, S3, CloudWatch; storefront/CMS/DNS IaC not built yet |
-| Testing | Vitest, Playwright, pytest, ruff, mypy, `pnpm audit` (no agent coverage gate yet) |
+| Testing | Vitest, Playwright, pytest, ruff, mypy; agent coverage ≥90%, axe/Lighthouse, Semgrep, ZAP, gitleaks, pip-audit |
 
 ## Quick start
 
@@ -368,9 +372,16 @@ Open `http://localhost:3000/admin` for Payload.
 | --- | --- |
 | `CMS_URL` | CMS base URL |
 | `CLIENT_URL` | Storefront URL used in checkout links |
-| `USE_MOCK_LLM` | `true` (default) keeps deterministic template answers |
-| `BEDROCK_MODEL_ID` | Bedrock model when mock mode is off; unset by default |
+| `USE_MOCK_LLM` | `true` (default) forces the deterministic mock provider |
+| `LLM_PROVIDER` | `bedrock`, `azure`, `vertex` or `openai` when mock mode is off |
+| `LLM_FALLBACK_PROVIDER` | Optional second provider; streams only fall back before the first token |
+| `LLM_TIMEOUT_SECONDS`, `LLM_MAX_ATTEMPTS`, `LLM_RETRY_BASE_SECONDS` | Timeout and retry policy |
+| `BEDROCK_MODEL_ID` | Bedrock model or inference profile |
 | `AWS_REGION` | Bedrock region |
+| `AZURE_OPENAI_*` | Azure endpoint, key and deployment name |
+| `VERTEX_PROJECT`, `VERTEX_LOCATION`, `VERTEX_MODEL` | Vertex project, region and model; ADC by default |
+| `VERTEX_ACCESS_TOKEN` | Optional local token; do not commit |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI key and model |
 | `LANGFUSE_*` | Declared, not wired yet |
 
 Do not commit `.env` files. Use the hosting platform's secret manager for production.
@@ -484,9 +495,10 @@ Bedrock to paraphrase the top FAQ hit. `create_checkout_link` returns a bare `/c
 and is not wired into the graph. Memory is a process-local deque. The output guard blocks card
 numbers but does not verify prices or stock against tool results.
 
-There is no model-chosen tool use, no provider fallback, no Postgres checkpointer, no real
-token streaming, no Turnstile, no daily budget, no kill switch and no Langfuse/Sentry
-integration yet. Those are the v2 target; the verified gap list is in
+There is no model-chosen tool use, no Postgres checkpointer, no real token streaming, no
+Turnstile, no daily budget, no kill switch and no Langfuse/Sentry integration yet. The provider
+layer is built and tested, but the graph only uses it for the FAQ paraphrase. The rest is the
+v2 target; the verified gap list is in
 [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
 Meta webhooks are signature-verified and recorded. The CMS handler calls the agent inside the
@@ -505,7 +517,7 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad; the agent has **53 pytest tests** and **100% line
+The client and CMS suites are broad; the agent has **109 pytest tests** and **98% line
 coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
@@ -723,12 +735,13 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - Keyword routing, not model-chosen tools. `cod` matches inside "code"; the model never picks
   a tool.
 - 3 of the 10 target tools exist. `create_checkout_link` is a stub and is unused.
-- Product and order answers are templates. Bedrock only paraphrases the top FAQ hit, and a
-  failure silently becomes a template.
+- Product and order answers are templates. The provider layer only paraphrases the top FAQ
+  hit; the model-chosen tool loop is Phase 5. A configured provider failure now returns a
+  clear unavailable message.
 - Memory is an in-process deque, lost on restart and never sent to the model.
 - Streaming is simulated by splitting the finished answer into words.
-- No Postgres checkpointer, turn/token budget, provider fallback, price/stock verifier,
-  Turnstile, Postgres rate limit or kill switch.
+- No Postgres checkpointer, turn/token budget, price/stock verifier, Turnstile, Postgres rate
+  limit or kill switch.
 - Langfuse and Sentry are not wired.
 
 **Search and evals**
@@ -768,6 +781,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [v1 audit](docs/audit-v1.md)
 - [ADRs](docs/adr/)
 - [Facebook Page guide](docs/facebook-page-guide.md)
+- [LLM provider layer](docs/learn/llm-providers.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

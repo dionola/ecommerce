@@ -5,8 +5,9 @@ from langgraph.graph import END, START, StateGraph
 from app import tools
 from app.config import settings
 from app.guardrail import check_input, check_output
-from app.llm import bedrock_reply
+from app.llm import FALLBACK_MESSAGE, paraphrase
 from app.memory import history_for, remember
+from app.providers import ProviderConfigError, ProviderUnavailable
 from app.router import classify, extract_order_number
 
 
@@ -92,7 +93,7 @@ def format_products(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], fl
     return answer, citations, 0.9
 
 
-def format_faq(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
+async def format_faq(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
     hits = data.get("hits", [])
     confidence = float(data.get("confidence", 0))
     if not hits or confidence < 0.1:
@@ -105,12 +106,16 @@ def format_faq(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
     hit = hits[0]
     body = str(hit.get("text", ""))[:700]
     citations = [{"title": hit.get("title", "Policy"), "url": hit.get("url", "/")}]
-    answer = body
-    reply = bedrock_reply(
-        "Answer only from the provided policy text. Never invent a price or stock value.",
-        f"Question: {hit.get('title')}\nPolicy: {body}",
-    )
-    return (reply or answer), citations, confidence
+    if settings.use_mock_llm or settings.llm_provider == "mock":
+        return body, citations, confidence
+    try:
+        reply = await paraphrase(
+            "Answer only from the provided policy text. Never invent a price or stock value.",
+            f"Question: {hit.get('title')}\nPolicy: {body}",
+        )
+    except (ProviderConfigError, ProviderUnavailable):
+        return FALLBACK_MESSAGE, [], 0.0
+    return reply, citations, confidence
 
 
 def format_order_status(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
@@ -158,7 +163,7 @@ async def answer_node(state: AgentState) -> dict[str, Any]:
     data = state.get("tool_data", {})
     kind = data.get("type")
     if kind == "faq":
-        answer, citations, confidence = format_faq(data)
+        answer, citations, confidence = await format_faq(data)
     elif kind == "order_status":
         answer, citations, confidence = format_order_status(data)
     else:

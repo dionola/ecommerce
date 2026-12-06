@@ -1,76 +1,63 @@
-import json
 from typing import Any
 
+import pytest
+
 from app import llm
-from app.config import settings
+from app.providers import ProviderConfigError, ProviderResponse, ProviderUnavailable, Usage
 
 
-class _Body:
-    def __init__(self, payload: dict[str, Any]) -> None:
-        self.payload = payload
+class FakeProvider:
+    name = "fake"
+    model = "fake-model"
 
-    def read(self) -> bytes:
-        return json.dumps(self.payload).encode()
+    def __init__(self, text: str = "hello", error: BaseException | None = None) -> None:
+        self.text = text
+        self.error = error
+        self.requests: list[Any] = []
 
-
-class _Client:
-    def __init__(self, payload: dict[str, Any] | None = None) -> None:
-        self.payload = payload
-        self.calls: list[dict[str, Any]] = []
-
-    def invoke_model(self, **kwargs: Any) -> dict[str, Any]:
-        self.calls.append(kwargs)
-        return {"body": _Body(self.payload or {})}
-
-
-class _FailingClient:
-    def invoke_model(self, **kwargs: Any) -> dict[str, Any]:
-        raise RuntimeError("bedrock unavailable")
-
-
-def test_mock_mode_returns_none(monkeypatch: Any) -> None:
-    monkeypatch.setattr(settings, "use_mock_llm", True)
-    assert llm.bedrock_reply("system", "user") is None
+    async def complete(self, request: Any) -> ProviderResponse:
+        self.requests.append(request)
+        if self.error:
+            raise self.error
+        return ProviderResponse(
+            text=self.text,
+            tool_calls=[],
+            usage=Usage(input_tokens=3, output_tokens=2),
+            provider=self.name,
+            model=self.model,
+        )
 
 
-def test_missing_model_id_returns_none(monkeypatch: Any) -> None:
-    monkeypatch.setattr(settings, "use_mock_llm", False)
-    monkeypatch.setattr(settings, "bedrock_model_id", "")
-    assert llm.bedrock_reply("system", "user") is None
+async def test_paraphrase_returns_provider_text(monkeypatch: Any) -> None:
+    provider = FakeProvider("Paraphrased answer.")
+    monkeypatch.setattr(llm, "get_provider", lambda: provider)
+
+    result = await llm.paraphrase("system", "policy text")
+
+    assert result == "Paraphrased answer."
+    assert provider.requests[0].system == "system"
 
 
-def test_success_returns_the_first_text_block(monkeypatch: Any) -> None:
-    client = _Client({"content": [{"text": "hello"}]})
-    monkeypatch.setattr(settings, "use_mock_llm", False)
-    monkeypatch.setattr(settings, "bedrock_model_id", "test-model")
-    monkeypatch.setattr(llm.boto3, "client", lambda *args, **kwargs: client)
+async def test_paraphrase_rejects_an_empty_answer(monkeypatch: Any) -> None:
+    monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider("   "))
 
-    assert llm.bedrock_reply("system", "user") == "hello"
-    assert client.calls[0]["modelId"] == "test-model"
-    assert client.calls[0]["contentType"] == "application/json"
+    with pytest.raises(ProviderUnavailable):
+        await llm.paraphrase("system", "policy text")
 
 
-def test_empty_content_returns_none(monkeypatch: Any) -> None:
-    client = _Client({"content": []})
-    monkeypatch.setattr(settings, "use_mock_llm", False)
-    monkeypatch.setattr(settings, "bedrock_model_id", "test-model")
-    monkeypatch.setattr(llm.boto3, "client", lambda *args, **kwargs: client)
+async def test_paraphrase_converts_config_errors(monkeypatch: Any) -> None:
+    def broken() -> Any:
+        raise ProviderConfigError("missing key", provider="bedrock", kind="missing_credentials")
 
-    assert llm.bedrock_reply("system", "user") is None
+    monkeypatch.setattr(llm, "get_provider", broken)
 
-
-def test_content_without_text_returns_none(monkeypatch: Any) -> None:
-    client = _Client({"content": [{"type": "tool_use"}]})
-    monkeypatch.setattr(settings, "use_mock_llm", False)
-    monkeypatch.setattr(settings, "bedrock_model_id", "test-model")
-    monkeypatch.setattr(llm.boto3, "client", lambda *args, **kwargs: client)
-
-    assert llm.bedrock_reply("system", "user") is None
+    with pytest.raises(ProviderUnavailable):
+        await llm.paraphrase("system", "policy text")
 
 
-def test_provider_failure_is_not_raised(monkeypatch: Any) -> None:
-    monkeypatch.setattr(settings, "use_mock_llm", False)
-    monkeypatch.setattr(settings, "bedrock_model_id", "test-model")
-    monkeypatch.setattr(llm.boto3, "client", lambda *args, **kwargs: _FailingClient())
+async def test_paraphrase_propagates_provider_unavailable(monkeypatch: Any) -> None:
+    error = ProviderUnavailable("all providers failed", provider="router")
+    monkeypatch.setattr(llm, "get_provider", lambda: FakeProvider(error=error))
 
-    assert llm.bedrock_reply("system", "user") is None
+    with pytest.raises(ProviderUnavailable):
+        await llm.paraphrase("system", "policy text")
