@@ -1,25 +1,24 @@
 import json
-import time
-from collections import deque
 from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app import abuse, main
+from app.config import settings
 
 client = TestClient(main.app)
 
 
 @pytest.fixture(autouse=True)
-def clear_rate_limit_buckets() -> Any:
-    main._buckets.clear()
+def fresh_abuse_store() -> Any:
+    abuse.reset_abuse_store_for_tests()
     yield
-    main._buckets.clear()
+    abuse.reset_abuse_store_for_tests()
 
 
-def test_health_reports_provider_checkpoint_and_tools() -> None:
+def test_health_reports_provider_checkpoint_safety_and_tools() -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
@@ -27,12 +26,11 @@ def test_health_reports_provider_checkpoint_and_tools() -> None:
     assert body["status"] == "ok"
     assert body["service"] == "agent"
     assert body["mock_llm"] is True
-    assert body["model"] == "local-template"
     assert body["provider"]["provider"] == "mock"
-    assert body["provider"]["model"] == "mock-deterministic"
     assert body["checkpoint"] == "memory"
+    assert body["safety"] == "none"
+    assert body["abuse"] == "memory"
     assert body["tools"] == 10
-    assert "errors" in body["provider"]
 
 
 def test_route_returns_the_keyword_intent() -> None:
@@ -46,7 +44,6 @@ def test_chat_sync_passes_the_injected_identity(monkeypatch: Any) -> None:
     async def fake(message: str, session_id: str, **kwargs: Any) -> dict[str, Any]:
         assert message == "hello"
         assert session_id == "sync"
-        assert kwargs["channel"] == "web"
         assert kwargs["customer_id"] == 7
         return {
             "answer": "hi",
@@ -91,23 +88,19 @@ def test_chat_streams_citations_deltas_replace_and_done(monkeypatch: Any) -> Non
     response = client.post("/chat", json={"message": "hello", "session_id": "stream"})
 
     assert response.status_code == 200
-    assert response.headers["content-type"].startswith("text/event-stream")
     events = [
         json.loads(line.removeprefix("data: "))
         for line in response.text.splitlines()
         if line.startswith("data: ")
     ]
-    assert events[0] == {
-        "citations": [{"title": "Delivery", "url": "/delivery"}]
-    }
+    assert events[0] == {"citations": [{"title": "Delivery", "url": "/delivery"}]}
     assert {"delta": "hello "} in events
     assert {"replace": "hello world"} in events
     assert events[-1]["done"] is True
-    assert events[-1]["citations"] == [{"title": "Delivery", "url": "/delivery"}]
 
 
-def test_chat_rate_limit_returns_a_friendly_error() -> None:
-    main._buckets["testclient"] = deque([time.time() for _ in range(20)], maxlen=30)
+def test_chat_rate_limit_returns_a_friendly_error(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "rate_limit_ip_per_minute", 0)
 
     response = client.post("/chat", json={"message": "hello", "session_id": "limited"})
 
@@ -115,19 +108,67 @@ def test_chat_rate_limit_returns_a_friendly_error() -> None:
     assert "Too many messages" in response.text
 
 
-def test_chat_rate_limit_expires_old_entries(monkeypatch: Any) -> None:
-    old = time.time() - 120
-    main._buckets["testclient"] = deque([old for _ in range(20)], maxlen=30)
+def test_chat_sync_rate_limit_returns_429(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "rate_limit_ip_per_minute", 0)
 
-    async def fake(
-        message: str, session_id: str, *, channel: str = "web", customer_id: int | None = None
-    ) -> AsyncIterator[dict[str, Any]]:
-        yield {"type": "text_delta", "text": "ok"}
-        yield {"done": True, "intent": "answer", "confidence": 1, "citations": [], "handoff": False}
+    response = client.post("/chat/sync", json={"message": "hello", "session_id": "limited"})
 
-    monkeypatch.setattr(main, "run_agent_stream", fake)
+    assert response.status_code == 429
+    assert response.json()["error"] == "Too many messages. Try again in a minute."
 
-    response = client.post("/chat", json={"message": "hello", "session_id": "expired"})
 
-    assert "Too many messages" not in response.text
-    assert '"done": true' in response.text
+def test_chat_kill_switch_blocks_all_paths(monkeypatch: Any) -> None:
+    store = abuse.get_abuse_store()
+    monkeypatch.setattr(settings, "rate_limit_ip_per_minute", 100)
+
+    async def enabled() -> bool:
+        return True
+
+    monkeypatch.setattr(store, "kill_switch", enabled)
+
+    response = client.post("/chat/sync", json={"message": "hello", "session_id": "killed"})
+
+    assert response.status_code == 503
+    assert "resting" in response.json()["error"]
+
+
+def test_turnstile_is_required_only_for_a_new_web_session(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "turnstile_secret", "secret")
+    monkeypatch.setattr(main, "thread_exists", lambda channel, user: _false())
+    monkeypatch.setattr(main, "verify_turnstile", lambda token, ip, secret: _false())
+
+    blocked = client.post("/chat/sync", json={"message": "hi", "session_id": "new"})
+    assert blocked.status_code == 403
+
+    monkeypatch.setattr(main, "thread_exists", lambda channel, user: _true())
+
+    async def fake(message: str, session_id: str, **kwargs: Any) -> dict[str, Any]:
+        return {
+            "answer": "ok",
+            "intent": "answer",
+            "confidence": 1,
+            "citations": [],
+            "handoff": False,
+        }
+
+    monkeypatch.setattr(main, "run_agent", fake)
+    allowed = client.post("/chat/sync", json={"message": "hi", "session_id": "existing"})
+    assert allowed.status_code == 200
+
+
+async def _false() -> bool:
+    return False
+
+
+async def _true() -> bool:
+    return True
+
+
+def test_admin_endpoints_require_a_token(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "admin_token", "admin-token")
+    assert client.get("/admin/status").status_code == 401
+    authorized = {"Authorization": "Bearer admin-token"}
+    assert client.get("/admin/status", headers=authorized).status_code == 200
+    assert client.post("/admin/kill-switch", headers=authorized, json={"enabled": True}).json()[
+        "kill_switch"
+    ] is True

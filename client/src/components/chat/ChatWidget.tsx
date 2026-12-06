@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Turnstile } from '@marsidev/react-turnstile'
 import { Loader2, MessageCircle, Send, X } from 'lucide-react'
 
 import { streamChat, type Citation } from '../../services/chat'
@@ -23,12 +24,18 @@ export function ChatWidget() {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const sessionId = useRef(crypto.randomUUID())
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
 
   const send = async (event: React.FormEvent) => {
     event.preventDefault()
     const text = input.trim()
     if (!text || streaming) return
+    if (turnstileSiteKey && !turnstileToken) {
+      setError('Waiting for the security check. Try again in a moment.')
+      return
+    }
     setInput('')
     setError(null)
     setMessages((current) => [
@@ -72,7 +79,7 @@ export function ChatWidget() {
             return next
           })
         },
-      })
+      }, 'web', turnstileToken)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Assistant unavailable')
     } finally {
@@ -132,6 +139,14 @@ export function ChatWidget() {
               </p>
             )}
           </div>
+          {turnstileSiteKey && (
+            <Turnstile
+              siteKey={turnstileSiteKey}
+              options={{ size: 'invisible', appearance: 'interaction-only' }}
+              onSuccess={setTurnstileToken}
+              onExpire={() => setTurnstileToken(null)}
+            />
+          )}
           <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
             <Input
               value={input}

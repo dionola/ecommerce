@@ -11,6 +11,7 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 
 from app import tools
+from app.abuse import record_usage
 from app.config import settings
 from app.guardrail import check_input, check_output
 from app.llm import FALLBACK_MESSAGE
@@ -22,6 +23,7 @@ from app.providers import (
     ToolCall,
     get_provider,
 )
+from app.safety import SafetyError, get_safety
 from app.verifier import verify_answer
 
 logger = logging.getLogger(__name__)
@@ -33,6 +35,10 @@ HANDOFF_MESSAGE = (
 BUDGET_MESSAGE = (
     "We’ve reached the limit for this conversation. I can connect you to a human "
     "so they can continue from here."
+)
+SAFETY_BLOCK_MESSAGE = (
+    "I can’t help with that request. If you need help with an order or product, "
+    "I can connect you to a human."
 )
 SAFE_MESSAGE = (
     "I couldn’t verify that answer against the store data, so I’ve stopped rather than "
@@ -128,14 +134,34 @@ def _budget_exceeded(state: AgentState) -> bool:
     return turns >= settings.max_turns or tokens >= settings.max_tokens_per_thread
 
 
-def guardrail_node(state: AgentState) -> dict[str, Any]:
-    reason = check_input(str(_last_message(state).get("content") or ""))
+async def guardrail_node(state: AgentState) -> dict[str, Any]:
+    text = str(_last_message(state).get("content") or "")
+    reason = check_input(text)
     if reason:
         _emit({"type": "text_delta", "text": reason})
         return {
             "answer": reason,
             "blocked": True,
             "messages": [{"role": "assistant", "content": reason}],
+        }
+    try:
+        verdict = await get_safety().check(text, "input")
+    except SafetyError:
+        logger.exception("input safety check failed")
+        _emit({"type": "text_delta", "text": SAFE_MESSAGE})
+        return {
+            "answer": SAFE_MESSAGE,
+            "handoff": True,
+            "blocked": True,
+            "messages": [{"role": "assistant", "content": SAFE_MESSAGE}],
+        }
+    if not verdict.allowed:
+        logger.warning("input safety block", extra={"provider": verdict.provider})
+        _emit({"type": "text_delta", "text": SAFETY_BLOCK_MESSAGE})
+        return {
+            "answer": SAFETY_BLOCK_MESSAGE,
+            "blocked": True,
+            "messages": [{"role": "assistant", "content": SAFETY_BLOCK_MESSAGE}],
         }
     return {}
 
@@ -201,6 +227,16 @@ async def _stream_model(
     return text, calls, usage
 
 
+async def _record_tokens(text: str, usage: Any) -> None:
+    try:
+        await record_usage(
+            usage.input_tokens if usage else len(text.split()),
+            usage.output_tokens if usage else len(text.split()),
+        )
+    except Exception:  # noqa: BLE001 - metering must not break the answer
+        logger.exception("usage recording failed")
+
+
 async def agent_node(state: AgentState) -> dict[str, Any]:
     if state.get("blocked"):
         return {}
@@ -230,6 +266,7 @@ async def agent_node(state: AgentState) -> dict[str, Any]:
     output_tokens = int(state.get("output_tokens") or 0) + (
         usage.output_tokens if usage else len(text.split())
     )
+    await _record_tokens(text, usage)
     return {
         "messages": [assistant],
         "turns": int(state.get("turns") or 0) + 1,
@@ -305,29 +342,42 @@ async def tools_node(state: AgentState) -> dict[str, Any]:
     return update
 
 
-def verifier_node(state: AgentState) -> dict[str, Any]:
+def _safe_answer(message: str, *, replace: bool = True) -> dict[str, Any]:
+    if replace:
+        _emit({"type": "replace", "text": message})
+    return {
+        "answer": message,
+        "handoff": True,
+        "confidence": 0.0,
+        "messages": [{"role": "assistant", "content": message}],
+    }
+
+
+async def _output_safety_blocked(answer: str) -> bool:
+    try:
+        verdict = await get_safety().check(answer, "output")
+    except SafetyError:
+        logger.exception("output safety check failed")
+        return True
+    if verdict.allowed:
+        return False
+    logger.warning("output safety block", extra={"provider": verdict.provider})
+    return True
+
+
+async def verifier_node(state: AgentState) -> dict[str, Any]:
     answer = str(state.get("answer") or _last_assistant_text(state) or "")
     if not answer:
         answer = HANDOFF_MESSAGE if state.get("handoff") else FALLBACK_MESSAGE
     violation = check_output(answer)
     if violation:
-        _emit({"type": "replace", "text": violation})
-        return {
-            "answer": violation,
-            "handoff": True,
-            "confidence": 0.0,
-            "messages": [{"role": "assistant", "content": violation}],
-        }
+        return _safe_answer(violation, replace=False)
+    if await _output_safety_blocked(answer):
+        return _safe_answer(SAFE_MESSAGE)
     reason = verify_answer(answer, state.get("tool_results") or [])
     if reason:
         logger.warning("agent_output_verifier_failed", extra={"reason": reason})
-        _emit({"type": "replace", "text": SAFE_MESSAGE})
-        return {
-            "answer": SAFE_MESSAGE,
-            "handoff": True,
-            "confidence": 0.0,
-            "messages": [{"role": "assistant", "content": SAFE_MESSAGE}],
-        }
+        return _safe_answer(SAFE_MESSAGE)
     return {
         "answer": answer,
         "confidence": 0.0 if state.get("handoff") else 1.0,
@@ -380,6 +430,12 @@ def reset_graph() -> None:
 
 def checkpoint_status() -> str:
     return _checkpointer_backend
+
+
+async def thread_exists(channel: str, user_id: str) -> bool:
+    config = {"configurable": {"thread_id": _thread_id(channel, user_id)}}
+    snapshot = await _graph.aget_state(config)
+    return bool(snapshot.values)
 
 
 def _thread_id(channel: str, user_id: str) -> str:
