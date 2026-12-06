@@ -35,8 +35,10 @@ sessions. Admin users authenticate with Payload; customers use a separate signed
 after Google credential verification (or a local mock sign-in).
 
 The agent is a LangGraph DAG, but the **router is rule-based** and the model never chooses
-tools. It has three tools, template answers, in-memory history and simulated streaming. See
-`agent/app/graph.py`, `agent/app/router.py` and `agent/app/memory.py`.
+tools. It has three tools, template answers, in-memory history and simulated streaming. A
+separate provider layer (`agent/app/providers`) supports Bedrock Converse, Azure OpenAI,
+Vertex AI and OpenAI with retries and fallback; the graph currently uses it only to paraphrase
+the top FAQ hit. See `agent/app/graph.py`, `agent/app/router.py` and `agent/app/memory.py`.
 
 ## Target v2 architecture
 

@@ -270,3 +270,8 @@ These do not block Phase 1, but they block the phase named.
   for the noted scope limits: client/CMS coverage is still narrow, ZAP does not scan the CMS
   API, and there is no real-model eval workflow yet. Gitleaks scans the current tree; the old
   v1 history still contains findings in deleted `server/` files.
+- **Phase 3 (6 Dec 2026):** added the async provider layer (`agent/app/providers`) for Bedrock
+  Converse, Azure OpenAI/Foundry, Vertex AI (Gemini via the OpenAI-compatible endpoint) and
+  OpenAI, with timeouts, retries with jitter, fallback, failure counters and a mock provider.
+  The FAQ paraphrase path now returns a clear unavailable message instead of a silent
+  template. Finding 7 is closed; the full model-chosen-tool loop is still Phase 5.

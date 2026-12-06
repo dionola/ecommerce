@@ -27,6 +27,9 @@ answers, in-memory memory, simulated streaming. See `docs/GAP_AUDIT.md`.
    embeddings, safety, secrets), not forks.
 6. **Do not silently swallow errors.** A model/provider failure must be logged, counted and
    shown to the user as a clear fallback, not a template that looks like an answer.
+7. **Vendor SDKs stay behind `agent/app/providers`.** Business code calls the `ChatProvider`
+   interface, never `boto3`/HTTP directly. Tests use `MockProvider` or fakes; real-model runs
+   need approval.
 
 ## Branch and phase workflow
 
@@ -103,6 +106,7 @@ touch the CMS API, and there is no real-model eval workflow yet.
 | Commerce | `cms/src/commerce` | money, checkout, payments, delivery, reservations |
 | Search | `cms/src/search` | FTS + trigram + hash vector, RRF, indexing |
 | Agent | `agent/app` | FastAPI, LangGraph DAG, router, tools, guardrails |
+| Providers | `agent/app/providers` | One async interface: Bedrock Converse + OpenAI-compatible Azure/Vertex/OpenAI, retries, fallback, metrics |
 | Infra | `infra` | CDK agent stack only; no storefront/CMS/DNS IaC yet |
 | Evals | `evals` | datasets + runners + committed results |
 | E2E | `e2e` | Playwright flows |

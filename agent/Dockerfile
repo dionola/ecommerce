@@ -4,7 +4,7 @@ COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt
 
 WORKDIR /var/task
 COPY pyproject.toml ./
-RUN pip install --no-cache-dir fastapi uvicorn[standard] pydantic pydantic-settings httpx langgraph boto3 python-dotenv langfuse
+RUN pip install --no-cache-dir fastapi uvicorn[standard] pydantic pydantic-settings httpx langgraph boto3 google-auth python-dotenv langfuse
 COPY app ./app
 
 RUN groupadd --system app && useradd --system --gid app --home-dir /var/task app \

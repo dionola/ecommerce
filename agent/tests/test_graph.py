@@ -3,6 +3,8 @@ from typing import Any
 import pytest
 
 from app import graph
+from app.config import settings
+from app.providers import ProviderUnavailable
 
 
 def _product(title: str, slug: str, price: str, in_stock: bool = True) -> dict[str, Any]:
@@ -35,16 +37,16 @@ def test_format_products_caps_citations_at_three() -> None:
     assert confidence == 0.9
 
 
-def test_format_faq_without_hits() -> None:
-    answer, citations, confidence = graph.format_faq({"hits": [], "confidence": 0.0})
+async def test_format_faq_without_hits() -> None:
+    answer, citations, confidence = await graph.format_faq({"hits": [], "confidence": 0.0})
 
     assert "not confident" in answer
     assert citations == []
     assert confidence == 0.0
 
 
-def test_format_faq_below_threshold() -> None:
-    answer, citations, confidence = graph.format_faq(
+async def test_format_faq_below_threshold() -> None:
+    answer, citations, confidence = await graph.format_faq(
         {"hits": [{"title": "Delivery", "text": "Two days"}], "confidence": 0.05}
     )
 
@@ -53,30 +55,52 @@ def test_format_faq_below_threshold() -> None:
     assert confidence == 0.05
 
 
-def test_format_faq_uses_template_when_bedrock_is_unavailable(monkeypatch: Any) -> None:
-    monkeypatch.setattr(graph, "bedrock_reply", lambda system, user: None)
+async def test_format_faq_uses_policy_text_in_mock_mode(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "use_mock_llm", True)
     hit = {
         "title": "Delivery",
         "text": "We deliver in two to five days.",
         "url": "https://example.test/delivery",
     }
 
-    answer, citations, confidence = graph.format_faq({"hits": [hit], "confidence": 0.8})
+    answer, citations, confidence = await graph.format_faq({"hits": [hit], "confidence": 0.8})
 
     assert answer == "We deliver in two to five days."
     assert citations == [{"title": "Delivery", "url": "https://example.test/delivery"}]
     assert confidence == 0.8
 
 
-def test_format_faq_uses_bedrock_paraphrase(monkeypatch: Any) -> None:
-    monkeypatch.setattr(graph, "bedrock_reply", lambda system, user: "Paraphrased policy.")
+async def test_format_faq_uses_provider_paraphrase(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "use_mock_llm", False)
+
+    async def fake(system: str, user: str, *, max_tokens: int = 500) -> str:
+        assert "Delivery" in user
+        return "Paraphrased policy."
+
+    monkeypatch.setattr(graph, "paraphrase", fake)
     hit = {"title": "Delivery", "text": "Long policy text.", "url": "/delivery"}
 
-    answer, citations, confidence = graph.format_faq({"hits": [hit], "confidence": 0.7})
+    answer, citations, confidence = await graph.format_faq({"hits": [hit], "confidence": 0.7})
 
     assert answer == "Paraphrased policy."
     assert citations[0]["url"] == "/delivery"
     assert confidence == 0.7
+
+
+async def test_format_faq_returns_clear_fallback_on_provider_failure(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "use_mock_llm", False)
+
+    async def fail(system: str, user: str, *, max_tokens: int = 500) -> str:
+        raise ProviderUnavailable("down", provider="router")
+
+    monkeypatch.setattr(graph, "paraphrase", fail)
+    hit = {"title": "Delivery", "text": "Policy text.", "url": "/delivery"}
+
+    answer, citations, confidence = await graph.format_faq({"hits": [hit], "confidence": 0.7})
+
+    assert answer == graph.FALLBACK_MESSAGE
+    assert citations == []
+    assert confidence == 0.0
 
 
 @pytest.mark.parametrize(
@@ -182,11 +206,10 @@ async def test_tool_node_browse(monkeypatch: Any) -> None:
 
 
 async def test_answer_node_faq(monkeypatch: Any) -> None:
-    monkeypatch.setattr(
-        graph,
-        "format_faq",
-        lambda data: ("policy answer", [{"title": "Policy", "url": "/policy"}], 0.8),
-    )
+    async def fake(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
+        return "policy answer", [{"title": "Policy", "url": "/policy"}], 0.8
+
+    monkeypatch.setattr(graph, "format_faq", fake)
 
     result = await graph.answer_node({"tool_data": {"type": "faq"}})
 

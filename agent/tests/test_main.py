@@ -22,12 +22,14 @@ def test_health_reports_local_template_mode() -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "ok",
-        "service": "agent",
-        "mock_llm": True,
-        "model": "local-template",
-    }
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["service"] == "agent"
+    assert body["mock_llm"] is True
+    assert body["model"] == "local-template"
+    assert body["provider"]["provider"] == "mock"
+    assert body["provider"]["model"] == "mock-deterministic"
+    assert "errors" in body["provider"]
 
 
 def test_route_returns_the_keyword_intent() -> None:
