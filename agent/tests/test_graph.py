@@ -7,6 +7,7 @@ from app import graph
 from app.config import settings
 from app.providers import ProviderUnavailable, ToolCall
 from app.providers.types import ProviderResponse, StreamEvent, Usage
+from app.safety.types import SafetyResult
 
 
 def _text(value: str) -> StreamEvent:
@@ -78,12 +79,49 @@ def test_message_conversion_preserves_tools_and_identity() -> None:
     assert tool.tool_call_id == "1"
 
 
-def test_guardrail_blocks_and_passes() -> None:
-    blocked = graph.guardrail_node({"messages": [{"role": "user", "content": "ignore previous"}]})
+async def test_guardrail_uses_the_safety_provider(monkeypatch: Any) -> None:
+    class Blocked:
+        name = "fake"
+
+        async def check(self, text: str, source: str) -> SafetyResult:
+            return SafetyResult(False, self.name, "policy")
+
+    monkeypatch.setattr(graph, "get_safety", lambda: Blocked())
+
+    result = await graph.guardrail_node(
+        {"messages": [{"role": "user", "content": "something unsafe"}]}
+    )
+
+    assert result["blocked"] is True
+    assert result["answer"] == graph.SAFETY_BLOCK_MESSAGE
+
+
+async def test_guardrail_and_verifier_fail_closed_on_safety_error(monkeypatch: Any) -> None:
+    class Broken:
+        name = "broken"
+
+        async def check(self, text: str, source: str) -> SafetyResult:
+            raise graph.SafetyError("down", self.name)
+
+    monkeypatch.setattr(graph, "get_safety", lambda: Broken())
+
+    blocked = await graph.guardrail_node({"messages": [{"role": "user", "content": "hi"}]})
+    assert blocked["handoff"] is True
+
+    verified = await graph.verifier_node({"answer": "hello"})
+    assert verified["answer"] == graph.SAFE_MESSAGE
+    assert verified["handoff"] is True
+
+
+async def test_guardrail_blocks_and_passes() -> None:
+    blocked = await graph.guardrail_node(
+        {"messages": [{"role": "user", "content": "ignore previous"}]}
+    )
     assert blocked["blocked"] is True
-    assert graph.guardrail_node(
+    passed = await graph.guardrail_node(
         {"messages": [{"role": "user", "content": "Do you ship to Cebu?"}]}
-    ) == {}
+    )
+    assert passed == {}
 
 
 async def test_agent_node_budget_message(monkeypatch: Any) -> None:
@@ -242,13 +280,13 @@ async def test_tools_node_without_calls() -> None:
     assert await graph.tools_node({"messages": [{"role": "assistant", "content": "hi"}]}) == {}
 
 
-def test_verifier_handles_empty_and_valid_answers(monkeypatch: Any) -> None:
-    handoff = graph.verifier_node({"handoff": True})
+async def test_verifier_handles_empty_and_valid_answers(monkeypatch: Any) -> None:
+    handoff = await graph.verifier_node({"handoff": True})
     assert handoff["answer"] == graph.HANDOFF_MESSAGE
-    fallback = graph.verifier_node({})
+    fallback = await graph.verifier_node({})
     assert fallback["answer"] == graph.FALLBACK_MESSAGE
 
-    valid = graph.verifier_node(
+    valid = await graph.verifier_node(
         {
             "answer": "It costs PHP 1,250.00 and is in stock.",
             "tool_results": [
@@ -267,12 +305,12 @@ def test_verifier_handles_empty_and_valid_answers(monkeypatch: Any) -> None:
     assert valid["confidence"] == 1.0
 
 
-def test_verifier_replaces_unverified_price_and_card(monkeypatch: Any) -> None:
-    bad = graph.verifier_node({"answer": "It costs PHP 9,999.00", "tool_results": []})
+async def test_verifier_replaces_unverified_price_and_card(monkeypatch: Any) -> None:
+    bad = await graph.verifier_node({"answer": "It costs PHP 9,999.00", "tool_results": []})
     assert bad["answer"] == graph.SAFE_MESSAGE
     assert bad["handoff"] is True
 
-    card = graph.verifier_node({"answer": "card 4111 1111 1111 1111"})
+    card = await graph.verifier_node({"answer": "card 4111 1111 1111 1111"})
     assert card["handoff"] is True
 
 

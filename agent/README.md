@@ -27,6 +27,18 @@ Identity is a signed agent token from the CMS; the model never chooses `customer
 internal `/api/store/agent/*` API with `AGENT_SERVICE_TOKEN` and server-injected
 `x-agent-channel`, `x-agent-user-id` and `x-agent-customer-id` headers.
 
+## Safety and abuse
+
+`SAFETY_PROVIDER=bedrock|azure|vertex|none` selects one provider safety layer behind
+`SafetyProvider`; a safety outage fails closed. Existing card/OTP and prompt-injection checks
+and the price/stock verifier still run.
+
+`agent.rate_limits` and `agent.ai_usage_daily` live in Postgres (memory fallback locally).
+`RATE_LIMIT_IP_PER_MINUTE`, `RATE_LIMIT_SESSION_PER_MINUTE`, `DAILY_AI_BUDGET_USD`,
+`TURNSTILE_SECRET`, `ADMIN_TOKEN` configure the controls. `/admin/status` and
+`/admin/kill-switch` require `Authorization: Bearer <ADMIN_TOKEN>`. Turnstile is only enforced
+on the first web request of a session.
+
 ## Memory and budgets
 
 Set `CHECKPOINT_DATABASE_URL` to the CMS Postgres database to use `AsyncPostgresSaver`; the
@@ -57,7 +69,7 @@ in `/health` under `provider.errors`.
 ## Tests
 
 ```bash
-pytest -q                    # 114 tests, coverage gate >= 90% (currently ~96.8%)
+pytest -q                    # 133 tests, coverage gate >= 90% (currently ~92.9%)
 ruff check app tests
 mypy --config-file mypy.ini app
 python ../scripts/check_function_length.py app

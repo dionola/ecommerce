@@ -36,6 +36,24 @@ class Settings(BaseSettings):
     max_turns: int = 12
     max_tokens_per_thread: int = 20000
     max_tool_rounds: int = 6
+    abuse_database_url: str = ""
+    rate_limit_ip_per_minute: int = 20
+    rate_limit_session_per_minute: int = 10
+    daily_ai_budget_usd: float = 1.0
+    input_usd_per_million: float = 0.10
+    output_usd_per_million: float = 0.50
+    usd_to_php: float = 58.0
+    admin_token: str = ""
+    turnstile_secret: str = ""
+    safety_provider: str = "none"
+    safety_region: str = ""
+    bedrock_guardrail_id: str = ""
+    bedrock_guardrail_version: str = "DRAFT"
+    azure_content_safety_endpoint: str = ""
+    azure_content_safety_key: str = ""
+    azure_content_safety_threshold: int = 4
+    model_armor_template: str = ""
+    model_armor_location: str = "asia-southeast1"
 
 
 settings = Settings()

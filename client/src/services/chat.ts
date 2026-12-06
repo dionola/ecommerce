@@ -39,6 +39,7 @@ export async function streamChat(
   sessionId: string,
   handlers: ChatHandlers,
   channel = 'web',
+  turnstileToken: string | null = null,
 ): Promise<void> {
   const identityToken = await fetchAgentIdentity()
   const response = await fetch(`${AGENT_URL}/chat`, {
@@ -49,6 +50,7 @@ export async function streamChat(
       session_id: sessionId,
       channel,
       identity_token: identityToken,
+      turnstile_token: turnstileToken,
     }),
   })
   if (!response.ok || !response.body) {

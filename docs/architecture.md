@@ -42,8 +42,10 @@ deterministic provider for tests and does not choose tools. The provider layer
 (`agent/app/providers`) supports Bedrock Converse, Azure OpenAI, Vertex AI and OpenAI with
 retries and fallback. Search has local, Titan v2 and Cohere multilingual embedding adapters;
 the local hash remains the default until the comparison run, and the Cohere reranker is
-optional. See `agent/app/graph.py`, `agent/app/tools.py`, `agent/app/providers/` and
-`cms/src/search/embeddings/`.
+optional. Safety uses Bedrock Guardrails, Azure Content Safety or Vertex Model Armor behind
+one interface; Postgres holds rate limits, daily usage and the kill switch, and Turnstile
+guards the first web request. See `agent/app/graph.py`, `agent/app/tools.py`,
+`agent/app/safety/`, `agent/app/abuse.py` and `cms/src/search/embeddings/`.
 
 ## Target v2 architecture
 

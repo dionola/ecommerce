@@ -281,6 +281,11 @@ These do not block Phase 1, but they block the phase named.
   FTS (FTS MRR 0.9000 vs hybrid 0.8892), so the hash vector still has not earned its place.
   Titan/Cohere comparison is pending credentials. Rerank 3.5 is not available in
   `ap-southeast-1`, so it stays off by default.
+- **Phase 6 (6 Dec 2026):** added one safety interface for Bedrock Guardrails, Azure Content
+  Safety and Vertex Model Armor, failing closed; Postgres rate limits per IP/session on both
+  chat paths; a daily token budget; a Postgres kill switch; Turnstile on the first web
+  request; and `/admin/status` / `/admin/kill-switch`. Real provider safety calls and a
+  Cloudflare Turnstile account are still pending; the admin API has no dashboard widget yet.
 - **Phase 5 (6 Dec 2026):** replaced the keyword router with a model-chosen-tool LangGraph
   (`guardrail → agent ⇄ tools → verifier`), 10 Pydantic tools, a Postgres checkpointer keyed
   by `channel:user`, turn/token budgets, real provider streaming with citations first, a

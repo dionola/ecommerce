@@ -18,8 +18,10 @@ anonymized customer data.
 > serves the v1 static store (S3 + CloudFront). The assistant now has the 10-tool
 > model-chosen loop, a Postgres checkpointer, real token streaming and a price/stock verifier.
 > The default is the deterministic mock provider; **no real-model run has been made** because
-> this checkout has no provider credentials. Turnstile, the daily budget and the kill switch
-> are Phase 6. Every eval number in this README is labelled with its mode. See
+> this checkout has no provider credentials. Safety adapters (Bedrock Guardrails, Azure
+> Content Safety, Vertex Model Armor), Postgres rate limits, a $1/day budget, a kill switch and
+> Turnstile are implemented; their real cloud calls have not run. Every eval number in this
+> README is labelled with its mode. See
 > [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) for the verified gap list and phase plan.
 
 ## Contents
@@ -210,7 +212,12 @@ PLAN.md                 Product plan, phases and acceptance criteria
   model never chooses the customer id.
 - A configured provider failure returns a clear "assistant temporarily unavailable" message,
   not a silent template.
-- Turnstile, the Postgres rate limit, the daily budget and the kill switch are Phase 6.
+- Safety: Bedrock Guardrails, Azure Content Safety and Vertex Model Armor sit behind one
+  interface; the own card/OTP and prompt-injection checks and the price/stock verifier remain.
+  Input/output safety errors fail closed.
+- Abuse: Postgres rate limits per IP and session on both chat paths, a $1/day token budget,
+  a Postgres kill switch and Turnstile on the first web request. `/admin/status` shows spend
+  and state; search keeps working when chat rests.
 - Langfuse and Sentry are named in the plan but are not wired.
 - The Meta webhook is signature-verified and idempotent, but it calls the agent synchronously.
   The CDK SQS queue and DLQ exist and are not used by the CMS yet.
@@ -377,6 +384,7 @@ Open `http://localhost:3000/admin` for Payload.
 | `VITE_CMS_URL` | CMS base URL |
 | `VITE_GOOGLE_CLIENT_ID` | Google Identity client ID |
 | `VITE_AGENT_URL` | Assistant base URL (`http://localhost:8002` locally) |
+| `VITE_TURNSTILE_SITE_KEY` | Optional Cloudflare Turnstile site key; empty hides the widget |
 
 ### Agent (`agent/.env`)
 
@@ -398,6 +406,12 @@ Open `http://localhost:3000/admin` for Payload.
 | `AGENT_IDENTITY_SECRET` | Verifies the CMS-signed customer identity token |
 | `CHECKPOINT_DATABASE_URL` | LangGraph Postgres checkpointer; empty uses in-memory memory |
 | `MAX_TURNS`, `MAX_TOKENS_PER_THREAD` | Conversation budgets |
+| `ADMIN_TOKEN` | Protects `/admin/status` and the kill switch |
+| `TURNSTILE_SECRET` | Cloudflare Turnstile server secret; empty disables the check locally |
+| `RATE_LIMIT_IP_PER_MINUTE`, `RATE_LIMIT_SESSION_PER_MINUTE` | Postgres rate limits |
+| `DAILY_AI_BUDGET_USD`, `LLM_INPUT_USD_PER_MILLION`, `LLM_OUTPUT_USD_PER_MILLION`, `USD_TO_PHP` | Daily spend budget and cost estimates |
+| `SAFETY_PROVIDER` | `none`, `bedrock`, `azure` or `vertex` (Model Armor) |
+| `BEDROCK_GUARDRAIL_*`, `AZURE_CONTENT_SAFETY_*`, `MODEL_ARMOR_*` | Provider safety configuration |
 | `LANGFUSE_*` | Declared, not wired yet |
 
 Do not commit `.env` files. Use the hosting platform's secret manager for production.
@@ -519,9 +533,10 @@ rejects prices or stock claims that are not in tool results and replaces the ans
 safe handoff message.
 
 The default `USE_MOCK_LLM=true` deliberately exercises the graph without tools; it is not a
-model evaluation. A real-model run needs provider credentials and is Phase 7. Turnstile,
-Postgres rate limits, the daily budget and the kill switch are Phase 6. The verified gap list
-is in [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
+model evaluation. A real-model run needs provider credentials and is Phase 7. Safety adapters,
+Turnstile, Postgres rate limits, the daily budget and the kill switch are implemented; their
+real cloud calls still need credentials/accounts. The verified gap list is in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
 Meta webhooks are signature-verified and recorded. The CMS handler calls the agent inside the
 webhook request and sends with the page token in the URL. The CDK stack provides an SQS queue,
@@ -539,7 +554,7 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad; the agent has **114 pytest tests** and **96.8% line
+The client and CMS suites are broad; the agent has **133 pytest tests** and **92.9% line
 coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
@@ -726,9 +741,11 @@ pnpm audit:agent
 - Admin access is role-gated; customer records are admin-only and public reviews expose only a display name.
 - Mock auth and mock payments are disabled by environment in production.
 - `pnpm audit --prod` runs in CI; treat the result as a snapshot, not a guarantee.
-- **Not yet implemented:** Turnstile, WAF, Postgres-backed rate limits, a daily AI token
-  budget, a kill switch, an agent price/stock verifier and provider safety layers. The current
-  rate limit is in-memory and applies only to `/chat`.
+- **Implemented:** Postgres rate limits per IP/session on both chat paths, a daily token/cost
+  budget, a Postgres kill switch, Turnstile (when configured), the price/stock verifier, and
+  Bedrock Guardrails / Azure Content Safety / Vertex Model Armor adapters.
+- **Not yet:** WAF/Redis scale-stage controls, real provider-safety/Turnstile runs, and a
+  spend/kill-switch widget inside the Payload dashboard (the `/admin/status` API exists).
 - Never commit `.env` files or provider secrets. Rotate any credential that has been shared
   outside the deployment secret store before going live.
 
@@ -764,7 +781,12 @@ These are verified gaps, not a wish list. The detailed evidence is in
 
 - The default mock provider does not choose tools, so the RAG agent eval is skipped in mock
   mode. No real-model agent eval has run yet.
-- Turnstile, the Postgres rate limit, the daily token budget and the kill switch are Phase 6.
+- Provider safety adapters are implemented but their real cloud calls have not run. Local/CI
+  uses the no-op safety provider plus the own checks.
+- Turnstile is disabled when `TURNSTILE_SECRET` is empty; a real deployment needs a Cloudflare
+  account and `VITE_TURNSTILE_SITE_KEY`.
+- The admin status API exists; a richer spend/kill-switch widget in the Payload dashboard is a
+  follow-up.
 - Langfuse and Sentry are not wired.
 - The Meta webhook still calls `/chat/sync` synchronously; the queue worker is Phase 9.
 - The checkout link for a signed-in customer assumes the same browser session; Messenger
@@ -813,6 +835,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [LLM provider layer](docs/learn/llm-providers.md)
 - [Embeddings and reranking](docs/learn/embeddings.md)
 - [LangGraph agent](docs/learn/langgraph-agent.md)
+- [AI safety and abuse controls](docs/learn/ai-safety-and-abuse.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)
