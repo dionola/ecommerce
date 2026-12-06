@@ -4,21 +4,64 @@ import Stripe from 'stripe'
 
 import { markOrderPaid } from './checkout'
 
+type PaymongoSession = {
+  id?: string
+  attributes?: {
+    reference_number?: string
+    status?: string
+    metadata?: { order_number?: string }
+    payment_intent?: { id?: string }
+    payments?: Array<{ id?: string; attributes?: { status?: string } }>
+  }
+}
+
 type PaymongoEvent = {
   data?: {
     id?: string
+    type?: string
     attributes?: {
       type?: string
-      data?: {
-        id?: string
-        attributes?: {
-          reference_number?: string
-          status?: string
-          metadata?: { order_number?: string }
-        }
-      }
+      data?: PaymongoSession
     }
+    data?: PaymongoSession
   }
+}
+
+function eventTypeFrom(envelope: PaymongoEvent['data']): string {
+  return String(envelope?.type ?? envelope?.attributes?.type ?? '')
+}
+
+function sessionFrom(envelope: PaymongoEvent['data']): PaymongoSession | undefined {
+  return envelope?.data ?? envelope?.attributes?.data
+}
+
+function paidPayment(session: PaymongoSession | undefined) {
+  return session?.attributes?.payments?.find((payment) => payment.attributes?.status === 'paid')
+}
+
+function eventIdFrom(
+  envelope: PaymongoEvent['data'],
+  eventType: string,
+  paid: ReturnType<typeof paidPayment>,
+  session: PaymongoSession | undefined,
+): string {
+  if (envelope?.id) return envelope.id
+  if (!eventType) return ''
+  const reference = paid?.id || session?.attributes?.payment_intent?.id || session?.id || ''
+  return `${eventType}:${reference}`
+}
+
+export function parsePaymongoEvent(body: PaymongoEvent) {
+  const envelope = body.data
+  const eventType = eventTypeFrom(envelope)
+  const session = sessionFrom(envelope)
+  const paid = paidPayment(session)
+  const eventId = eventIdFrom(envelope, eventType, paid, session)
+  const orderNumber =
+    session?.attributes?.reference_number || session?.attributes?.metadata?.order_number
+  const paymentReference =
+    paid?.id || session?.attributes?.payment_intent?.id || session?.id
+  return { eventType, eventId, orderNumber, paymentReference }
 }
 
 function safeEqual(left: string, right: string): boolean {
@@ -111,7 +154,8 @@ export async function handlePaymongoWebhook(
   } catch {
     return { ok: false, reason: 'invalid json' }
   }
-  const eventId = event.data?.id
+  const parsed = parsePaymongoEvent(event)
+  const eventId = parsed.eventId
   if (!eventId) return { ok: false, reason: 'missing event id' }
   const duplicate = await payload.find({
     collection: 'webhook-events',
@@ -132,16 +176,12 @@ export async function handlePaymongoWebhook(
     overrideAccess: true,
   })
 
-  const attributes = event.data?.attributes
-  const eventType = String(attributes?.type ?? '')
-  if (!eventType.includes('paid')) return { ok: true }
-  const session = attributes?.data?.attributes
-  const orderNumber = session?.reference_number || session?.metadata?.order_number
-  if (!orderNumber) return { ok: true }
+  if (!parsed.eventType.includes('paid')) return { ok: true }
+  if (!parsed.orderNumber) return { ok: true }
 
   const found = await payload.find({
     collection: 'orders',
-    where: { orderNumber: { equals: orderNumber } },
+    where: { orderNumber: { equals: parsed.orderNumber } },
     limit: 1,
     depth: 2,
     overrideAccess: true,
@@ -152,8 +192,8 @@ export async function handlePaymongoWebhook(
       payload,
       req,
       order,
-      `PayMongo webhook: ${eventType}`,
-      attributes?.data?.id,
+      `PayMongo webhook: ${parsed.eventType}`,
+      parsed.paymentReference,
     )
   }
   return { ok: true }

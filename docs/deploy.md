@@ -108,7 +108,9 @@ Vercel Hobby is for personal/non-commercial use. If the demo is commercial, budg
 | `BEDROCK_GUARDRAIL_*`, `AZURE_CONTENT_SAFETY_*`, `MODEL_ARMOR_*` | Guardrails | — | Content Safety | Model Armor |
 | `TURNSTILE_SECRET`, `ADMIN_TOKEN`, `EVAL_DEBUG_TOKEN`, `DAILY_AI_BUDGET_USD` | SSM | platform env | Key Vault | Secret Manager |
 | `LANGFUSE_*`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `VITE_SENTRY_DSN` | SSM / Amplify env | platform env | Key Vault | Secret Manager |
-| `META_*`, `PAYMONGO_*`, `STRIPE_*`, `LALAMOVE_*` | SSM | platform env | Key Vault | Secret Manager |
+| `META_*`, `META_GRAPH_VERSION`, `WEBHOOK_QUEUE_URL` | SSM / SQS URL | platform env | Key Vault | Secret Manager |
+| `PAYMONGO_*`, `STRIPE_*`, `LALAMOVE_*`, `STORE_*` | SSM | platform env | Key Vault | Secret Manager |
+| `channels:worker` | Long-running container (queue consumer) | Vercel/container worker | Container App job | Cloud Run worker |
 
 ## Cost notes (list prices, 6 Dec 2026)
 

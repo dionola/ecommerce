@@ -11,6 +11,6 @@ export async function metaVerifyEndpoint(req: PayloadRequest): Promise<Response>
 export async function metaWebhookEndpoint(req: PayloadRequest): Promise<Response> {
   const raw = (await req.text?.()) ?? ''
   const result = await handleMetaWebhook(req.payload, req, req.headers, raw)
-  if (!result.ok) return Response.json(result, { status: 401 })
+  if (!result.ok) return Response.json(result, { status: result.status ?? 401 })
   return Response.json(result)
 }

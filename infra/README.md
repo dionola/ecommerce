@@ -19,6 +19,7 @@ What is created:
 The agent can export OpenTelemetry traces to Langfuse and exceptions to Sentry when the
 corresponding environment secrets are set; empty keys make both no-ops.
 
-The API Gateway → SQS → worker hop for Meta is documented in `docs/deploy.md`; the local
-CMS webhook remains the reference handler. Deploying the agent requires Docker because the
-image is built as a CDK asset.
+The CMS webhook publishes to the SQS queue when `WEBHOOK_QUEUE_URL` is set, and
+`pnpm --dir cms channels:worker` consumes it. The queue, DLQ and alarm are in this stack; the
+worker's runtime is a target-phase decision (container job or Lambda). Deploying the agent
+requires Docker because the image is built as a CDK asset.
