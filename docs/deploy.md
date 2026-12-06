@@ -6,6 +6,7 @@
 > The `deploy/aws/` runbook exists, but no v2 environment is live. No AWS resource, DNS record or
 > dollar was spent. Every deploy, DNS change and teardown needs explicit approval; the AWS
 > target also needs credentials, a real `databaseAllowedCidr` and a budget confirmation.
+> The four-target comparison is in `deploy/comparison.md`.
 
 ## Targets
 

@@ -261,6 +261,11 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 14 (6 Dec 2026):** added the final artefacts: `deploy/comparison.md` with the
+  four-target table, measured-vs-estimated evidence and cost model; `docs/learn/interview-guide.md`
+  with 30 questions; `docs/demo-script.md`; and `docs/cv-entry.md`. Updated the README status to
+  `v2` and labelled the scaffolds/deploy gaps explicitly. No cloud resource or real-model call
+  was made.
 - **Phase 13 (6 Dec 2026):** scaffolded GCP with Terraform: Firebase Hosting config, Cloud Run
   v2 CMS/agent, Cloud SQL PostgreSQL 16 over the Cloud Run Unix socket, GCS, Pub/Sub, Secret
   Manager, Vertex AI and a Model Armor template. Added the Payload GCS adapter and Pub/Sub

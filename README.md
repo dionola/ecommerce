@@ -13,16 +13,18 @@ anonymized customer data.
 
 ![Guest checkout demo](docs/assets/demo.gif)
 
-> **Status (6 December 2026, `main` @ `ac2f2c4`):** the commerce core runs locally and is
-> covered by unit and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com` still
-> serves the v1 static store (S3 + CloudFront). The assistant now has the 10-tool
-> model-chosen loop, a Postgres checkpointer, real token streaming and a price/stock verifier.
-> The default is the deterministic mock provider; **no real-model run has been made** because
-> this checkout has no provider credentials. Safety adapters (Bedrock Guardrails, Azure
+> **Status (6 December 2026, `v2`):** the commerce core and agent run locally and are covered
+> by unit, integration and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com`
+> still serves the v1 static store (S3 + CloudFront). The assistant has the 10-tool
+> model-chosen loop, a Postgres checkpointer, real token streaming, citations and a price/stock
+> verifier. The default is the deterministic mock provider; **no real-model run has been made**
+> because this checkout has no provider credentials. Safety adapters (Bedrock Guardrails, Azure
 > Content Safety, Vertex Model Armor), Postgres rate limits, a $1/day budget, a kill switch and
-> Turnstile are implemented; their real cloud calls have not run. Every eval number in this
-> README is labelled with its mode. See
-> [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) for the verified gap list and phase plan.
+> Turnstile are implemented; their real cloud calls have not run. AWS, Vercel/Neon/Cloudflare,
+> Azure and GCP targets are scaffolded; `cdk synth` and Terraform `validate` pass, but no cloud
+> resource was created. Every eval number in this README is labelled with its mode. See
+> [deploy/comparison.md](deploy/comparison.md), [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) and the
+> [demo script](docs/demo-script.md).
 
 ## Contents
 
@@ -748,6 +750,9 @@ custom domains remain context-gated. The four-target plan and cost envelope are 
 [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md); the decisions are ADR 0019 (AWS), 0020 (startup), 0021
 (Azure) and 0022 (GCP).
 
+See [deploy/comparison.md](deploy/comparison.md) for the full four-target table and honest
+evidence labels.
+
 | Target | Storefront | CMS + agent | Database | Media / queue | LLM + safety |
 | --- | --- | --- | --- | --- | --- |
 | AWS (live target) | Amplify Hosting | Payload on Amplify SSR; agent on Lambda Function URL | Aurora Serverless v2, scale to 0 | S3 / SQS | Bedrock + Guardrails |
@@ -920,6 +925,10 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Startup deployment target](docs/learn/startup-deploy.md)
 - [Azure deployment target](docs/learn/azure-deploy.md)
 - [GCP deployment target](docs/learn/gcp-deploy.md)
+- [Interview guide](docs/learn/interview-guide.md)
+- [Demo script](docs/demo-script.md)
+- [CV entry](docs/cv-entry.md)
+- [Four-target comparison](deploy/comparison.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)
