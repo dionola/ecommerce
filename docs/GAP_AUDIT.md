@@ -275,3 +275,9 @@ These do not block Phase 1, but they block the phase named.
   OpenAI, with timeouts, retries with jitter, fallback, failure counters and a mock provider.
   The FAQ paraphrase path now returns a clear unavailable message instead of a silent
   template. Finding 7 is closed; the full model-chosen-tool loop is still Phase 5.
+- **Phase 4 (6 Dec 2026):** added real embedding adapters (Titan v2, Cohere multilingual v3,
+  local hash), model-version filtering, transactional reindexing, an optional Cohere Rerank
+  3.5 and 9 hard search cases. The 79-case local eval is 0.8987 recall@5 for both hybrid and
+  FTS (FTS MRR 0.9000 vs hybrid 0.8892), so the hash vector still has not earned its place.
+  Titan/Cohere comparison is pending credentials. Rerank 3.5 is not available in
+  `ap-southeast-1`, so it stays off by default.

@@ -1,7 +1,9 @@
 import type { Payload } from 'payload'
 
 import { searchPool } from './db'
-import { embedText, tokens } from './embedding'
+import { tokens } from './embedding'
+import { embedQuery, getEmbeddingProvider } from './embeddings/factory'
+import { getReranker } from './reranker'
 
 const SYNONYMS: Record<string, string[]> = {
   baso: ['mug', 'cup'],
@@ -89,7 +91,7 @@ function ftsQuery(normalized: string): string {
 
 type Ranked = { source_id: number; rank: number }
 
-async function ftsResults(normalized: string): Promise<Ranked[]> {
+async function ftsResults(normalized: string, modelVersion: string): Promise<Ranked[]> {
   if (!normalized) return []
   const result = await searchPool().query<Ranked>(
     `SELECT source_id,
@@ -101,38 +103,40 @@ async function ftsResults(normalized: string): Promise<Ranked[]> {
             )::int AS rank
        FROM search.content_chunks
       WHERE source_type = 'product'
+        AND model_version = $2
         AND to_tsvector('simple', coalesce(title, '') || ' ' || text) @@ to_tsquery('simple', $1)
       LIMIT 50`,
-    [ftsQuery(normalized)],
+    [ftsQuery(normalized), modelVersion],
   )
   return result.rows
 }
 
-async function trigramResults(normalized: string): Promise<Ranked[]> {
+async function trigramResults(normalized: string, modelVersion: string): Promise<Ranked[]> {
   if (!normalized) return []
   const result = await searchPool().query<Ranked>(
     `SELECT source_id,
             row_number() OVER (ORDER BY similarity(coalesce(title, ''), $1) DESC)::int AS rank
        FROM search.content_chunks
       WHERE source_type = 'product'
+        AND model_version = $2
         AND similarity(coalesce(title, ''), $1) > 0.1
       LIMIT 50`,
-    [normalized],
+    [normalized, modelVersion],
   )
   return result.rows
 }
 
-async function vectorResults(normalized: string): Promise<Ranked[]> {
-  if (!normalized) return []
-  const vector = `[${embedText(normalized).join(',')}]`
+async function vectorResults(vector: number[], modelVersion: string): Promise<Ranked[]> {
+  if (vector.length === 0) return []
   const result = await searchPool().query<Ranked>(
     `SELECT source_id, row_number() OVER (ORDER BY embedding <=> $1::vector)::int AS rank
        FROM search.content_chunks
       WHERE source_type = 'product'
+        AND model_version = $2
         AND embedding IS NOT NULL
         AND 1 - (embedding <=> $1::vector) > 0.1
       LIMIT 50`,
-    [vector],
+    [`[${vector.join(',')}]`, modelVersion],
   )
   return result.rows
 }
@@ -156,34 +160,80 @@ export type RagHit = {
   score: number
 }
 
-export async function ragSearch(query: string, topK = 4): Promise<RagHit[]> {
-  const normalized = normalizeQuery(query)
-  if (!normalized) return []
-  const vector = `[${embedText(normalized).join(',')}]`
-  const result = await searchPool().query<{
-    source_type: string
-    source_id: number
-    title: string
-    url: string
-    text: string
-    score: number
-  }>(
+type RagRow = {
+  source_type: string
+  source_id: number
+  title: string
+  url: string
+  text: string
+  score: number
+}
+
+async function ragVector(
+  vector: number[],
+  modelVersion: string,
+  limit: number,
+): Promise<RagRow[]> {
+  const result = await searchPool().query<RagRow>(
     `SELECT source_type, source_id, title, url, text,
             1 - (embedding <=> $1::vector) AS score
        FROM search.content_chunks
       WHERE source_type IN ('faq', 'policy', 'page')
+        AND model_version = $2
         AND embedding IS NOT NULL
       ORDER BY embedding <=> $1::vector
-      LIMIT $2`,
-    [vector, topK],
+      LIMIT $3`,
+    [`[${vector.join(',')}]`, modelVersion, limit],
   )
-  return result.rows.map((row) => ({
+  return result.rows
+}
+
+async function ragFts(
+  normalized: string,
+  modelVersion: string,
+  limit: number,
+): Promise<RagRow[]> {
+  const result = await searchPool().query<RagRow>(
+    `SELECT source_type, source_id, title, url, text,
+            ts_rank_cd(
+              to_tsvector('simple', coalesce(title, '') || ' ' || text),
+              to_tsquery('simple', $1)
+            ) AS score
+       FROM search.content_chunks
+      WHERE source_type IN ('faq', 'policy', 'page')
+        AND model_version = $2
+        AND to_tsvector('simple', coalesce(title, '') || ' ' || text) @@ to_tsquery('simple', $1)
+      ORDER BY score DESC
+      LIMIT $3`,
+    [ftsQuery(normalized), modelVersion, limit],
+  )
+  return result.rows
+}
+
+export async function ragSearch(query: string, topK = 4): Promise<RagHit[]> {
+  const normalized = normalizeQuery(query)
+  if (!normalized) return []
+  const provider = getEmbeddingProvider()
+  let vector: number[] | null = null
+  try {
+    vector = await embedQuery(normalized)
+  } catch (error) {
+    console.warn('[search] RAG query embedding failed; falling back to FTS', error)
+  }
+
+  let rows = vector
+    ? await ragVector(vector, provider.modelVersion, Math.max(topK, 20))
+    : []
+  if (rows.length === 0) {
+    rows = await ragFts(normalized, provider.modelVersion, Math.max(topK, 20))
+  }
+  return rows.slice(0, topK).map((row) => ({
     sourceType: row.source_type,
     sourceId: row.source_id,
     title: row.title,
     url: row.url,
     text: row.text,
-    score: Number(row.score),
+    score: Math.min(1, Math.max(0, Number(row.score))),
   }))
 }
 
@@ -202,6 +252,7 @@ export type SearchParams = {
 type SearchDoc = {
   id: string | number
   title?: string | null
+  description?: string | null
   priceCentavos?: number | null
 }
 
@@ -239,12 +290,53 @@ function sortRanked(ranked: RankedEntry[], sort: SearchParams['sort']): void {
   )
 }
 
+async function maybeRerank(
+  query: string,
+  entries: RankedEntry[],
+  sort?: SearchParams['sort'],
+): Promise<RankedEntry[]> {
+  if (entries.length < 2 || (sort && sort !== 'newest')) return entries
+  let reranker
+  try {
+    reranker = getReranker()
+  } catch (error) {
+    console.warn('[search] reranker configuration failed; keeping RRF order', error)
+    return entries
+  }
+  if (!reranker) return entries
+  const top = entries.slice(0, 20)
+  try {
+    const results = await reranker.rerank(
+      query,
+      top.map((entry) => `${entry.doc.title ?? ''} ${entry.doc.description ?? ''}`),
+    )
+    const scores = new Map(results.map((result) => [result.index, result.score]))
+    const reranked = top
+      .map((entry, index) => ({ entry, score: scores.get(index) ?? 0 }))
+      .sort((left, right) => right.score - left.score)
+      .map((item) => item.entry)
+    return [...reranked, ...entries.slice(20)]
+  } catch (error) {
+    console.warn('[search] reranker failed; keeping RRF order', error)
+    return entries
+  }
+}
+
 export async function searchProducts(payload: Payload, params: SearchParams) {
   const normalized = normalizeQuery(params.q)
+  const provider = getEmbeddingProvider()
+  let queryVector: number[] | null = null
+  if (params.mode !== 'fts') {
+    try {
+      queryVector = await embedQuery(params.q)
+    } catch (error) {
+      console.warn('[search] query embedding failed; using lexical search only', error)
+    }
+  }
   const [fts, trigram, vector] = await Promise.all([
-    ftsResults(normalized),
-    trigramResults(normalized),
-    vectorResults(normalized),
+    ftsResults(normalized, provider.modelVersion),
+    trigramResults(normalized, provider.modelVersion),
+    queryVector ? vectorResults(queryVector, provider.modelVersion) : Promise.resolve([]),
   ])
   const lists = params.mode === 'fts' ? [fts] : [fts, trigram, vector]
   const scores = fuse(lists)
@@ -333,6 +425,7 @@ export async function searchProducts(payload: Payload, params: SearchParams) {
     // description.
     .filter((entry) => entry.signal)
   sortRanked(ranked as RankedEntry[], params.sort)
-  const docs = ranked.map((entry) => entry.doc)
+  const ordered = await maybeRerank(params.q, ranked as RankedEntry[], params.sort)
+  const docs = ordered.map((entry) => entry.doc)
   return { docs, totalDocs: docs.length }
 }

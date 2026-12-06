@@ -93,9 +93,10 @@ flowchart LR
   C -->|job trigger| F
 ```
 
-This is the **local architecture today**. The model-driven agent, real embeddings, queue
-worker, Postgres checkpointer and four deploy targets are the v2 target; they are not built
-yet. The agent's tools call the CMS, but the current router decides which tool runs.
+This is the **local architecture today**. The model-driven agent, queue worker, Postgres
+checkpointer and four deploy targets are the v2 target; they are not built yet. Real embedding
+adapters and the optional reranker exist; the default is still the local hash provider until
+the credentialed comparison runs. The agent's tools call the CMS, but the current router decides which tool runs.
 
 The CMS owns every write. The storefront uses Payload's REST API for public content and
 custom `/api/store/*` endpoints for carts, wishlists, checkout, orders and customer sessions.
@@ -125,7 +126,7 @@ cms/                    Payload 3 + Next.js admin and API
   src/collections/      Products, orders, carts, customers, reviews, content
   src/endpoints/        Store API and webhooks
   src/commerce/         Checkout, payments, delivery, receipts, refunds, reorder
-  src/search/           FTS/trigram/hash-vector index and ranking (real embeddings are v2)
+  src/search/           FTS/trigram/pgvector index; local, Titan and Cohere embedding adapters
   src/seed/             Demo seed, v1 import, fixture import, maintenance scripts
   src/migrations/       Committed Postgres migrations
 agent/                  Python 3.12 FastAPI + LangGraph; provider layer + deterministic prototype
@@ -160,15 +161,15 @@ PLAN.md                 Product plan, phases and acceptance criteria
 
 - 897 imported products across 57 categories with variants, prices and stock.
 - FTS (`tsvector`), trigram and a 1024-dimensional **local hash vector** fused with Reciprocal
-  Rank Fusion, then reranked with exact/whole-word title boosts. The vector half is a hashed
-  bag of words, so it is not semantic yet.
+  Rank Fusion, then reranked with exact/whole-word title boosts. The default vector is a
+  hashed bag of words; Titan and Cohere adapters are implemented but await the comparison run.
 - Taglish synonyms (`kandila`, `kumot`, `baso`, `plato`, `ilaw`, etc.), typo corrections and
   material queries.
 - Prefix-aware relevance filtering so nonsense queries return an empty state instead of
   unrelated products.
-- A 70-query deterministic regression eval scored against product titles. Hybrid and
-  FTS-only both score 1.00, so this dataset does not separate them (see
-  [Testing and evals](#testing-and-evals)).
+- A 79-query deterministic regression eval scored against product titles, including nine
+  hard paraphrase/Taglish/typo cases. Hybrid and FTS now differ, but neither beats the other
+  yet (see [Testing and evals](#testing-and-evals)).
 
 ### Cart, checkout and orders
 
@@ -219,7 +220,7 @@ PLAN.md                 Product plan, phases and acceptance criteria
 | Storefront | React 19, Vite 7, TypeScript, Tailwind 4, Radix UI |
 | CMS/API | Payload 3, Next.js 16, PostgreSQL with pgvector (CI uses 17) |
 | Media | Local files, Vercel Blob or S3 |
-| Search | PostgreSQL FTS + `pg_trgm` + pgvector, local hash embeddings (not semantic yet) |
+| Search | PostgreSQL FTS + `pg_trgm` + pgvector; local hash default, Titan v2 and Cohere multilingual adapters, optional Cohere rerank |
 | Payments | PayMongo primary, Stripe secondary, COD, mock mode locally |
 | Delivery | Lalamove adapter with flat-rate fallback |
 | Agent | Python 3.12, FastAPI, LangGraph; portable provider layer (Bedrock/Azure/Vertex/OpenAI); deterministic router/templates today |
@@ -343,6 +344,11 @@ Open `http://localhost:3000/admin` for Payload.
 | `GOOGLE_CLIENT_ID` | for real sign-in | Google Identity client ID |
 | `CUSTOMER_SESSION_SECRET` | yes | Customer session cookie signing |
 | `MEDIA_STORAGE` | no | `local`, `vercel-blob` or `s3` |
+| `EMBEDDING_PROVIDER` | no | `local` (default), `titan` or `cohere`; reindex after changing |
+| `EMBEDDING_REGION` | for Bedrock | Region for Titan/Cohere embeddings |
+| `EMBEDDING_MODEL_VERSION` | no | Override the stored model version |
+| `RERANKER_ENABLED` | no | `true` enables Cohere Rerank 3.5; default `false` |
+| `RERANKER_REGION`, `RERANKER_MODEL_ID`, `RERANKER_TOP_N` | no | Reranker region/model/top-N; `ap-southeast-1` is not supported |
 | `BLOB_READ_WRITE_TOKEN` | standard deploy | Vercel Blob |
 | `S3_BUCKET`, `AWS_REGION` | AWS deploy | S3 media bucket |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT` | optional | Custom S3 credentials/endpoint |
@@ -473,12 +479,17 @@ and a final rerank boosts exact and whole-word title matches. Query normalizatio
 Taglish synonyms and a small typo-correction map. Results without a real query-token match
 are discarded so nonsense queries return the empty state.
 
-Embedding generation is deterministic and local: a 1024-dimensional hashed bag of words
-(`local-hash-v1:1024`). It is cheap and offline, but it is **not semantic**. The adapter is
-isolated in `cms/src/search/embedding.ts`; real embeddings (Titan v2 or a multilingual model),
-per-chunk model versions, reindexing and an optional reranker are the v2 target and are not
-implemented. Policy RAG uses vector KNN only (`ragSearch`), so its current quality is bounded
-by that hash embedding.
+Embedding generation defaults to a 1024-dimensional hashed bag of words
+(`local-hash-v1:1024`). It is cheap and offline, but it is **not semantic**. The adapters in
+`cms/src/search/embeddings/` also support Titan Text Embeddings v2 and Cohere multilingual v3,
+both 1024 dimensions. `EMBEDDING_PROVIDER` selects one; changing it requires a full reindex,
+and every query filters on `model_version` so old and new vectors never mix. The indexer
+embeds first and commits the delete/insert in one transaction.
+
+Policy RAG uses vector KNN with an FTS fallback (`ragSearch`). A Cohere Rerank 3.5 reranker is
+implemented behind `RERANKER_ENABLED=false`; it is off by default because it costs ~$2 per
+1,000 queries and is not available in `ap-southeast-1`. The Titan-vs-Cohere comparison is
+documented in `evals/embeddings/` but has not run with real credentials.
 
 ## Shopping assistant
 
@@ -561,17 +572,30 @@ Use `pnpm --dir cms stock:reset` if a run is interrupted mid-order.
 pnpm eval:search
 ```
 
-**Label: deterministic regression, 70 cases, local hash embedding, no model calls.**
+**Label: deterministic regression, 79 cases, local hash embedding, no model calls.**
 
 | Mode | Recall@5 | MRR | Top-1 |
 | --- | ---: | ---: | ---: |
-| Hybrid (FTS + trigram + hash vector, RRF) | 1.00 | 1.00 | 1.00 |
-| FTS only | 1.00 | 1.00 | 1.00 |
+| Hybrid (FTS + trigram + hash vector, RRF) | 0.8987 | 0.8892 | 0.8861 |
+| FTS only | 0.8987 | 0.9000 | 0.8987 |
 
 The dataset is `evals/search/dataset.json`; results are written under `evals/results/`.
-Both modes score 1.00, so this dataset cannot tell hybrid from FTS. The "FTS only" baseline
-also receives the Taglish synonym and typo normalisation, which makes the comparison weaker
-still. Hard paraphrase/Taglish/typo cases where FTS fails are a v2 task.
+The hard cases now separate the modes: hybrid finds "light for reading at night" while FTS
+misses it; FTS finds "something to dry off with" while the hash-vector hybrid misses it.
+Neither mode wins on recall yet, and FTS has slightly better MRR. The "FTS only" baseline also
+receives the Taglish synonym and typo normalisation, so the comparison is still weak. Real
+Titan/Cohere embeddings and the reranker are implemented but need a credentialed eval run.
+
+### Embedding comparison
+
+```bash
+pnpm eval:embeddings
+```
+
+The harness scores the same 79 cases against whatever provider built the index and records
+provider, model version, date and metrics in `evals/results/latest-embeddings.json`. Local hash
+baseline: recall@5 0.8987, MRR 0.8892, top-1 0.8861. Titan and Cohere are implemented but
+**not yet run**; see `evals/embeddings/README.md` for the reindex and comparison procedure.
 
 ### Agent eval (deterministic prototype)
 
@@ -746,12 +770,15 @@ These are verified gaps, not a wish list. The detailed evidence is in
 
 **Search and evals**
 
-- The vector half of hybrid search is a hashed bag of words, not a semantic embedding.
-  Policy RAG uses that vector only.
-- The 70-case search eval scores both hybrid and FTS at 1.00, so it cannot separate them.
+- The default vector is a hashed bag of words, not a semantic embedding. Titan/Cohere adapters
+  are implemented, but the real comparison has not run.
+- The 79-case search eval now separates hybrid and FTS, but neither wins on recall; FTS has
+  slightly better MRR. The reranker is off by default.
 - The agent eval has 8 RAG and 20 tool cases, uses proxy metrics and measures `/route`, not
   actual tool calls. No real-model run, LLM judge, latency or PHP cost exists yet.
-- Coverage thresholds cover narrow globs only; the agent has no coverage gate.
+- Client/CMS coverage thresholds cover narrow globs; the agent has a 90% gate.
+- Azure OpenAI and Vertex embedding adapters are not implemented yet; the Azure/GCP test
+  targets use the local hash provider until their deploy phases add them.
 
 **Channels, commerce and content**
 
@@ -782,6 +809,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [ADRs](docs/adr/)
 - [Facebook Page guide](docs/facebook-page-guide.md)
 - [LLM provider layer](docs/learn/llm-providers.md)
+- [Embeddings and reranking](docs/learn/embeddings.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

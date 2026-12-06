@@ -28,6 +28,7 @@
     "stock:reset": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/reset-stock.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1185.0",
     "@payloadcms/db-postgres": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",

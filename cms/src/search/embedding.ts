@@ -1,8 +1,6 @@
 import { createHash } from 'crypto'
 
 export const EMBEDDING_DIM = 1024
-export const MODEL_VERSION =
-  process.env.EMBEDDING_MODEL_VERSION || 'local-hash-v1:1024'
 
 const STOPWORDS = new Set([
   'ang', 'ng', 'mga', 'sa', 'na', 'at', 'ay', 'po', 'ba', 'may', 'mayroon',

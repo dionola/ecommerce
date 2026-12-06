@@ -291,5 +291,44 @@
   {
     "query": "porcelain",
     "expectedTitle": "porcelain"
+  },
+  {
+    "query": "something to dry off with",
+    "expectedTitle": "towel"
+  },
+  {
+    "query": "light for reading at night",
+    "expectedTitle": "lamp"
+  },
+  {
+    "query": "keep the bed warm",
+    "expectedTitle": [
+      "duvet cover",
+      "blanket"
+    ]
+  },
+  {
+    "query": "soft thing for the sofa",
+    "expectedTitle": "cushion cover"
+  },
+  {
+    "query": "place to put candles",
+    "expectedTitle": "candlestick"
+  },
+  {
+    "query": "pampunas pagkatapos maligo",
+    "expectedTitle": "towel"
+  },
+  {
+    "query": "pampaliwanag sa kwarto",
+    "expectedTitle": "lamp"
+  },
+  {
+    "query": "towl",
+    "expectedTitle": "towel"
+  },
+  {
+    "query": "stand on after a shower",
+    "expectedTitle": "bath mat"
   }
 ]
