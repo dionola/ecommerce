@@ -16,7 +16,9 @@ has no Redis and no WAF.
   - `BedrockGuardrailsSafety` uses `ApplyGuardrail`.
   - `AzureContentSafety` uses `text:analyze` plus `text:shieldPrompt` for input.
   - `VertexModelArmorSafety` uses Model Armor `sanitizeUserPrompt` /
-    `sanitizeModelResponse`; this is the Vertex-side safety layer.
+    `sanitizeModelResponse`; this is the Vertex-side safety layer. The OpenAI-compatible
+    Vertex endpoint used by the provider layer does not expose Gemini `safetySettings`, so
+    Model Armor is the enforceable layer; Gemini's built-in filters remain the baseline.
   - `NoopSafety` is the local/CI fallback.
 - **Fail closed.** A safety-provider error blocks the turn with a safe handoff message; it is
   logged, not silently ignored.

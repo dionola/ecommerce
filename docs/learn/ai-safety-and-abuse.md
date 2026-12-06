@@ -10,7 +10,8 @@ Five layers around the agent:
 1. **Input/output safety** behind `SafetyProvider`:
    - AWS Bedrock Guardrails (`ApplyGuardrail`),
    - Azure AI Content Safety (`text:analyze` + `text:shieldPrompt`),
-   - Google Cloud Model Armor (`sanitizeUserPrompt` / `sanitizeModelResponse`),
+   - Google Cloud Model Armor (`sanitizeUserPrompt` / `sanitizeModelResponse`; the
+     OpenAI-compatible Vertex endpoint does not expose Gemini `safetySettings`),
    - no-op for local/CI.
 2. **Own checks:** card/CVV/OTP/password patterns, prompt-injection phrases, and the
    price/stock verifier from Phase 5.
