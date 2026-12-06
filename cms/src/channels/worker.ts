@@ -6,12 +6,14 @@ import {
   processMetaEvent,
   receiveAzureMessages,
   receiveMetaMessages,
+  receivePubSubMessages,
 } from './metaQueue'
 
 const queueUrl = process.env.WEBHOOK_QUEUE_URL
 const azure = Boolean(process.env.AZURE_STORAGE_CONNECTION_STRING)
-if (!queueUrl && !azure) {
-  console.error('WEBHOOK_QUEUE_URL or AZURE_STORAGE_CONNECTION_STRING is required')
+const pubsub = Boolean(process.env.PUBSUB_TOPIC || process.env.PUBSUB_SUBSCRIPTION)
+if (!queueUrl && !azure && !pubsub) {
+  console.error('WEBHOOK_QUEUE_URL, Azure Storage or Pub/Sub is required')
   process.exit(1)
 }
 
@@ -25,7 +27,7 @@ function stop() {
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
 
-console.info(`[meta worker] polling the ${azure ? 'Azure' : 'SQS'} webhook queue`)
+console.info(`[meta worker] polling the ${azure ? 'Azure' : pubsub ? 'Pub/Sub' : 'SQS'} webhook queue`)
 while (running) {
   try {
     const onEvent = async (event: Parameters<typeof processMetaEvent>[1]) => {
@@ -34,6 +36,8 @@ while (running) {
     }
     if (azure) {
       await receiveAzureMessages(onEvent)
+    } else if (pubsub) {
+      await receivePubSubMessages(onEvent)
     } else {
       await receiveMetaMessages(queueUrl!, onEvent)
     }

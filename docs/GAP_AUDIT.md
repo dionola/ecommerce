@@ -261,6 +261,12 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 13 (6 Dec 2026):** scaffolded GCP with Terraform: Firebase Hosting config, Cloud Run
+  v2 CMS/agent, Cloud SQL PostgreSQL 16 over the Cloud Run Unix socket, GCS, Pub/Sub, Secret
+  Manager, Vertex AI and a Model Armor template. Added the Payload GCS adapter and Pub/Sub
+  support to the Meta queue, plus normal-container Dockerfiles. `terraform validate` passes
+  against Google provider 8.x. Nothing was planned/applied or spent: no GCP credentials exist,
+  and the Pub/Sub worker runtime is still a deployment choice.
 - **Phase 12 (6 Dec 2026):** scaffolded Azure with Terraform: Static Web App, Container Apps
   for CMS/agent, PostgreSQL Flexible Server B1ms with `vector,pg_trgm`, Blob + Storage Queue,
   Key Vault with managed-identity secret refs, Content Safety F0 and optional Azure OpenAI.

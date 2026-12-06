@@ -360,9 +360,11 @@ Open `http://localhost:3000/admin` for Payload.
 | `CLIENT_URL` | yes | Storefront origin for CORS/CSRF |
 | `GOOGLE_CLIENT_ID` | for real sign-in | Google Identity client ID |
 | `CUSTOMER_SESSION_SECRET` | yes | Customer session cookie signing |
-| `MEDIA_STORAGE` | no | `local`, `vercel-blob`, `s3` or `azure` |
+| `MEDIA_STORAGE` | no | `local`, `vercel-blob`, `s3`, `azure` or `gcs` |
 | `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_ACCOUNT`, `AZURE_STORAGE_BASE_URL` | Azure media | Blob storage; container defaults to `media` |
 | `AZURE_STORAGE_CONTAINER`, `AZURE_STORAGE_QUEUE_NAME` | Azure media/queue | Blob container and Storage Queue name |
+| `GCS_BUCKET`, `GOOGLE_CLOUD_PROJECT` | GCP media | GCS bucket and project |
+| `PUBSUB_TOPIC`, `PUBSUB_SUBSCRIPTION` | GCP queue | Meta webhook topic/subscription names |
 | `EMBEDDING_PROVIDER` | no | `local` (default), `titan` or `cohere`; reindex after changing |
 | `EMBEDDING_REGION` | for Bedrock | Region for Titan/Cohere embeddings |
 | `EMBEDDING_MODEL_VERSION` | no | Override the stored model version |
@@ -734,16 +736,17 @@ schema change, generate and commit both the migration `.ts` and `.json` files.
 
 ## Deployment
 
-**Status: AWS, startup and Azure targets scaffolded, not deployed.** `infra/` contains the
+**Status: AWS, startup, Azure and GCP targets scaffolded, not deployed.** `infra/` contains the
 agent stack (Lambda container, streaming Function URL, S3, SQS/DLQ, four CloudWatch alarms,
 budget), an Aurora Serverless v2 data stack and an Amplify hosting stack; `cdk synth` succeeds
 with a placeholder account. `deploy/startup/` contains the Cloudflare Pages/Vercel/Neon runbook
 and `cms/vercel.json`, `agent/vercel.json` and `wrangler.toml`. `deploy/azure/` contains
 Terraform for Static Web Apps, Container Apps, PostgreSQL, Blob/Queue, Key Vault and Content
-Safety; `terraform validate` passes. No v2 environment is live; DNS and custom domains remain
-context-gated. The four-target plan and cost envelope are in
-[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md); the decisions are ADR 0019 (AWS), 0020 (startup) and
-0021 (Azure).
+Safety; `deploy/gcp/` contains Terraform for Firebase Hosting, Cloud Run, Cloud SQL, GCS,
+Pub/Sub, Secret Manager and Model Armor. Both validate. No v2 environment is live; DNS and
+custom domains remain context-gated. The four-target plan and cost envelope are in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md); the decisions are ADR 0019 (AWS), 0020 (startup), 0021
+(Azure) and 0022 (GCP).
 
 | Target | Storefront | CMS + agent | Database | Media / queue | LLM + safety |
 | --- | --- | --- | --- | --- | --- |
@@ -838,6 +841,10 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - The Azure target is scaffolded in Terraform and validates, but no Azure credentials exist:
   no `plan`, `apply`, live URL or teardown. Azure OpenAI is disabled by default until model and
   quota access are confirmed; Content Safety is F0. The CMS/agent URLs need a two-phase apply.
+- The GCP target is scaffolded and validates, but no GCP credentials exist: no `plan`, `apply`,
+  live URL or teardown. It uses Cloud SQL over the Cloud Run Unix socket, GCS, Pub/Sub,
+  Secret Manager, Vertex AI and a Model Armor template. The Pub/Sub worker runtime is still a
+  deployment choice.
 - The `v2.0.0` tag, final recording and four-target comparison are pending.
 
 **Assistant**
@@ -912,6 +919,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [AWS deployment target](docs/learn/aws-deploy.md)
 - [Startup deployment target](docs/learn/startup-deploy.md)
 - [Azure deployment target](docs/learn/azure-deploy.md)
+- [GCP deployment target](docs/learn/gcp-deploy.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

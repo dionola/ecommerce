@@ -5,6 +5,7 @@ import {
   SQSClient,
 } from '@aws-sdk/client-sqs'
 import { QueueClient } from '@azure/storage-queue'
+import { PubSub, type Message } from '@google-cloud/pubsub'
 import * as Sentry from '@sentry/nextjs'
 import type { Payload } from 'payload'
 
@@ -55,6 +56,15 @@ function azureQueue(): QueueClient {
     connectionString,
     process.env.AZURE_STORAGE_QUEUE_NAME || 'webhook',
   )
+}
+
+let pubsubClient: PubSub | null = null
+
+function pubsub(): PubSub {
+  pubsubClient ??= new PubSub({
+    projectId: process.env.GOOGLE_CLOUD_PROJECT || process.env.GCP_PROJECT,
+  })
+  return pubsubClient
 }
 
 export function channelFor(object: string | undefined): MetaChannel {
@@ -153,8 +163,14 @@ export async function publishMetaEvent(
     await azureQueue().sendMessage(JSON.stringify(event))
     return
   }
+  if (process.env.PUBSUB_TOPIC) {
+    await pubsub()
+      .topic(process.env.PUBSUB_TOPIC)
+      .publishMessage({ data: Buffer.from(JSON.stringify(event)) })
+    return
+  }
   const queueUrl = process.env.WEBHOOK_QUEUE_URL
-  if (!queueUrl) throw new Error('WEBHOOK_QUEUE_URL or Azure Storage is required')
+  if (!queueUrl) throw new Error('WEBHOOK_QUEUE_URL, Azure Storage or Pub/Sub is required')
   await sqs().send(
     new SendMessageCommand({
       QueueUrl: queueUrl,
@@ -398,6 +414,38 @@ export async function receiveMetaMessages(
       console.error('[meta worker] processing failed; leaving the message for retry', error)
     }
   }
+  return processed
+}
+
+export async function receivePubSubMessages(
+  onEvent: (event: MetaQueueEvent) => Promise<void>,
+  options: { client?: PubSub; subscription?: string; waitMs?: number } = {},
+): Promise<number> {
+  const subscription = (options.client ?? pubsub()).subscription(
+    options.subscription ?? process.env.PUBSUB_SUBSCRIPTION ?? 'webhook',
+  )
+  let processed = 0
+  const handler = (message: Message) => {
+    void (async () => {
+      const event = parseMetaQueueMessage(message.data.toString())
+      if (!event) {
+        console.error('[meta worker] invalid Pub/Sub message', message.data.toString())
+        message.ack()
+        return
+      }
+      try {
+        await onEvent(event)
+        message.ack()
+        processed += 1
+      } catch (error) {
+        console.error('[meta worker] processing failed; leaving the message for retry', error)
+        message.nack()
+      }
+    })()
+  }
+  subscription.on('message', handler)
+  await new Promise((resolve) => setTimeout(resolve, options.waitMs ?? 20_000))
+  subscription.removeListener('message', handler)
   return processed
 }
 

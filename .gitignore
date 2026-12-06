@@ -55,3 +55,5 @@ cms/AGENTS.md
 *.egg-info/
 
 infra/cdk.context.json
+
+.firebaserc
