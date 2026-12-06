@@ -82,15 +82,20 @@ commercial, budget for Pro ($20/month). Neon Free is 100 CU-hours/project/month,
 scale-to-zero after 5 min. The startup target does not use SQS; leave `WEBHOOK_QUEUE_URL` empty
 or run the worker in a small container with Neon access.
 
-## Azure target (planned)
+## Azure target (scaffolded)
 
-- Terraform in `deploy/azure`.
+- Terraform in `deploy/azure`; `terraform validate` passes against azurerm 4.81, but `plan` and
+  `apply` were not run (no Azure credentials).
 - Static Web Apps (Free) for the storefront; Container Apps (Consumption, scale to 0) for the
-  CMS and agent; PostgreSQL Flexible Server B1ms; Blob + Storage Queue; Key Vault + managed
-  identity; Azure OpenAI/Foundry + Content Safety.
+  CMS and agent; PostgreSQL Flexible Server B1ms with pgvector; Blob + Storage Queue; Key Vault
+  + managed identity; optional Azure OpenAI/Foundry + Content Safety F0.
+- The CMS has a `@payloadcms/storage-azure` adapter and the Meta queue supports Azure Storage
+  Queue; the agent uses `agent/Dockerfile.container` (not the Lambda image).
 - GHCR is the default registry (free) instead of ACR Basic (~$5/month).
+- The first apply uses placeholder CMS/agent URLs; set the outputs and apply again.
 - Run the smoke test, Playwright suite and a real-model eval subset; write
   `docs/deploy/results/azure-<date>.json`; destroy; confirm nothing billable remains.
+- Runbook: `deploy/azure/README.md`; decisions: ADR 0021; notes: `docs/learn/azure-deploy.md`.
 
 ## GCP target (planned)
 

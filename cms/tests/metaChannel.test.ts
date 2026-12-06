@@ -6,6 +6,7 @@ import {
   parseMetaQueueMessage,
   processMetaEvent,
   publishMetaEvent,
+  receiveAzureMessages,
   receiveMetaMessages,
   sendMetaMessage,
   type MetaQueueEvent,
@@ -229,6 +230,25 @@ describe('meta queue consumer', () => {
     expect(count).toBe(1)
     expect(onEvent).toHaveBeenCalledWith(event())
     expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('receives and deletes an Azure Storage Queue message', async () => {
+    const deleteMessage = vi.fn(async () => undefined)
+    const client = {
+      receiveMessages: vi.fn(async () => ({
+        receivedMessageItems: [
+          { messageText: JSON.stringify(event()), messageId: 'm1', popReceipt: 'p1' },
+        ],
+      })),
+      deleteMessage,
+    }
+    const onEvent = vi.fn(async () => undefined)
+
+    const count = await receiveAzureMessages(onEvent, { client: client as never })
+
+    expect(count).toBe(1)
+    expect(onEvent).toHaveBeenCalledWith(event())
+    expect(deleteMessage).toHaveBeenCalledWith('m1', 'p1')
   })
 })
 

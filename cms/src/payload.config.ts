@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { azureStorage } from '@payloadcms/storage-azure'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
@@ -96,9 +97,16 @@ const mediaDriver =
   process.env.MEDIA_STORAGE ||
   (process.env.S3_BUCKET
     ? 's3'
-    : process.env.BLOB_READ_WRITE_TOKEN
-      ? 'vercel-blob'
-      : 'local')
+    : process.env.AZURE_STORAGE_CONNECTION_STRING
+      ? 'azure'
+      : process.env.BLOB_READ_WRITE_TOKEN
+        ? 'vercel-blob'
+        : 'local')
+const azureStorageBaseUrl =
+  process.env.AZURE_STORAGE_BASE_URL ||
+  (process.env.AZURE_STORAGE_ACCOUNT
+    ? `https://${process.env.AZURE_STORAGE_ACCOUNT}.blob.core.windows.net`
+    : '')
 
 export default buildConfig({
   admin: {
@@ -206,7 +214,20 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
-    ...(mediaDriver === 's3' && process.env.S3_BUCKET
+    ...(mediaDriver === 'azure' &&
+    process.env.AZURE_STORAGE_CONNECTION_STRING &&
+    azureStorageBaseUrl
+      ? [
+          azureStorage({
+            collections: { media: true },
+            connectionString: process.env.AZURE_STORAGE_CONNECTION_STRING,
+            containerName: process.env.AZURE_STORAGE_CONTAINER || 'media',
+            baseURL: azureStorageBaseUrl,
+            allowContainerCreate: true,
+            containerAccess: 'private',
+          }),
+        ]
+      : mediaDriver === 's3' && process.env.S3_BUCKET
       ? [
           s3Storage({
             collections: { media: true },
