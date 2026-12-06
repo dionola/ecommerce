@@ -1,0 +1,22 @@
+title = "dionola — gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated build output and explicit local test fixtures. Real credentials must never be added here."
+paths = [
+  '''^cms/\.next/''',
+  '''^client/dist/''',
+  '''^node_modules/''',
+  '''^agent/\.venv/''',
+  '''^playwright-report/''',
+  '''^test-results/''',
+]
+regexes = [
+  '''sk_test_placeholder''',
+  '''test-secret-that-is-long-enough-123456''',
+  '''order-secret-that-is-long-enough-123456''',
+  '''ci-payload-secret-at-least-32-characters''',
+  '''ci-customer-secret-at-least-32-characters''',
+]

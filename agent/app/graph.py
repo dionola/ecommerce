@@ -113,40 +113,38 @@ def format_faq(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
     return (reply or answer), citations, confidence
 
 
-async def answer_node(state: AgentState) -> dict[str, Any]:
-    data = state.get("tool_data", {})
-    kind = data.get("type")
-    if kind == "faq":
-        answer, citations, confidence = format_faq(data)
-    elif kind == "order_status":
-        if data.get("needsOrderNumber"):
-            answer = (
-                "Share the order number (it starts with TDH-) and I’ll check the status. "
-                "You can find it in your confirmation email."
-            )
-            citations = []
-            confidence = 1.0
-        elif not data.get("found"):
-            answer = (
-                "I couldn’t find that order. Check the order number or open "
-                "the link in your confirmation email."
-            )
-            citations = []
-            confidence = 0.3
-        else:
-            status = str(data["status"]).replace("_", " ")
-            answer = f"Order **{data['orderNumber']}** is **{status}**."
-            if data.get("trackingNumber"):
-                answer += f" Tracking: **{data['trackingNumber']}**."
-            citations = []
-            confidence = 1.0
-    else:
-        answer, citations, confidence = format_products(data)
+def format_order_status(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
+    if data.get("needsOrderNumber"):
+        return (
+            "Share the order number (it starts with TDH-) and I’ll check the status. "
+            "You can find it in your confirmation email.",
+            [],
+            1.0,
+        )
+    if not data.get("found"):
+        return (
+            "I couldn’t find that order. Check the order number or open "
+            "the link in your confirmation email.",
+            [],
+            0.3,
+        )
+    status = str(data["status"]).replace("_", " ")
+    answer = f"Order **{data['orderNumber']}** is **{status}**."
+    if data.get("trackingNumber"):
+        answer += f" Tracking: **{data['trackingNumber']}**."
+    return answer, [], 1.0
 
+
+def finalize_answer(
+    answer: str,
+    citations: list[dict[str, str]],
+    confidence: float,
+    handoff: bool,
+) -> dict[str, Any]:
     violation = check_output(answer)
     if violation:
         return {"answer": violation, "citations": [], "confidence": 0.0}
-    if confidence < 0.1 and not state.get("handoff"):
+    if confidence < 0.1 and not handoff:
         return {
             "answer": answer,
             "citations": citations,
@@ -154,6 +152,23 @@ async def answer_node(state: AgentState) -> dict[str, Any]:
             "handoff": True,
         }
     return {"answer": answer, "citations": citations, "confidence": confidence}
+
+
+async def answer_node(state: AgentState) -> dict[str, Any]:
+    data = state.get("tool_data", {})
+    kind = data.get("type")
+    if kind == "faq":
+        answer, citations, confidence = format_faq(data)
+    elif kind == "order_status":
+        answer, citations, confidence = format_order_status(data)
+    else:
+        answer, citations, confidence = format_products(data)
+    return finalize_answer(
+        answer,
+        citations,
+        confidence,
+        bool(state.get("handoff")),
+    )
 
 
 def route_after_guardrail(state: AgentState) -> str:

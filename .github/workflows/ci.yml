@@ -3,15 +3,19 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, v2, 'v2-phase-*']
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   agent:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,10 +25,46 @@ jobs:
       - run: pip install -e "./agent[dev]"
       - run: ruff check agent/app agent/tests
       - run: mypy --config-file agent/mypy.ini agent/app
+      - run: python scripts/check_function_length.py agent/app --max-lines 100
       - run: pytest agent/tests
+      - run: pip-audit --local --progress-spinner off
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gitleaks (current tree only)
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo \
+            zricethezav/gitleaks:v8.30.1 detect \
+            --source . --no-git --config .gitleaks.toml --redact --verbose
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install "semgrep==1.188.0"
+      - run: |
+          semgrep scan \
+            --config p/default \
+            --severity ERROR \
+            --error \
+            --metrics off \
+            --exclude node_modules \
+            --exclude .next \
+            --exclude dist \
+            --exclude .venv \
+            --exclude .git
 
   search-evals:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -51,7 +91,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pip install -e "./agent[dev]"
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm --dir cms migrate
@@ -88,8 +128,9 @@ jobs:
           E2E_BASE_URL=http://localhost:5174 pnpm test:e2e
         env: *cms-env
 
-  verify:
+  lighthouse:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -99,7 +140,68 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:client
+        env:
+          VITE_CMS_URL: http://localhost:3000
+      - run: pnpm exec lhci autorun --config lighthouserc.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: .lighthouseci
+
+  zap-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.27.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:client
+        env:
+          VITE_CMS_URL: http://localhost:3000
+      - name: Start the built storefront
+        run: |
+          pnpm --dir client preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4173 >/dev/null && break
+            sleep 2
+          done
+          curl -sf http://localhost:4173 >/dev/null
+      - name: ZAP baseline (static storefront)
+        run: |
+          mkdir -p zap-report
+          chmod a+w zap-report
+          docker run --rm --network host \
+            -v "$PWD/zap-report:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t http://localhost:4173 -I -r zap-report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-report
+          path: zap-report
+
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.27.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm audit --prod
       - run: pnpm lint
       - run: pnpm typecheck

@@ -42,7 +42,7 @@ export function CategoryFilter({
           onClick={onToggleOpen}
           className="w-full flex items-center justify-between px-3 py-2 h-9 rounded-none border border-border bg-background text-xs uppercase font-bold tracking-widest hover:bg-secondary transition-colors"
         >
-          <span className={selected ? '' : 'text-muted-foreground'}>
+          <span className={selected ? '' : 'text-foreground'}>
             {selected ? selected.title : 'All Categories'}
           </span>
           <ChevronDown className={`w-4 h-4 transition-transform shrink-0 ${isOpen ? 'rotate-180' : ''}`} />

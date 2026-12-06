@@ -16,10 +16,14 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "test:e2e": "playwright test",
+    "test:a11y": "playwright test e2e/a11y.spec.ts",
+    "test:lighthouse": "lhci autorun --config lighthouserc.json",
+    "check:functions": "python3 scripts/check_function_length.py agent/app --max-lines 100",
     "eval:search": "node evals/search/run.mjs",
     "eval:agent": "node evals/agent/run.mjs",
     "dev:agent": "cd agent && .venv/bin/uvicorn app.main:app --reload --port 8002",
     "test:agent": "cd agent && .venv/bin/pytest -q",
+    "audit:agent": "cd agent && .venv/bin/pip-audit --local --progress-spinner off",
     "lint:agent": "cd agent && .venv/bin/ruff check app tests && .venv/bin/mypy --config-file mypy.ini app"
   },
   "pnpm": {
@@ -44,6 +48,8 @@
     }
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2"
   }
 }

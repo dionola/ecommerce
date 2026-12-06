@@ -133,6 +133,7 @@ infra/                  AWS CDK: agent Lambda, S3, SQS, alarms (no storefront/CM
 evals/                  Search and agent datasets/results
 e2e/                    Playwright end-to-end flows
 docs/                   Setup, deploy, architecture, ADRs, gap audit and learning notes
+scripts/                Repository checks (function length, future audit helpers)
 .claude/skills/         Project skills: add-tool, add-eval-case, add-endpoint, add-deploy-target
 CLAUDE.md               Working agreement and project skills for AI-assisted changes
 PLAN.md                 Product plan, phases and acceptance criteria
@@ -504,10 +505,23 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad; the agent has **4 pytest tests**. Coverage thresholds
-are enforced only for shared client utilities, CMS libs and three commerce modules. There is
-no project-wide coverage gate and no agent coverage gate yet — the target is ≥90% on the
-changed surface, with explicit exclusions.
+The client and CMS suites are broad; the agent has **53 pytest tests** and **100% line
+coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
+`scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
+thresholds still cover narrow globs, not the whole app.
+
+### Accessibility and performance
+
+```bash
+pnpm test:a11y        # axe on home, product, checkout, about, 404
+pnpm test:lighthouse  # Lighthouse against the built static client
+```
+
+The axe spec fails on any **serious or critical** WCAG 2.1 A/AA violation and excludes
+`aria-hidden` decorative text. Local run on 6 Dec 2026 (headless Chrome, built client):
+accessibility **0.95**, best practices **0.96**, SEO **1.00**, performance **1.00**. CI gates
+accessibility at ≥0.90; the other categories are warnings. These are local numbers, not a
+claim about every device or network.
 
 ### End-to-end tests
 
@@ -574,16 +588,21 @@ and results versioned by model, prompt and dataset.
 
 ### CI
 
-GitHub Actions currently runs three jobs:
+GitHub Actions runs these jobs:
 
-- `agent`: ruff, mypy, pytest.
+- `agent`: ruff (complexity ≤5), mypy, function-length ≤100, pytest with a 90% coverage gate,
+  and `pip-audit`.
+- `secrets`: gitleaks on the current tree (build output and test fixtures allowlisted).
+- `semgrep`: `p/default`, severity ERROR.
 - `search-evals`: Postgres + migrations + fixture import + seed + search/agent evals + the
-  Playwright suite.
-- `verify`: `pnpm audit --prod`, lint, typecheck, coverage, client and CMS builds.
+  Playwright suite (including the axe spec).
+- `lighthouse`: builds the client and gates accessibility at ≥0.90.
+- `zap-baseline`: builds the static client, serves it locally, and runs an OWASP ZAP baseline.
+- `verify`: frozen-lockfile install, `pnpm audit --prod`, lint, typecheck, coverage, builds.
 
-**Not in CI yet:** frozen lockfile install, gitleaks, pip-audit, Semgrep, ZAP baseline,
-axe/Lighthouse, project-wide coverage, complexity ≤5, ≤100 lines per function, and any
-real-model eval. Those are Phase 2 and Phase 7 work.
+**Still not in CI:** a real-model eval workflow with a budget cap, a CMS/API ZAP scan (the
+baseline scans the static storefront only), and project-wide coverage for the client/CMS.
+Those are Phase 7 and later work.
 
 ## Maintenance commands
 
@@ -592,7 +611,11 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm test:e2e
+pnpm test:a11y
+pnpm test:lighthouse
+pnpm check:functions
 pnpm audit --prod
+pnpm audit:agent
 pnpm build:client
 pnpm build:cms
 pnpm --dir cms migrate
@@ -638,12 +661,16 @@ pnpm typecheck
 pnpm test
 pnpm lint:agent
 pnpm test:agent
+pnpm check:functions
 pnpm build:client
 pnpm build:cms
 pnpm test:e2e
+pnpm test:a11y
+pnpm test:lighthouse
 pnpm eval:search
 pnpm eval:agent
 pnpm audit --prod
+pnpm audit:agent
 ```
 
 ## Security notes
@@ -723,7 +750,10 @@ These are verified gaps, not a wish list. The detailed evidence is in
   the durable fix. A few products use the local placeholder.
 - Real customer PII was deliberately not imported; only anonymized order/customer records
   exist.
-- Accessibility/Lighthouse, gitleaks, pip-audit, Semgrep and ZAP are not in CI yet.
+- CI's ZAP baseline scans the static storefront only, not the CMS API or authenticated flows.
+- Gitleaks scans the current tree. The old v1 history contains findings in deleted `server/`
+  files; rotating any real credential and rewriting history both need explicit approval.
+- Client/CMS coverage gates still cover narrow globs; only the agent has a full 90% gate.
 - The AWS Amplify SSR and Aurora connectivity spikes still need to be run in the target
   account.
 
