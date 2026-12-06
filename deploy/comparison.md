@@ -30,7 +30,7 @@ These are local results, not cloud results:
 | Area | Evidence |
 | --- | --- |
 | Agent correctness | **148 pytest tests, 92.58% line coverage**, ruff/mypy/function-length gates |
-| CMS | **67 Vitest tests**; migrations, search/indexing, commerce, Meta/Azure queue paths |
+| CMS | **71 Vitest tests**; migrations, search/indexing, commerce, Meta/Azure/Pub/Sub queue paths |
 | Storefront | **32 Vitest tests**; Playwright flows and axe/Lighthouse gates in CI config |
 | Search | 79-case local eval: hybrid recall@5 **0.8987**, FTS **0.8987**; MRR hybrid **0.8892**, FTS **0.9000** |
 | Agent evals | 35 RAG + 35 tool cases, LLM judge, cross-provider runner and a manual budget-capped workflow. **The committed run is mock**; real-model metrics are skipped |

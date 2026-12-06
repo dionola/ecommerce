@@ -100,7 +100,7 @@ pnpm eval:agent
 ```
 
 - Agent: **148 tests, 92.58% coverage**.
-- CMS **67**, client **32**.
+- CMS **71**, client **32**.
 - Search: 79 cases, hybrid/FTS recall@5 **0.8987**; FTS MRR **0.9000** vs hybrid **0.8892**.
 - Agent eval: 35 RAG + 35 tool cases; the committed run is **mock** and real metrics are
   skipped, not zero.

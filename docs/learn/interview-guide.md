@@ -184,7 +184,7 @@ forking the business logic.
 | Metric | Value |
 | --- | --- |
 | Agent tests / coverage | **148 / 92.58%** |
-| CMS tests | **67** |
+| CMS tests | **71** |
 | Client tests | **32** |
 | Search eval | 79 cases; hybrid recall@5 **0.8987**, MRR **0.8892**; FTS recall **0.8987**, MRR **0.9000** |
 | Agent eval datasets | **35 RAG + 35 tool** |

@@ -26,7 +26,7 @@ Sentry, Langfuse.
   Bedrock IAM, budget), Vercel/Neon/Cloudflare, Azure Container Apps/Flexible Server/Blob/Content
   Safety, and GCP Cloud Run/Cloud SQL/GCS/Pub/Sub/Vertex/Model Armor; `cdk synth` and Terraform
   `validate` pass, but no cloud deploy is claimed.
-- Enforced quality gates: 148 agent tests at 92.58% coverage, 67 CMS tests, 32 client tests,
+- Enforced quality gates: 148 agent tests at 92.58% coverage, 71 CMS tests, 32 client tests,
   ruff/mypy/complexity, Semgrep, gitleaks, pip-audit, pnpm audit, frozen lockfiles, axe,
   Lighthouse and a static ZAP baseline.
 
