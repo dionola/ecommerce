@@ -145,7 +145,8 @@ Bedrock Haiku 5.5 costs about **$0.0013** in tokens. Add Guardrails (~$0.004 for
 and the AWS turn is about **$0.005–0.0065 ≈ ₱0.30–0.38**, not ₱0.82. Without provider guardrails
 (on the startup target) it is about **₱0.08**. Aurora's higher ACU rate does offset some of that
 at higher traffic, but the design's "AI cost at 10,000 turns/day ≈ ₱250k/month" becomes roughly
-**₱35k–45k/month** before caching and routing. The architecture does not change; the numbers do.
+**₱90k–114k/month** before caching and routing (≈₱57k with one Guardrails filter, ≈₱24k with
+no provider guardrails). The architecture does not change; the numbers do.
 
 ---
 
