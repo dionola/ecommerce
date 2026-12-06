@@ -82,6 +82,10 @@ import {
   stripeWebhookEndpoint,
   sitemapEndpoint,
 } from './endpoints/commerceEndpoints'
+import {
+  naturalLanguageSearchEndpoint,
+  similarProductsEndpoint,
+} from './endpoints/discoveryEndpoints'
 import { healthEndpoint } from './endpoints/health'
 import { createReviewEndpoint } from './endpoints/reviewEndpoints'
 import { metaVerifyEndpoint, metaWebhookEndpoint } from './endpoints/metaEndpoints'
@@ -178,6 +182,8 @@ export default buildConfig({
     { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },
     { path: '/store/wishlist', method: 'delete', handler: clearWishlistEndpoint },
     { path: '/store/search', method: 'get', handler: searchEndpoint },
+    { path: '/store/search/nl', method: 'get', handler: naturalLanguageSearchEndpoint },
+    { path: '/store/products/:slug/similar', method: 'get', handler: similarProductsEndpoint },
     { path: '/store/image', method: 'get', handler: imageProxyEndpoint },
     { path: '/store/sitemap.xml', method: 'get', handler: sitemapEndpoint },
     { path: '/store/reviews', method: 'post', handler: createReviewEndpoint },

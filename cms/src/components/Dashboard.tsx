@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import React from 'react'
 
+import AgentStatus from './AgentStatus'
+
 type AdminProps = {
   initPageResult: {
     req: {
@@ -91,6 +93,8 @@ export default async function Dashboard({ initPageResult }: AdminProps) {
           Live snapshot from orders and inventory.
         </p>
       </header>
+
+      <AgentStatus />
 
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
         <div style={card}>

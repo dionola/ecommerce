@@ -391,6 +391,7 @@ Open `http://localhost:3000/admin` for Payload.
 | `META_GRAPH_VERSION` | channels | Graph version; default `v27.0` |
 | `WEBHOOK_QUEUE_URL` | channels | SQS queue for async Meta processing; empty processes inline |
 | `AGENT_URL` | assistant | Agent base URL for CMS/Meta handoff |
+| `ADMIN_TOKEN` | admin card | Must match the agent token; powers the read-only assistant status card |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | no | Server/edge and browser Sentry projects; empty disables reporting |
 | `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | no | Sentry release context and sampling |
 | `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | no | Optional source-map upload; never commit the token |
@@ -487,7 +488,7 @@ etc.). Custom endpoints:
 | Auth | `POST /api/store/auth/google`, `POST /api/store/auth/mock`, `GET /api/store/auth/me`, `POST /api/store/auth/logout` |
 | Cart | `GET/DELETE /api/store/cart`, `POST /api/store/cart/items`, `PATCH/DELETE /api/store/cart/items/:itemId`, `POST /api/store/cart/merge` |
 | Wishlist | `GET/DELETE /api/store/wishlist`, `POST /api/store/wishlist/items`, `DELETE /api/store/wishlist/items/:productId` |
-| Search/content | `GET /api/store/search`, `GET /api/store/image`, `GET /api/store/sitemap.xml`, `POST /api/store/reviews`, `POST /api/store/rag` |
+| Search/content | `GET /api/store/search`, `GET /api/store/search/nl`, `GET /api/store/products/:slug/similar`, `GET /api/store/image`, `GET /api/store/sitemap.xml`, `POST /api/store/reviews`, `POST /api/store/rag` |
 | Checkout | `POST /api/store/checkout`, `GET /api/store/orders`, `GET /api/store/orders/:orderNumber`, `POST .../mock-pay`, `POST .../cancel`, `POST .../reorder`, `GET /api/store/receipts/:orderNumber`, `POST /api/store/promo`, `POST /api/store/shipping/quote` |
 | Account | `GET/POST /api/store/addresses`, `DELETE /api/store/addresses/:addressId` |
 | Agent internal | `GET /api/store/agent/identity` (customer cookie), `GET /api/store/agent/products/:slug`, `POST /api/store/agent/stock`, `GET/POST /api/store/agent/cart*`, `POST /api/store/agent/checkout-link`, `POST /api/store/agent/shipping-quote`, `GET /api/store/agent/orders/:orderNumber`, `POST /api/store/agent/handoff` |
@@ -584,7 +585,7 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad (32 and 67 tests); the agent has **148 pytest tests** and
+The client and CMS suites are broad (32 and 71 tests); the agent has **148 pytest tests** and
 **92.6% line coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
@@ -929,6 +930,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Demo script](docs/demo-script.md)
 - [CV entry](docs/cv-entry.md)
 - [Four-target comparison](deploy/comparison.md)
+- [Optional patterns](docs/patterns/README.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

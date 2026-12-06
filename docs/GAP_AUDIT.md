@@ -261,6 +261,12 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 15 (6 Dec 2026):** added the optional pattern slice without touching catalog content
+  or customer UI: a read-only assistant status card in the Payload dashboard, deterministic
+  natural-language filter parsing with `GET /api/store/search/nl`, a similar-products endpoint
+  `GET /api/store/products/:slug/similar`, and an honest cheapest-first ladder design/pattern
+  doc. Added `docs/patterns/` and unit tests for the parser/seed builder. No cloud/model call
+  was made; the customer storefront does not call the new APIs yet.
 - **Phase 14 (6 Dec 2026):** added the final artefacts: `deploy/comparison.md` with the
   four-target table, measured-vs-estimated evidence and cost model; `docs/learn/interview-guide.md`
   with 30 questions; `docs/demo-script.md`; and `docs/cv-entry.md`. Updated the README status to
