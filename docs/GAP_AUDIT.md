@@ -41,7 +41,7 @@ a file and a directory). This audit uses integration branch **`v2`** and phase b
 | 13 | `embedding.ts` is a hashed bag of words, so the vector half is not semantic; the search eval cannot separate hybrid from FTS | **Confirmed, extended** | `cms/src/search/embedding.ts:29-40` (`local-hash-v1:1024`), `:4-5`. Latest result: both modes 1.00 (`evals/results/latest-search.json`). The README claims a Titan adapter "when credentials are present" (`README.md:182-183`), but no Titan adapter exists. |
 | 14 | RAG has 8 cases, tools 20; groundedness is a weak proxy; tool accuracy measures `/route`, not tool calls | **Confirmed** | `evals/rag/dataset.json` (8), `evals/tools/dataset.json` (20); `evals/agent/run.mjs:28-32` (grounded = non-empty answer + citation + confidence ≥ 0.15), `:39` (posts to `/route`). |
 | 15 | Agent stack lacks Bedrock IAM, sets reserved `AWS_REGION`, lacks LWA streaming mode, has `authType NONE`, no budget alarm/custom domain | **Confirmed, extended** | `infra/lib/agent-stack.ts:39-56` (no Bedrock policy), `:48` (`AWS_REGION`), `:44-51` (no `AWS_LWA_INVOKE_MODE`), `:57-65` (`authType: NONE`, streaming invoke mode), `:67-84` (only 3 CloudWatch alarms). The adapter requires `AWS_LWA_INVOKE_MODE=response_stream` to match the Function URL; otherwise it stays in buffered mode. |
-| 16 | Queue exists but the webhook calls the agent synchronously; page token is in the URL; channels/payments/delivery never exercised against real sandboxes | **Confirmed, extended** | `cms/src/channels/metaWebhook.ts:186` awaits `agentReply` inside the request; `:52` puts `access_token` in the query; the queue is only created at `infra/lib/agent-stack.ts:31-37` and never used by the CMS. Graph version is `v21.0` (`metaWebhook.ts:52`); current is `v27.0` and v21 expires 21 Jan 2027. Signature checks and idempotency do exist for Stripe/PayMongo/Lalamove (`cms/src/commerce/paymentWebhook.ts:30-71,103-128`, `deliveryWebhook.ts:30-47`). |
+| 16 | Queue exists but the webhook calls the agent synchronously; page token is in the URL; channels/payments/delivery never exercised against real sandboxes | **Closed in Phase 9; sandbox runs pending** | `cms/src/channels/metaWebhook.ts:186` awaits `agentReply` inside the request; `:52` puts `access_token` in the query; the queue is only created at `infra/lib/agent-stack.ts:31-37` and never used by the CMS. Graph version is `v21.0` (`metaWebhook.ts:52`); current is `v27.0` and v21 expires 21 Jan 2027. Signature checks and idempotency do exist for Stripe/PayMongo/Lalamove (`cms/src/commerce/paymentWebhook.ts:30-71,103-128`, `deliveryWebhook.ts:30-47`). |
 | 17 | Agent Dockerfile pip-installs unpinned packages and ignores `pyproject`/lock | **Confirmed** | `agent/Dockerfile:6-7`; there is no `uv.lock`/`requirements.lock` in `agent/`. |
 | 18 | CI uses `--no-frozen-lockfile`; no gitleaks/pip-audit/SAST; agent has 4 tests and no coverage gate; complexity 8; no function-length check; no a11y/Lighthouse or real-model workflow | **Confirmed, extended** | `.github/workflows/ci.yml:54,102`; only `pnpm audit --prod` at `:103`; `agent/tests/test_agent.py` has 4 tests; `agent/pyproject.toml:34-35` (`max-complexity = 8`), no line-length/function-length lint. Client/CMS coverage thresholds exist but cover narrow globs (`client/vitest.config.ts:11-20`, `cms/vitest.config.mts:9-22`), so "90%" is not project-wide. |
 | 19 | No `CLAUDE.md` or project Claude Code skills | **Confirmed** | Absent from the repository root and `.claude/`. `.github/workflows/` contains only `ci.yml`. |
@@ -261,6 +261,15 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 9 (6 Dec 2026):** made the Meta webhook queue-first (verify → `webhook-events` →
+  SQS), added the long-running `channels:worker` consumer, and kept inline processing when no
+  queue is configured. Send API is now Graph `v27.0` with `Authorization: Bearer`, and
+  Page-inbox echoes drive human takeover. PayMongo checkout moved to `/v2/checkout_sessions`
+  and the webhook parser accepts both v1 and v2 envelopes. Lalamove now uses the v3
+  quotation → order flow with `Market`, `Request-ID` and the required double-CRLF signature,
+  with a flat-rate fallback when credentials/coordinates are missing. Real Meta/PayMongo/
+  Lalamove sandbox calls are still pending accounts; the adapters are covered by deterministic
+  fetch/signature tests.
 - **Phase 8 (6 Dec 2026):** wired OpenTelemetry traces to Langfuse with the native OTLP
   exporter (removed the stale `langfuse>=2.57` SDK), added Sentry to the agent, CMS and
   storefront, and propagated `traceparent`/`x-trace-id` through the browser, CMS and agent.

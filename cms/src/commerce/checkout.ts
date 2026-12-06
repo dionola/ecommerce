@@ -279,7 +279,7 @@ export async function createOrder(
     freeShippingThresholdCentavos?: number | null
     payments?: { codMaxCentavos?: number | null }
   }
-  const quote = await quoteShipping(subtotalCentavos, settings)
+  const quote = await quoteShipping(subtotalCentavos, settings, address)
   const totalCentavos = grandTotal(subtotalCentavos, discountCentavos, quote.feeCentavos)
   if (method === 'cod' && totalCentavos > (settings.payments?.codMaxCentavos ?? 500000)) {
     throw new CheckoutError('Cash on delivery is not available for this order total')

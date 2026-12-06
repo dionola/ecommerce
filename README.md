@@ -221,8 +221,10 @@ PLAN.md                 Product plan, phases and acceptance criteria
 - Observability: OpenTelemetry exports agent spans to Langfuse when keys are set; Sentry is
   wired for the agent, CMS and storefront; `traceparent`/`x-trace-id` correlate a request.
   Empty keys make all of it a no-op.
-- The Meta webhook is signature-verified and idempotent, but it calls the agent synchronously.
-  The CDK SQS queue and DLQ exist and are not used by the CMS yet.
+- The Meta webhook is signature-verified and idempotent. When `WEBHOOK_QUEUE_URL` is set it
+  enqueues to SQS and a worker replies asynchronously; without a queue it processes inline.
+  Page-inbox echoes support human takeover, and the Send API uses Graph `v27.0` with a Bearer
+  token.
 - Messenger, Instagram, PayMongo, Lalamove and Resend have not been exercised against real
   sandbox accounts.
 
@@ -373,11 +375,14 @@ Open `http://localhost:3000/admin` for Payload.
 | `JOBS_SECRET` | scheduler | Protects internal reservation-release jobs |
 | `AGENT_SERVICE_TOKEN` | assistant | Shared secret for the agent's `/api/store/agent/*` calls |
 | `AGENT_IDENTITY_SECRET` | assistant | Signs the short-lived customer identity token |
-| `PAYMENTS_MODE` | no | `mock` or live provider mode |
+| `PAYMENTS_MODE` | no | `mock` or live provider mode; use `live` with PayMongo `sk_test_` for sandbox |
 | `PAYMONGO_*`, `STRIPE_*` | live payments | Provider credentials/webhook secrets |
-| `LALAMOVE_*`, `STORE_*` | live delivery | Lalamove and pickup coordinates |
+| `LALAMOVE_*`, `STORE_*` | live delivery | Lalamove v3 key/secret, market, sender phone and coordinates |
+| `LALAMOVE_DESTINATION_LAT`, `LALAMOVE_DESTINATION_LNG` | sandbox delivery | Fallback destination when an order has no lat/lng; production should geocode |
 | `RESEND_API_KEY`, `EMAIL_FROM` | email | Resend; console fallback when unset |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_PAGE_ACCESS_TOKEN` | channels | Meta webhooks/pages |
+| `META_GRAPH_VERSION` | channels | Graph version; default `v27.0` |
+| `WEBHOOK_QUEUE_URL` | channels | SQS queue for async Meta processing; empty processes inline |
 | `AGENT_URL` | assistant | Agent base URL for CMS/Meta handoff |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | no | Server/edge and browser Sentry projects; empty disables reporting |
 | `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | no | Sentry release context and sampling |
@@ -554,9 +559,11 @@ Langfuse when keys are set, Sentry covers the agent/CMS/storefront, and `tracepa
 correlate a request; empty keys make both providers no-ops. The verified gap list is in
 [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
-Meta webhooks are signature-verified and recorded. The CMS handler calls the agent inside the
-webhook request and sends with the page token in the URL. The CDK stack provides an SQS queue,
-DLQ, S3 bucket and alarms, but the CMS does not enqueue to them yet.
+Meta webhooks are signature-verified and recorded. With `WEBHOOK_QUEUE_URL` set, the CMS
+enqueues a small JSON event to SQS and `pnpm --dir cms channels:worker` processes it; without
+a queue it processes inline. The worker calls the agent and sends through Graph `v27.0` with a
+Bearer token. A new Page-inbox echo moves the conversation to human takeover. The CDK stack
+provides the queue, DLQ, S3 bucket and alarms.
 
 ## Testing and evals
 
@@ -570,7 +577,7 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad (32 and 45 tests); the agent has **148 pytest tests** and
+The client and CMS suites are broad (32 and 66 tests); the agent has **148 pytest tests** and
 **92.6% line coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
@@ -715,6 +722,7 @@ pnpm build:cms
 pnpm --dir cms migrate
 pnpm --dir cms migrate:create <name>
 pnpm --dir cms generate:types
+pnpm --dir cms channels:worker   # SQS Meta consumer (needs WEBHOOK_QUEUE_URL)
 ```
 
 Production uses committed migrations; local development uses Payload push mode. After any
@@ -828,7 +836,8 @@ These are verified gaps, not a wish list. The detailed evidence is in
   follow-up.
 - Langfuse and Sentry are wired, but no cloud project or DSN was connected in this checkout.
   The free-tier caps, sampling and source-map upload are untested. Empty keys are a no-op.
-- The Meta webhook still calls `/chat/sync` synchronously; the queue worker is Phase 9.
+- The Meta queue worker is a long-running process in the reference setup; deploying it as a
+  container or Lambda belongs to the target phase. The queue contract is already in place.
 - The checkout link for a signed-in customer assumes the same browser session; Messenger
   signed-in checkout is not handled yet.
 
@@ -847,10 +856,12 @@ These are verified gaps, not a wish list. The detailed evidence is in
 
 **Channels, commerce and content**
 
-- The Meta webhook calls the agent synchronously and puts the page token in the URL. The SQS
-  queue/DLQ is not used. Graph API is pinned to `v21.0`.
+- Meta uses Graph `v27.0`, a Bearer token, an SQS queue/worker and human-takeover echoes. The
+  worker still needs a deployment target.
+- PayMongo uses Checkout Session v2 and accepts both v1/v2 webhook envelopes. Lalamove uses the
+  v3 quotation → order flow with `Market`, `Request-ID` and the double-CRLF signature.
 - Messenger, Instagram, PayMongo, Lalamove and Resend have not run against real sandbox
-  accounts.
+  accounts. The sandbox checklist is in `docs/learn/channels-and-commerce.md`.
 - Catalog images still depend on H&M's CDN through the proxy; copying them to Blob/S3 remains
   the durable fix. A few products use the local placeholder.
 - Real customer PII was deliberately not imported; only anonymized order/customer records
@@ -879,6 +890,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [AI safety and abuse controls](docs/learn/ai-safety-and-abuse.md)
 - [Agent evals](docs/learn/agent-evals.md)
 - [Observability](docs/learn/observability.md)
+- [Channels and commerce](docs/learn/channels-and-commerce.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)
