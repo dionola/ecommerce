@@ -261,6 +261,14 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 7 (6 Dec 2026):** replaced the keyword-router eval with a shared agent harness and
+  **35 RAG + 35 tool cases** (English, Taglish, multi-turn, unsupported-policy handoff,
+  out-of-scope, injection and every tool). The harness captures actual tool calls, argument
+  validity, citations, handoff/block, tokens, p50/p95 latency and ₱ cost, validates the
+  datasets in CI, and enforces a USD budget. Added an LLM judge (`judge-v1`), a
+  cross-provider runner, and a manual `workflow_dispatch` real-eval workflow with a typed
+  confirmation and a US$10 cap. No real-model run has been made yet because this checkout has
+  no provider credentials; the committed result is a labelled mock harness check.
 - **Phase 0 (6 Dec 2026):** audit and phase plan merged into `v2`.
 - **Phase 1 (6 Dec 2026):** README and docs corrected, deterministic evals labelled, ADRs
   0007–0013 added, `CLAUDE.md` and four project skills added.

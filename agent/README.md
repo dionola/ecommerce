@@ -36,7 +36,8 @@ and the price/stock verifier still run.
 `agent.rate_limits` and `agent.ai_usage_daily` live in Postgres (memory fallback locally).
 `RATE_LIMIT_IP_PER_MINUTE`, `RATE_LIMIT_SESSION_PER_MINUTE`, `DAILY_AI_BUDGET_USD`,
 `TURNSTILE_SECRET`, `ADMIN_TOKEN` configure the controls. `/admin/status` and
-`/admin/kill-switch` require `Authorization: Bearer <ADMIN_TOKEN>`. Turnstile is only enforced
+`/admin/kill-switch` require `Authorization: Bearer <ADMIN_TOKEN>`. `EVAL_DEBUG_TOKEN` enables
+`debug` tool results for paid evals; empty disables them. Turnstile is only enforced
 on the first web request of a session.
 
 ## Memory and budgets
@@ -69,13 +70,24 @@ in `/health` under `provider.errors`.
 ## Tests
 
 ```bash
-pytest -q                    # 133 tests, coverage gate >= 90% (currently ~92.9%)
+pytest -q                    # 135 tests, coverage gate >= 90% (currently ~93.1%)
 ruff check app tests
 mypy --config-file mypy.ini app
 python ../scripts/check_function_length.py app
 ```
 
 Provider tests use fake boto3 clients and `respx`; they never call a real model or cloud API.
-Real-model smoke tests are manual and need a budget cap.
+Real-model evals are manual and budget-capped:
+
+```bash
+cd ..
+pnpm eval:validate                       # 35 RAG + 35 tool dataset gate
+pnpm eval:agent                          # mock; real metrics are skipped
+EVAL_BUDGET_USD=3 pnpm eval:agent:real   # needs provider credentials
+pnpm eval:judge                          # LLM judge on the latest real result
+```
+
+The harness is `evals/lib/agent.mjs`; see `evals/README.md` and
+`docs/adr/0017-agent-evals.md`.
 
 See `docs/learn/llm-providers.md` and `docs/adr/0014-provider-layer.md`.

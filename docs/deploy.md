@@ -106,7 +106,7 @@ Vercel Hobby is for personal/non-commercial use. If the demo is commercial, budg
 | `CHECKPOINT_DATABASE_URL`, `ABUSE_DATABASE_URL` | Aurora | Neon | Flexible Server | Cloud SQL |
 | `SAFETY_PROVIDER` | `bedrock` | `none`/own checks | `azure` | `vertex` (Model Armor) |
 | `BEDROCK_GUARDRAIL_*`, `AZURE_CONTENT_SAFETY_*`, `MODEL_ARMOR_*` | Guardrails | — | Content Safety | Model Armor |
-| `TURNSTILE_SECRET`, `ADMIN_TOKEN`, `DAILY_AI_BUDGET_USD` | SSM | platform env | Key Vault | Secret Manager |
+| `TURNSTILE_SECRET`, `ADMIN_TOKEN`, `EVAL_DEBUG_TOKEN`, `DAILY_AI_BUDGET_USD` | SSM | platform env | Key Vault | Secret Manager |
 | `META_*`, `PAYMONGO_*`, `STRIPE_*`, `LALAMOVE_*` | SSM | platform env | Key Vault | Secret Manager |
 
 ## Cost notes (list prices, 6 Dec 2026)

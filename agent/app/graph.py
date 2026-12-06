@@ -442,23 +442,42 @@ def _thread_id(channel: str, user_id: str) -> str:
     return f"{channel}:{user_id}"
 
 
-def _result_payload(values: dict[str, Any]) -> dict[str, Any]:
+def _result_payload(values: dict[str, Any], *, debug: bool = False) -> dict[str, Any]:
     messages = values.get("messages") or []
     answer = str(values.get("answer") or "")
     if not answer:
         answer = _last_assistant_text(values)  # type: ignore[arg-type]
-    return {
+    tool_calls = [
+        {"name": call.get("name"), "arguments": call.get("arguments")}
+        for message in messages
+        for call in (message.get("tool_calls") or [])
+    ]
+    input_tokens = int(values.get("input_tokens") or 0)
+    output_tokens = int(values.get("output_tokens") or 0)
+    cost_usd = (
+        input_tokens / 1_000_000 * settings.input_usd_per_million
+        + output_tokens / 1_000_000 * settings.output_usd_per_million
+    )
+    payload: dict[str, Any] = {
         "answer": answer,
         "intent": values.get("intent") or "answer",
         "confidence": float(values.get("confidence") or 0),
         "citations": values.get("citations") or [],
         "handoff": bool(values.get("handoff")),
         "blocked": bool(values.get("blocked")),
+        "tool_calls": tool_calls,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "cost_usd": round(cost_usd, 8),
+        "cost_php": round(cost_usd * settings.usd_to_php, 6),
         "history": [
             {"role": message.get("role"), "content": message.get("content")}
             for message in messages[-10:]
         ],
     }
+    if debug:
+        payload["tool_results"] = values.get("tool_results") or []
+    return payload
 
 
 def _input_state(
@@ -484,6 +503,7 @@ async def run_agent(
     channel: str = "web",
     customer_id: int | None = None,
     user_id: str | None = None,
+    debug: bool = False,
 ) -> dict[str, Any]:
     user = user_id or session_id
     config = {"configurable": {"thread_id": _thread_id(channel, user)}}
@@ -491,7 +511,7 @@ async def run_agent(
         _input_state(message, channel, user, customer_id),
         config,
     )
-    return _result_payload(result)
+    return _result_payload(result, debug=debug)
 
 
 async def run_agent_stream(

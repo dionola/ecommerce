@@ -338,8 +338,8 @@ def test_checkpointer_status_and_graph_reset() -> None:
 async def test_run_agent_runs_a_tool_loop(monkeypatch: Any) -> None:
     provider = FakeProvider(
         [
-            [_tool("search_products", {"query": "basket"})],
-            [_text("The Jute Basket is PHP 1,250.00 and in stock.")],
+            [_tool("search_products", {"query": "basket"}), _usage()],
+            [_text("The Jute Basket is PHP 1,250.00 and in stock."), _usage()],
         ]
     )
     monkeypatch.setattr(graph, "get_provider", lambda: provider)
@@ -367,6 +367,27 @@ async def test_run_agent_runs_a_tool_loop(monkeypatch: Any) -> None:
     assert result["intent"] == "search_products"
     assert result["handoff"] is False
     assert len(provider.requests) == 2
+    assert result["tool_calls"] == [
+        {"name": "search_products", "arguments": {"query": "basket"}}
+    ]
+    assert result["input_tokens"] == 20
+    assert result["output_tokens"] == 10
+    assert result["cost_usd"] > 0
+    assert "tool_results" not in result
+
+    debug = graph._result_payload(
+        {
+            "messages": [
+                {"role": "assistant", "tool_calls": [{"name": "get_cart", "arguments": {}}]}
+            ],
+            "tool_results": [{"tool": "get_cart", "result": {"type": "cart"}}],
+            "input_tokens": 10,
+            "output_tokens": 5,
+        },
+        debug=True,
+    )
+    assert debug["tool_calls"] == [{"name": "get_cart", "arguments": {}}]
+    assert debug["tool_results"] == [{"tool": "get_cart", "result": {"type": "cart"}}]
 
 
 async def test_run_agent_stream_streams_and_replaces(monkeypatch: Any) -> None:

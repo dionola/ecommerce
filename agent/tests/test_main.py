@@ -45,6 +45,7 @@ def test_chat_sync_passes_the_injected_identity(monkeypatch: Any) -> None:
         assert message == "hello"
         assert session_id == "sync"
         assert kwargs["customer_id"] == 7
+        assert kwargs["debug"] is False
         return {
             "answer": "hi",
             "intent": "answer",
@@ -64,6 +65,45 @@ def test_chat_sync_passes_the_injected_identity(monkeypatch: Any) -> None:
 
     assert response.status_code == 200
     assert response.json()["answer"] == "hi"
+
+
+def test_chat_sync_passes_debug_for_evals(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "eval_debug_token", "eval-token")
+
+    async def fake(message: str, session_id: str, **kwargs: Any) -> dict[str, Any]:
+        assert kwargs["debug"] is True
+        return {
+            "answer": "hi",
+            "intent": "answer",
+            "confidence": 1,
+            "citations": [],
+            "handoff": False,
+            "tool_calls": [{"name": "get_cart", "arguments": {}}],
+            "tool_results": [{"tool": "get_cart", "result": {"type": "cart"}}],
+        }
+
+    monkeypatch.setattr(main, "run_agent", fake)
+
+    response = client.post(
+        "/chat/sync",
+        json={"message": "hello", "session_id": "debug", "debug": True},
+        headers={"x-eval-token": "eval-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["tool_results"][0]["tool"] == "get_cart"
+
+
+def test_chat_sync_rejects_debug_without_the_eval_token(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "eval_debug_token", "eval-token")
+
+    response = client.post(
+        "/chat/sync",
+        json={"message": "hello", "session_id": "debug-denied", "debug": True},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"] == "Eval debug is not enabled."
 
 
 def test_chat_streams_citations_deltas_replace_and_done(monkeypatch: Any) -> None:

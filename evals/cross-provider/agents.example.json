@@ -1,0 +1,6 @@
+[
+  { "label": "bedrock-haiku", "url": "http://localhost:8002", "provider": "bedrock" },
+  { "label": "azure-gpt5-mini", "url": "http://localhost:8003", "provider": "azure" },
+  { "label": "vertex-gemini-flash", "url": "http://localhost:8004", "provider": "vertex" },
+  { "label": "openai-gpt5-mini", "url": "http://localhost:8005", "provider": "openai" }
+]

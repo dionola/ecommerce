@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     output_usd_per_million: float = 0.50
     usd_to_php: float = 58.0
     admin_token: str = ""
+    eval_debug_token: str = ""
     turnstile_secret: str = ""
     safety_provider: str = "none"
     safety_region: str = ""

@@ -1,68 +1,70 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {
+  ROOT,
+  loadDatasets,
+  runSuite,
+  validateDatasets,
+  writeResult,
+} from '../lib/agent.mjs'
 
-const here = path.dirname(fileURLToPath(import.meta.url))
-const root = path.resolve(here, '../..')
-const agent = process.env.AGENT_URL || 'http://localhost:8002'
-
-async function post(pathname, body) {
-  const response = await fetch(`${agent}${pathname}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!response.ok) throw new Error(`${pathname} failed: ${response.status}`)
-  return response.json()
+function arg(name, fallback = '') {
+  const index = process.argv.indexOf(`--${name}`)
+  return index >= 0 ? process.argv[index + 1] : fallback
 }
 
-const rag = JSON.parse(await readFile(path.join(root, 'evals/rag/dataset.json'), 'utf8'))
-const tools = JSON.parse(await readFile(path.join(root, 'evals/tools/dataset.json'), 'utf8'))
-const health = await fetch(`${agent}/health`).then((response) => response.json())
-const mock = Boolean(health.mock_llm)
+const validateOnly = process.argv.includes('--validate-only')
+const root = ROOT
 
-const ragRows = []
-if (!mock) {
-  for (const item of rag) {
-    const result = await post('/chat/sync', { message: item.query, session_id: `rag-${item.query}` })
-    const citation = result.citations?.[0]?.title ?? ''
-    const citationHit = citation.toLowerCase().includes(item.citationIncludes.toLowerCase())
-    const grounded = Boolean(result.answer) && Boolean(citation) && result.confidence >= 0.15
-    ragRows.push({ ...item, citation, confidence: result.confidence, citationHit, grounded })
-  }
+if (validateOnly) {
+  const { rag, tools } = await loadDatasets(root)
+  const validation = validateDatasets(rag, tools)
+  console.log(JSON.stringify(validation, null, 2))
+  if (!validation.ok) process.exit(1)
+  process.exit(0)
 }
 
-const toolRows = []
-for (const item of tools) {
-  const result = await post('/route', { message: item.query, session_id: 'tools' })
-  toolRows.push({ ...item, predicted: result.intent, correct: result.intent === item.intent })
+const base = arg('url', process.env.AGENT_URL || 'http://localhost:8002')
+const budgetUsd = Number(arg('budget', process.env.EVAL_BUDGET_USD || 0))
+const maxCases = Number(arg('limit', process.env.EVAL_MAX_CASES || 0))
+const label = arg('label', process.env.EVAL_LABEL || '')
+
+let result
+try {
+  result = await runSuite({ base, root, budgetUsd, maxCases, label })
+} catch (error) {
+  console.error(`eval:agent failed: ${error instanceof Error ? error.message : error}`)
+  process.exit(1)
 }
 
-const result = {
-  generatedAt: new Date().toISOString(),
-  mock,
-  rag: mock
-    ? {
-        cases: 0,
-        citationAccuracy: null,
-        groundedness: null,
-        skipped: 'mock_llm: real-model RAG eval is Phase 7',
-      }
-    : {
-        cases: ragRows.length,
-        citationAccuracy: ragRows.filter((row) => row.citationHit).length / ragRows.length,
-        groundedness: ragRows.filter((row) => row.grounded).length / ragRows.length,
-      },
-  tools: {
-    cases: toolRows.length,
-    accuracy: toolRows.filter((row) => row.correct).length / toolRows.length,
-  },
-  details: { rag: ragRows, tools: toolRows },
+const file = await writeResult(result, { prefix: 'agent', root })
+
+const totalCases = result.rag.cases + result.tools.cases
+const totalErrors = result.rag.errors + result.tools.errors
+if (result.meta.mode === 'real' && totalCases > 0 && totalErrors === totalCases) {
+  console.error(
+    `every eval case failed (${totalErrors}/${totalCases}); check the agent URL, debug token and rate limits`,
+  )
+  process.exit(1)
 }
 
-const dir = path.join(root, 'evals/results')
-await mkdir(dir, { recursive: true })
-const stamp = result.generatedAt.replace(/[:.]/g, '-')
-await writeFile(path.join(dir, `agent-${stamp}.json`), JSON.stringify(result, null, 2))
-await writeFile(path.join(dir, 'latest-agent.json'), JSON.stringify(result, null, 2))
-console.table({ rag: result.rag, tools: result.tools })
+console.log(
+  JSON.stringify(
+    {
+      file,
+      mode: result.meta.mode,
+      label: result.meta.label || null,
+      provider: result.meta.provider,
+      model: result.meta.model,
+      promptVersion: result.meta.promptVersion,
+      datasetVersion: result.meta.datasetVersion,
+      validation: result.validation.stats,
+      rag: result.rag,
+      tools: result.tools,
+      latency: result.latency,
+      cost: result.cost,
+      budget: result.budget,
+      skipped: result.skipped,
+    },
+    null,
+    2,
+  ),
+)
