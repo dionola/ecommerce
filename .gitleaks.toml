@@ -19,4 +19,5 @@ regexes = [
   '''order-secret-that-is-long-enough-123456''',
   '''ci-payload-secret-at-least-32-characters''',
   '''ci-customer-secret-at-least-32-characters''',
+  '''wrong-secret-at-least-32-characters''',
 ]

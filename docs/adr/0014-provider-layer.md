@@ -59,8 +59,7 @@ The current vendor interfaces support streaming and tool use:
 
 - Provider failures are visible and counted; the FAQ path now returns a clear "assistant is
   temporarily unavailable" message when the provider is configured and fails.
-- The full model-chosen-tool loop still lands in Phase 5. This ADR builds the transport it
-  will use.
+- The full model-chosen-tool loop landed in Phase 5 and uses this transport.
 - Bedrock streaming runs boto3 in a thread and forwards events through an asyncio queue; this
   keeps the event loop free but is more complex than a native async client.
 - Vertex uses ADC in production and supports an explicit `VERTEX_ACCESS_TOKEN` for local

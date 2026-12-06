@@ -53,25 +53,24 @@ same 79 cases, and keep the provider that improves recall/MRR enough to justify 
 - Runner: `pnpm eval:agent` against a running agent.
 - Output: `evals/results/latest-agent.json` plus a timestamped copy.
 
-Latest run (`2026-12-04T20:49:31.260Z`):
+Latest run (`2026-12-06T06:40:21.977Z`, mock provider):
 
 | Metric | Result |
 | --- | ---: |
-| RAG citation accuracy | 1.00 |
-| RAG groundedness | 1.00 |
-| Tool-choice accuracy | 1.00 |
+| RAG citation accuracy | skipped (`mock_llm`) |
+| RAG groundedness | skipped (`mock_llm`) |
+| Tool-choice accuracy (router) | 1.00 |
 
 **What the metrics actually measure:**
 
-- **Citation accuracy:** the first citation title contains the expected substring.
-- **Groundedness:** a non-empty answer, at least one citation, and `confidence >= 0.15`.
-  It is not an LLM judge and does not check that claims are supported.
+- **RAG:** skipped because the mock provider does not choose tools, so a `/chat/sync` score
+  would be meaningless. It is recorded as skipped, not 0.
 - **Tool-choice accuracy:** the predicted intent from `POST /route` (the keyword router),
   not the tools the model actually called. There is no model call in this path.
 
-The v2 target measures actual tool calls, argument validity, LLM-judge groundedness,
-multi-turn behaviour, p95 latency and ₱ per conversation, and stores the model, prompt and
-dataset versions with every result.
+Phase 7 replaces this with actual tool-call accuracy, argument validity, LLM-judge
+groundedness, multi-turn behaviour, p95 latency and ₱ per conversation, and stores the model,
+prompt and dataset versions with every result.
 
 ## Embeddings
 

@@ -1,227 +1,466 @@
-from typing import Any, TypedDict
+from __future__ import annotations
 
+import json
+import logging
+import operator
+from collections.abc import AsyncIterator
+from typing import Annotated, Any, TypedDict
+
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 
 from app import tools
 from app.config import settings
 from app.guardrail import check_input, check_output
-from app.llm import FALLBACK_MESSAGE, paraphrase
-from app.memory import history_for, remember
-from app.providers import ProviderConfigError, ProviderUnavailable
-from app.router import classify, extract_order_number
+from app.llm import FALLBACK_MESSAGE
+from app.providers import (
+    ChatRequest,
+    Message,
+    ProviderError,
+    ProviderUnavailable,
+    ToolCall,
+    get_provider,
+)
+from app.verifier import verify_answer
+
+logger = logging.getLogger(__name__)
+
+HANDOFF_MESSAGE = (
+    "I’m connecting you to a human from the dionola team. "
+    "Leave your order number or question here and someone will pick it up."
+)
+BUDGET_MESSAGE = (
+    "We’ve reached the limit for this conversation. I can connect you to a human "
+    "so they can continue from here."
+)
+SAFE_MESSAGE = (
+    "I couldn’t verify that answer against the store data, so I’ve stopped rather than "
+    "risk giving you a wrong price or stock figure. I can connect you to a human."
+)
+
+SYSTEM_PROMPT = """You are dionola's shopping assistant for a Philippine home-goods store.
+Use the tools for every factual claim about products, prices, stock, delivery, orders and policies.
+Never invent a price, stock count, delivery fee or order status. If a tool fails, say so briefly and
+offer a human handoff. Only look up the signed-in shopper's own orders; if they are not signed in,
+ask them to sign in. Answer in the shopper's language (English, Tagalog or Taglish). Keep answers
+short and include the tool's citation when you answer a policy question. Do not ask for card
+numbers, CVVs, OTPs or passwords. When the shopper asks for a human, use handoff_to_human."""
 
 
 class AgentState(TypedDict, total=False):
-    message: str
-    session_id: str
-    order_token: str
-    intent: str
-    tool_data: dict[str, Any]
-    answer: str
+    messages: Annotated[list[dict[str, Any]], operator.add]
     citations: list[dict[str, str]]
-    confidence: float
+    citations_sent: bool
+    tool_results: Annotated[list[dict[str, Any]], operator.add]
+    turns: int
+    input_tokens: int
+    output_tokens: int
     handoff: bool
     blocked: bool
+    answer: str
+    confidence: float
+    intent: str
+    identity: dict[str, Any]
+
+
+def _emit(payload: dict[str, Any]) -> None:
+    try:
+        writer = get_stream_writer()
+        writer(payload)
+    except Exception:  # noqa: BLE001 - no writer outside a streaming run
+        return
+
+
+def _context(state: AgentState) -> tools.ToolContext:
+    identity = state.get("identity") or {}
+    customer = identity.get("customer_id")
+    return tools.ToolContext(
+        channel=str(identity.get("channel") or "web"),
+        user_id=str(identity.get("user_id") or "anonymous"),
+        customer_id=int(customer) if customer is not None else None,
+    )
+
+
+def _to_provider_message(message: dict[str, Any]) -> Message:
+    role = str(message.get("role") or "user")
+    if role == "assistant":
+        calls = [
+            ToolCall(
+                id=str(call.get("id") or ""),
+                name=str(call.get("name") or ""),
+                arguments=dict(call.get("arguments") or {}),
+            )
+            for call in message.get("tool_calls") or []
+        ]
+        return Message(
+            role="assistant",
+            content=str(message.get("content") or ""),
+            tool_calls=calls,
+        )
+    if role == "tool":
+        return Message(
+            role="tool",
+            content=str(message.get("content") or ""),
+            tool_call_id=str(message.get("tool_call_id") or ""),
+        )
+    return Message(
+        role="user" if role == "user" else "system",
+        content=str(message.get("content") or ""),
+    )
+
+
+def _last_message(state: AgentState) -> dict[str, Any]:
+    messages = state.get("messages") or []
+    return messages[-1] if messages else {}
+
+
+def _last_assistant_text(state: AgentState) -> str:
+    for message in reversed(state.get("messages") or []):
+        if message.get("role") == "assistant" and message.get("content"):
+            return str(message["content"])
+    return ""
+
+
+def _budget_exceeded(state: AgentState) -> bool:
+    turns = int(state.get("turns") or 0)
+    tokens = int(state.get("input_tokens") or 0) + int(state.get("output_tokens") or 0)
+    return turns >= settings.max_turns or tokens >= settings.max_tokens_per_thread
 
 
 def guardrail_node(state: AgentState) -> dict[str, Any]:
-    reason = check_input(state["message"])
+    reason = check_input(str(_last_message(state).get("content") or ""))
     if reason:
-        return {"answer": reason, "blocked": True, "intent": "blocked"}
+        _emit({"type": "text_delta", "text": reason})
+        return {
+            "answer": reason,
+            "blocked": True,
+            "messages": [{"role": "assistant", "content": reason}],
+        }
     return {}
 
 
-def router_node(state: AgentState) -> dict[str, Any]:
-    return {"intent": classify(state["message"])}
-
-
-def handoff_node(state: AgentState) -> dict[str, Any]:
+def _provider_failure(error: ProviderError) -> dict[str, Any]:
+    message = error.user_message if isinstance(error, ProviderUnavailable) else FALLBACK_MESSAGE
+    logger.warning(
+        "agent_provider_failure",
+        extra={"provider": error.provider, "kind": error.kind, "retryable": error.retryable},
+    )
+    _emit({"type": "text_delta", "text": message})
     return {
-        "answer": (
-            "I’m connecting you to a human from the dionola team. "
-            "Leave your order number or question here and someone will pick it up."
-        ),
+        "answer": message,
         "handoff": True,
-        "citations": [],
+        "confidence": 0.0,
+        "messages": [{"role": "assistant", "content": message}],
     }
 
 
-async def tool_node(state: AgentState) -> dict[str, Any]:
-    intent = state["intent"]
-    if intent == "faq":
-        return {"tool_data": await tools.answer_faq(state["message"])}
-    if intent == "order_status":
-        order_number = extract_order_number(state["message"])
-        if not order_number:
-            return {
-                "tool_data": {
-                    "type": "order_status",
-                    "found": False,
-                    "needsOrderNumber": True,
-                }
-            }
-        return {
-            "tool_data": await tools.get_order_status(
-                order_number, state.get("order_token")
-            )
-        }
-    return {"tool_data": await tools.search_products(state["message"])}
+def _budget_response(state: AgentState) -> dict[str, Any] | None:
+    if not _budget_exceeded(state):
+        return None
+    _emit({"type": "text_delta", "text": BUDGET_MESSAGE})
+    return {
+        "answer": BUDGET_MESSAGE,
+        "handoff": True,
+        "confidence": 0.0,
+        "messages": [{"role": "assistant", "content": BUDGET_MESSAGE}],
+    }
 
 
-def format_products(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
-    products = data.get("products", [])
-    if not products:
-        return (
-            "I couldn’t find a matching product. Try a material, room, or use a "
-            "simpler phrase like “abaca basket”.",
-            [],
-            0.2,
-        )
-    lines = [
-        f"- **{item['title']}** · {item['price']} · "
-        f"{'in stock' if item['inStock'] else 'out of stock'}"
-        for item in products
-    ]
-    answer = "Here’s what I found:\n\n" + "\n".join(lines)
-    answer += (
-        f"\n\nYou can open the storefront at {settings.client_url} or continue to "
-        f"checkout at {settings.client_url}/checkout."
+def _citation_preamble(state: AgentState) -> bool:
+    citations = state.get("citations") or []
+    if not citations or state.get("citations_sent"):
+        return bool(state.get("citations_sent"))
+    _emit({"type": "citations", "citations": citations})
+    return True
+
+
+async def _stream_model(
+    state: AgentState,
+) -> tuple[str, list[ToolCall], Any]:
+    request = ChatRequest(
+        system=SYSTEM_PROMPT,
+        messages=[
+            _to_provider_message(message) for message in (state.get("messages") or [])[-20:]
+        ],
+        tools=tools.tool_specs(),
+        max_tokens=500,
+        temperature=0.2,
     )
-    citations = [
-        {"title": item["title"], "url": item["url"]} for item in products[:3]
-    ]
-    return answer, citations, 0.9
+    text = ""
+    calls: list[ToolCall] = []
+    usage = None
+    async for event in get_provider().stream(request):
+        if event.type == "text_delta" and event.text:
+            text += event.text
+            _emit({"type": "text_delta", "text": event.text})
+        elif event.type == "tool_call" and event.tool_call:
+            calls.append(event.tool_call)
+        elif event.type == "usage" and event.usage:
+            usage = event.usage
+    return text, calls, usage
 
 
-async def format_faq(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
-    hits = data.get("hits", [])
-    confidence = float(data.get("confidence", 0))
-    if not hits or confidence < 0.1:
-        return (
-            "I’m not confident about that answer from our policies. "
-            "Would you like me to connect you to a human?",
-            [],
-            confidence,
-        )
-    hit = hits[0]
-    body = str(hit.get("text", ""))[:700]
-    citations = [{"title": hit.get("title", "Policy"), "url": hit.get("url", "/")}]
-    if settings.use_mock_llm or settings.llm_provider == "mock":
-        return body, citations, confidence
+async def agent_node(state: AgentState) -> dict[str, Any]:
+    if state.get("blocked"):
+        return {}
+    budget = _budget_response(state)
+    if budget is not None:
+        return budget
+    citations_sent = _citation_preamble(state)
     try:
-        reply = await paraphrase(
-            "Answer only from the provided policy text. Never invent a price or stock value.",
-            f"Question: {hit.get('title')}\nPolicy: {body}",
+        text, calls, usage = await _stream_model(state)
+    except ProviderError as error:
+        return _provider_failure(error)
+    if not text and not calls:
+        return _provider_failure(
+            ProviderUnavailable("provider returned an empty answer", provider="agent")
         )
-    except (ProviderConfigError, ProviderUnavailable):
-        return FALLBACK_MESSAGE, [], 0.0
-    return reply, citations, confidence
+
+    assistant = {
+        "role": "assistant",
+        "content": text,
+        "tool_calls": [
+            {"id": call.id, "name": call.name, "arguments": call.arguments} for call in calls
+        ],
+    }
+    input_tokens = int(state.get("input_tokens") or 0) + (
+        usage.input_tokens if usage else len(text.split())
+    )
+    output_tokens = int(state.get("output_tokens") or 0) + (
+        usage.output_tokens if usage else len(text.split())
+    )
+    return {
+        "messages": [assistant],
+        "turns": int(state.get("turns") or 0) + 1,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "citations_sent": citations_sent,
+        "answer": text if not calls else "",
+        "intent": state.get("intent") or (calls[0].name if calls else "answer"),
+    }
 
 
-def format_order_status(data: dict[str, Any]) -> tuple[str, list[dict[str, str]], float]:
-    if data.get("needsOrderNumber"):
-        return (
-            "Share the order number (it starts with TDH-) and I’ll check the status. "
-            "You can find it in your confirmation email.",
-            [],
-            1.0,
-        )
-    if not data.get("found"):
-        return (
-            "I couldn’t find that order. Check the order number or open "
-            "the link in your confirmation email.",
-            [],
-            0.3,
-        )
-    status = str(data["status"]).replace("_", " ")
-    answer = f"Order **{data['orderNumber']}** is **{status}**."
-    if data.get("trackingNumber"):
-        answer += f" Tracking: **{data['trackingNumber']}**."
-    return answer, [], 1.0
+def _result_handoff(result: dict[str, Any]) -> bool:
+    if result.get("type") == "handoff":
+        return True
+    return result.get("type") == "faq" and float(result.get("confidence") or 0) < 0.1
 
 
-def finalize_answer(
-    answer: str,
-    citations: list[dict[str, str]],
-    confidence: float,
-    handoff: bool,
-) -> dict[str, Any]:
+def _result_citations(result: dict[str, Any]) -> list[dict[str, str]]:
+    if result.get("type") != "faq":
+        return []
+    return [
+        {"title": str(hit.get("title") or "Policy"), "url": str(hit.get("url") or "/")}
+        for hit in result.get("hits") or []
+    ]
+
+
+async def _run_tool(
+    call: dict[str, Any], ctx: tools.ToolContext
+) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, str]], bool]:
+    name = str(call.get("name") or "")
+    try:
+        result = await tools.execute_tool(name, dict(call.get("arguments") or {}), ctx)
+    except tools.ToolError as error:
+        result = {
+            "type": "error",
+            "tool": name,
+            "code": error.code,
+            "message": str(error),
+            "retryable": error.retryable,
+        }
+    message = {
+        "role": "tool",
+        "tool_call_id": str(call.get("id") or ""),
+        "content": json.dumps(result, ensure_ascii=False),
+    }
+    return message, result, _result_citations(result), _result_handoff(result)
+
+
+async def tools_node(state: AgentState) -> dict[str, Any]:
+    calls = _last_message(state).get("tool_calls") or []
+    if not calls:
+        return {}
+    ctx = _context(state)
+    messages: list[dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
+    citations: list[dict[str, str]] = []
+    handoff = False
+    for call in calls:
+        message, result, found_citations, should_handoff = await _run_tool(call, ctx)
+        messages.append(message)
+        results.append({"tool": call.get("name"), "result": result})
+        citations.extend(found_citations)
+        handoff = handoff or should_handoff
+    update: dict[str, Any] = {
+        "messages": messages,
+        "tool_results": results,
+        "citations_sent": False,
+    }
+    if citations:
+        update["citations"] = citations[:3]
+    if handoff:
+        update["handoff"] = True
+    return update
+
+
+def verifier_node(state: AgentState) -> dict[str, Any]:
+    answer = str(state.get("answer") or _last_assistant_text(state) or "")
+    if not answer:
+        answer = HANDOFF_MESSAGE if state.get("handoff") else FALLBACK_MESSAGE
     violation = check_output(answer)
     if violation:
-        return {"answer": violation, "citations": [], "confidence": 0.0}
-    if confidence < 0.1 and not handoff:
+        _emit({"type": "replace", "text": violation})
         return {
-            "answer": answer,
-            "citations": citations,
-            "confidence": confidence,
+            "answer": violation,
             "handoff": True,
+            "confidence": 0.0,
+            "messages": [{"role": "assistant", "content": violation}],
         }
-    return {"answer": answer, "citations": citations, "confidence": confidence}
-
-
-async def answer_node(state: AgentState) -> dict[str, Any]:
-    data = state.get("tool_data", {})
-    kind = data.get("type")
-    if kind == "faq":
-        answer, citations, confidence = await format_faq(data)
-    elif kind == "order_status":
-        answer, citations, confidence = format_order_status(data)
-    else:
-        answer, citations, confidence = format_products(data)
-    return finalize_answer(
-        answer,
-        citations,
-        confidence,
-        bool(state.get("handoff")),
-    )
+    reason = verify_answer(answer, state.get("tool_results") or [])
+    if reason:
+        logger.warning("agent_output_verifier_failed", extra={"reason": reason})
+        _emit({"type": "replace", "text": SAFE_MESSAGE})
+        return {
+            "answer": SAFE_MESSAGE,
+            "handoff": True,
+            "confidence": 0.0,
+            "messages": [{"role": "assistant", "content": SAFE_MESSAGE}],
+        }
+    return {
+        "answer": answer,
+        "confidence": 0.0 if state.get("handoff") else 1.0,
+    }
 
 
 def route_after_guardrail(state: AgentState) -> str:
-    return END if state.get("blocked") else "router"
+    return END if state.get("blocked") else "agent"
 
 
-def route_after_router(state: AgentState) -> str:
-    return "handoff" if state["intent"] == "handoff" else "tools"
+def route_after_agent(state: AgentState) -> str:
+    if state.get("handoff"):
+        return "verifier"
+    return "tools" if _last_message(state).get("tool_calls") else "verifier"
 
 
-def build_graph() -> Any:
+def route_after_tools(state: AgentState) -> str:
+    return "verifier" if state.get("handoff") else "agent"
+
+
+def build_graph(checkpointer: Any | None = None) -> Any:
     graph = StateGraph(AgentState)
     graph.add_node("guardrail", guardrail_node)
-    graph.add_node("router", router_node)
-    graph.add_node("tools", tool_node)
-    graph.add_node("answer", answer_node)
-    graph.add_node("handoff", handoff_node)
+    graph.add_node("agent", agent_node)
+    graph.add_node("tools", tools_node)
+    graph.add_node("verifier", verifier_node)
     graph.add_edge(START, "guardrail")
     graph.add_conditional_edges("guardrail", route_after_guardrail)
-    graph.add_conditional_edges("router", route_after_router)
-    graph.add_edge("tools", "answer")
-    graph.add_edge("answer", END)
-    graph.add_edge("handoff", END)
-    return graph.compile()
+    graph.add_conditional_edges("agent", route_after_agent)
+    graph.add_conditional_edges("tools", route_after_tools)
+    graph.add_edge("verifier", END)
+    return graph.compile(checkpointer=checkpointer or MemorySaver())
 
 
-agent_graph = build_graph()
+_graph = build_graph()
+_checkpointer_backend = "memory"
+
+
+def set_checkpointer(checkpointer: Any, backend: str = "postgres") -> None:
+    global _graph, _checkpointer_backend
+    _graph = build_graph(checkpointer)
+    _checkpointer_backend = backend
+
+
+def reset_graph() -> None:
+    global _graph, _checkpointer_backend
+    _graph = build_graph()
+    _checkpointer_backend = "memory"
+
+
+def checkpoint_status() -> str:
+    return _checkpointer_backend
+
+
+def _thread_id(channel: str, user_id: str) -> str:
+    return f"{channel}:{user_id}"
+
+
+def _result_payload(values: dict[str, Any]) -> dict[str, Any]:
+    messages = values.get("messages") or []
+    answer = str(values.get("answer") or "")
+    if not answer:
+        answer = _last_assistant_text(values)  # type: ignore[arg-type]
+    return {
+        "answer": answer,
+        "intent": values.get("intent") or "answer",
+        "confidence": float(values.get("confidence") or 0),
+        "citations": values.get("citations") or [],
+        "handoff": bool(values.get("handoff")),
+        "blocked": bool(values.get("blocked")),
+        "history": [
+            {"role": message.get("role"), "content": message.get("content")}
+            for message in messages[-10:]
+        ],
+    }
+
+
+def _input_state(
+    message: str,
+    channel: str,
+    user_id: str,
+    customer_id: int | None,
+) -> dict[str, Any]:
+    return {
+        "messages": [{"role": "user", "content": message}],
+        "identity": {
+            "channel": channel,
+            "user_id": user_id,
+            "customer_id": customer_id,
+        },
+    }
 
 
 async def run_agent(
-    message: str, session_id: str, order_token: str | None = None
+    message: str,
+    session_id: str,
+    *,
+    channel: str = "web",
+    customer_id: int | None = None,
+    user_id: str | None = None,
 ) -> dict[str, Any]:
-    history = history_for(session_id)
-    remember(session_id, "user", message)
-    result = await agent_graph.ainvoke(
-        {
-            "message": message,
-            "session_id": session_id,
-            "order_token": order_token or "",
-        }
+    user = user_id or session_id
+    config = {"configurable": {"thread_id": _thread_id(channel, user)}}
+    result = await _graph.ainvoke(
+        _input_state(message, channel, user, customer_id),
+        config,
     )
-    answer = str(result.get("answer", ""))
-    remember(session_id, "assistant", answer)
-    return {
-        "answer": answer,
-        "intent": result.get("intent", "browse"),
-        "confidence": float(result.get("confidence", 0)),
-        "citations": result.get("citations", []),
-        "handoff": bool(result.get("handoff", False)),
-        "history": history,
-    }
+    return _result_payload(result)
+
+
+async def run_agent_stream(
+    message: str,
+    session_id: str,
+    *,
+    channel: str = "web",
+    customer_id: int | None = None,
+    user_id: str | None = None,
+) -> AsyncIterator[dict[str, Any]]:
+    user = user_id or session_id
+    config = {"configurable": {"thread_id": _thread_id(channel, user)}}
+    input_state = _input_state(message, channel, user, customer_id)
+    streamed: list[str] = []
+    async for chunk in _graph.astream(input_state, config, stream_mode="custom"):
+        if not isinstance(chunk, dict):
+            continue
+        if chunk.get("type") == "text_delta":
+            streamed.append(str(chunk.get("text") or ""))
+        yield chunk
+    snapshot = await _graph.aget_state(config)
+    values = dict(snapshot.values)
+    payload = _result_payload(values)
+    text = payload["answer"]
+    emitted = "".join(streamed)
+    if text and text.strip() != emitted.strip():
+        yield {"type": "replace", "text": text}
+    yield {"done": True, **payload}

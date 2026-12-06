@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     langfuse_host: str = "https://cloud.langfuse.com"
     request_timeout_seconds: float = 12.0
     max_message_length: int = 2000
+    agent_service_token: str = ""
+    agent_identity_secret: str = ""
+    checkpoint_database_url: str = ""
+    max_turns: int = 12
+    max_tokens_per_thread: int = 20000
+    max_tool_rounds: int = 6
 
 
 settings = Settings()

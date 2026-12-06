@@ -38,11 +38,10 @@ export function ChatWidget() {
     ])
     setStreaming(true)
     let answer = ''
+    let citations: Citation[] = []
     try {
-      await streamChat(
-        text,
-        sessionId.current,
-        (delta) => {
+      await streamChat(text, sessionId.current, {
+        onDelta: (delta) => {
           answer += delta
           setMessages((current) => {
             const next = [...current]
@@ -50,19 +49,30 @@ export function ChatWidget() {
             return next
           })
         },
-        (done) => {
+        onReplace: (replacement) => {
+          answer = replacement
+          setMessages((current) => {
+            const next = [...current]
+            next[next.length - 1] = { role: 'assistant', text: answer }
+            return next
+          })
+        },
+        onCitations: (nextCitations) => {
+          citations = nextCitations
+        },
+        onDone: (done) => {
           setMessages((current) => {
             const next = [...current]
             next[next.length - 1] = {
               role: 'assistant',
               text: answer,
-              citations: done.citations,
+              citations: done.citations.length > 0 ? done.citations : citations,
               handoff: done.handoff,
             }
             return next
           })
         },
-      )
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Assistant unavailable')
     } finally {

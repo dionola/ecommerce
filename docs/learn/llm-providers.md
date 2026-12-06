@@ -1,6 +1,6 @@
 # LLM provider layer — Bedrock, Azure OpenAI, Vertex and OpenAI
 
-**Status:** implemented in Phase 3. The full model-chosen-tool loop is Phase 5.
+**Status:** implemented in Phase 3 and used by the Phase 5 model-chosen-tool agent.
 
 ## What it is
 

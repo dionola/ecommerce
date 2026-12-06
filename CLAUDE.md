@@ -105,7 +105,7 @@ touch the CMS API, and there is no real-model eval workflow yet.
 | CMS/API | `cms/src` | Payload 3 + Next.js; custom endpoints in `cms/src/endpoints` |
 | Commerce | `cms/src/commerce` | money, checkout, payments, delivery, reservations |
 | Search | `cms/src/search` | FTS + trigram + hash vector, RRF, indexing |
-| Agent | `agent/app` | FastAPI, LangGraph DAG, router, tools, guardrails |
+| Agent | `agent/app` | FastAPI, LangGraph agent ⇄ tools, guardrails, verifier, Postgres checkpointer |
 | Providers | `agent/app/providers` | One async interface: Bedrock Converse + OpenAI-compatible Azure/Vertex/OpenAI, retries, fallback, metrics |
 | Infra | `infra` | CDK agent stack only; no storefront/CMS/DNS IaC yet |
 | Evals | `evals` | datasets + runners + committed results |

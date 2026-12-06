@@ -23,7 +23,7 @@ flowchart LR
   C --> P[PayMongo / Stripe / COD adapters]
   C --> L[Lalamove / flat rate]
   C --> E[Email outbox<br/>Resend or console]
-  F -->|3 tools| C
+  F -->|10 tools| C
   F -->|policy RAG read| DB
   META[Messenger / Instagram] -->|signed webhook| C
   C -->|synchronous call| F
@@ -34,13 +34,15 @@ and uses custom `/api/store/*` endpoints for carts, wishlists, checkout, orders 
 sessions. Admin users authenticate with Payload; customers use a separate signed cookie issued
 after Google credential verification (or a local mock sign-in).
 
-The agent is a LangGraph DAG, but the **router is rule-based** and the model never chooses
-tools. It has three tools, template answers, in-memory history and simulated streaming. A
-separate provider layer (`agent/app/providers`) supports Bedrock Converse, Azure OpenAI,
-Vertex AI and OpenAI with retries and fallback; the graph currently uses it only to paraphrase
-the top FAQ hit. Search has local, Titan v2 and Cohere multilingual embedding adapters; the
-local hash remains the default until the comparison run, and the Cohere reranker is optional.
-See `agent/app/graph.py`, `agent/app/router.py`, `agent/app/memory.py` and
+The agent is a LangGraph `guardrail → agent ⇄ tools → verifier` graph. The model chooses from
+10 Pydantic tools; identity and channel are injected server-side. A Postgres checkpointer
+stores memory per `channel:user`, with turn/token budgets. Tokens stream from the provider, and
+a verifier checks prices and stock against tool results. `USE_MOCK_LLM=true` uses a
+deterministic provider for tests and does not choose tools. The provider layer
+(`agent/app/providers`) supports Bedrock Converse, Azure OpenAI, Vertex AI and OpenAI with
+retries and fallback. Search has local, Titan v2 and Cohere multilingual embedding adapters;
+the local hash remains the default until the comparison run, and the Cohere reranker is
+optional. See `agent/app/graph.py`, `agent/app/tools.py`, `agent/app/providers/` and
 `cms/src/search/embeddings/`.
 
 ## Target v2 architecture

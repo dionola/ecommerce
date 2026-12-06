@@ -1,9 +1,9 @@
 # Phase 4 — Agent, RAG, chat
 
-> **Status (6 Dec 2026):** this note documents the deterministic prototype, not the target
-> Phase 4. It does not meet the acceptance criteria in `PLAN.md`: keyword routing instead of
-> model-chosen tools, 3 of 10 tools, template answers, in-memory memory, simulated streaming,
-> 8/20 eval cases, no Turnstile, no Langfuse/Sentry. See `docs/GAP_AUDIT.md`.
+> **Status (6 Dec 2026):** this note documents the original deterministic prototype. Phase 5
+> replaced it with model-chosen tools, 10 Pydantic tools, a Postgres checkpointer, real
+> streaming and a verifier; see `docs/learn/langgraph-agent.md`. Turnstile, budgets and
+> Langfuse/Sentry remain open. See `docs/GAP_AUDIT.md`.
 
 ## What was built
 

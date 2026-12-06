@@ -1,3 +1,5 @@
+import { CMS_URL } from '../lib/cms'
+
 const AGENT_URL = (import.meta.env.VITE_AGENT_URL || 'http://localhost:8002').replace(/\/$/, '')
 
 export interface Citation {
@@ -12,16 +14,42 @@ export interface ChatDone {
   handoff: boolean
 }
 
+export interface ChatHandlers {
+  onDelta: (text: string) => void
+  onDone: (done: ChatDone) => void
+  onReplace?: (text: string) => void
+  onCitations?: (citations: Citation[]) => void
+}
+
+export async function fetchAgentIdentity(): Promise<string | null> {
+  try {
+    const response = await fetch(`${CMS_URL}/api/store/agent/identity`, {
+      credentials: 'include',
+    })
+    if (!response.ok) return null
+    const body = (await response.json()) as { token?: string }
+    return body.token ?? null
+  } catch {
+    return null
+  }
+}
+
 export async function streamChat(
   message: string,
   sessionId: string,
-  onDelta: (text: string) => void,
-  onDone: (done: ChatDone) => void,
+  handlers: ChatHandlers,
+  channel = 'web',
 ): Promise<void> {
+  const identityToken = await fetchAgentIdentity()
   const response = await fetch(`${AGENT_URL}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, session_id: sessionId }),
+    body: JSON.stringify({
+      message,
+      session_id: sessionId,
+      channel,
+      identity_token: identityToken,
+    }),
   })
   if (!response.ok || !response.body) {
     throw new Error('The assistant is unavailable right now.')
@@ -41,12 +69,16 @@ export async function streamChat(
       if (!line) continue
       const payload = JSON.parse(line.slice(6)) as {
         delta?: string
+        replace?: string
+        citations?: Citation[]
         done?: boolean
         error?: string
       } & ChatDone
       if (payload.error) throw new Error(payload.error)
-      if (payload.delta) onDelta(payload.delta)
-      if (payload.done) onDone(payload)
+      if (payload.replace) handlers.onReplace?.(payload.replace)
+      if (payload.citations && !payload.done) handlers.onCitations?.(payload.citations)
+      if (payload.delta) handlers.onDelta(payload.delta)
+      if (payload.done) handlers.onDone(payload)
     }
   }
 }
