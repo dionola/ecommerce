@@ -31,8 +31,13 @@ infra/cdk.out/
 
 # tests
 coverage/
+.coverage
+.coverage.*
+htmlcov/
 playwright-report/
 test-results/
+.lighthouseci/
+zap-report/
 
 # deployments
 .vercel/

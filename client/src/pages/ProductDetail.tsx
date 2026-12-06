@@ -213,6 +213,7 @@ export default function ProductDetail() {
                 <button
                   key={`${image}-thumb-${index}`}
                   onClick={() => api?.scrollTo(index)}
+                  aria-label={`View image ${index + 1}`}
                   className={cn(
                     'w-24 aspect-[3/4] bg-secondary overflow-hidden border-2 transition-all duration-300',
                     current === index ? 'border-black' : 'border-transparent opacity-50 grayscale',

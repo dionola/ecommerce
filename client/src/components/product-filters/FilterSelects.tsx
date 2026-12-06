@@ -48,7 +48,10 @@ export function FilterSelects({
       <div className="space-y-4">
         <Label className="text-[10px] font-bold uppercase tracking-widest">Sort By</Label>
         <Select value={selectedSort} onValueChange={onSortChange}>
-          <SelectTrigger className="rounded-none border-border bg-background text-xs uppercase font-bold tracking-widest">
+          <SelectTrigger
+            aria-label="Sort by"
+            className="rounded-none border-border bg-background text-xs uppercase font-bold tracking-widest"
+          >
             <SelectValue placeholder="Latest" />
           </SelectTrigger>
           <SelectContent className="rounded-none border-border">

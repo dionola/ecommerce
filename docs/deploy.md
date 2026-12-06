@@ -128,11 +128,15 @@ pnpm --filter client test:coverage
 pnpm --filter cms test:coverage
 pnpm lint:agent
 pnpm test:agent
+pnpm check:functions
 pnpm build:client
 pnpm build:cms
 pnpm exec playwright test
+pnpm test:lighthouse
 pnpm eval:search
 pnpm eval:agent
+pnpm audit --prod
+pnpm audit:agent
 ```
 
 Then, per target: smoke test → Playwright against the deployed URLs → real-model eval subset →

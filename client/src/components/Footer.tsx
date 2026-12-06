@@ -14,7 +14,7 @@ export function Footer() {
                 Home essentials selected for longevity, utility, and aesthetic permanence.
                 Prices include VAT; delivery is quoted at checkout.
               </p>
-              <p className="text-xs uppercase tracking-widest text-background/40">
+              <p className="text-xs uppercase tracking-widest text-background/60">
                 Data Privacy Act compliant · Secure checkout
               </p>
             </div>
@@ -22,7 +22,7 @@ export function Footer() {
 
           <div className="md:col-span-6 grid grid-cols-2 gap-8 md:justify-end">
             <div className="space-y-4">
-              <h3 className="text-[10px] font-bold tracking-widest uppercase text-background/40">Shop</h3>
+              <h3 className="text-[10px] font-bold tracking-widest uppercase text-background/60">Shop</h3>
               <ul className="space-y-2 text-sm uppercase tracking-widest font-medium">
                 <li><Link to="/" className="hover:text-background/60 transition-colors">Catalog</Link></li>
                 <li><Link to="/about" className="hover:text-background/60 transition-colors">About</Link></li>
@@ -30,7 +30,7 @@ export function Footer() {
               </ul>
             </div>
             <div className="space-y-4">
-              <h3 className="text-[10px] font-bold tracking-widest uppercase text-background/40">Help</h3>
+              <h3 className="text-[10px] font-bold tracking-widest uppercase text-background/60">Help</h3>
               <ul className="space-y-2 text-sm uppercase tracking-widest font-medium">
                 <li><Link to="/shipping" className="hover:text-background/60 transition-colors">Shipping</Link></li>
                 <li><Link to="/returns" className="hover:text-background/60 transition-colors">Returns</Link></li>
@@ -41,11 +41,11 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-8 pt-12 border-t border-background/10">
-          <p className="text-[10px] tracking-widest uppercase font-bold text-background/40">
+          <p className="text-[10px] tracking-widest uppercase font-bold text-background/60">
             © 2026 dionola. Metro Manila, Philippines.
           </p>
-          <div className="text-5xl font-bold tracking-tighter uppercase opacity-10">dionola</div>
-          <div className="flex items-center gap-4 text-[10px] tracking-widest uppercase font-bold text-background/40">
+          <div aria-hidden="true" className="text-5xl font-bold tracking-tighter uppercase opacity-10">dionola</div>
+          <div className="flex items-center gap-4 text-[10px] tracking-widest uppercase font-bold text-background/60">
             <Link to="/contact" className="hover:text-background/60 transition-colors">Contact</Link>
           </div>
         </div>

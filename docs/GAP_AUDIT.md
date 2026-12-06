@@ -256,3 +256,17 @@ These do not block Phase 1, but they block the phase named.
   interview questions.
 - Decisions go into ADRs.
 - Every phase ends with all checks green, then a stop and a written hand-off.
+
+---
+
+## 9. Progress log
+
+- **Phase 0 (6 Dec 2026):** audit and phase plan merged into `v2`.
+- **Phase 1 (6 Dec 2026):** README and docs corrected, deterministic evals labelled, ADRs
+  0007–0013 added, `CLAUDE.md` and four project skills added.
+- **Phase 2 (6 Dec 2026):** CI now uses a frozen lockfile and runs gitleaks, pip-audit,
+  Semgrep, a static-storefront ZAP baseline, axe and Lighthouse gates, agent coverage ≥90%
+  (currently 100%), complexity ≤5 and ≤100 lines per function. Finding 18 is closed except
+  for the noted scope limits: client/CMS coverage is still narrow, ZAP does not scan the CMS
+  API, and there is no real-model eval workflow yet. Gitleaks scans the current tree; the old
+  v1 history still contains findings in deleted `server/` files.

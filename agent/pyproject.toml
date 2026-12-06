@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "LangGraph shopping assistant for dionola"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "fastapi>=0.115.0,<0.116",
+  "fastapi>=0.165.0,<0.166",
   "uvicorn[standard]>=0.34.0",
   "pydantic>=2.10.0",
   "pydantic-settings>=2.7.0",
@@ -19,6 +19,8 @@ dependencies = [
 dev = [
   "pytest>=8.3.0",
   "pytest-asyncio>=0.25.0",
+  "pytest-cov>=6.0.0",
+  "pip-audit>=2.9.0",
   "respx>=0.22.0",
   "ruff>=0.9.0",
   "mypy>=1.14.0",
@@ -32,7 +34,7 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "C901", "PLR0915"]
 
 [tool.ruff.lint.mccabe]
-max-complexity = 8
+max-complexity = 5
 
 [tool.mypy]
 python_version = "3.12"
@@ -42,4 +44,15 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+addopts = "--cov=app --cov-report=term-missing --cov-fail-under=90"
+
+[tool.coverage.run]
+source = ["app"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+  "if __name__ == .__main__.:",
+]

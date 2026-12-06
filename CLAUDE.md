@@ -54,8 +54,12 @@ pnpm test
 pnpm --filter client test:coverage
 pnpm --filter cms test:coverage
 pnpm test:e2e
+pnpm test:a11y
+pnpm test:lighthouse
+pnpm check:functions
 pnpm eval:search
 pnpm eval:agent
+pnpm audit:agent
 pnpm audit --prod
 pnpm build:client
 pnpm build:cms
@@ -85,9 +89,10 @@ Target (enforced from the phase that adds each gate):
 - no new dependency without a reason and a lockfile update;
 - every new endpoint/tool has success, validation and failure tests.
 
-Current reality: client/CMS thresholds cover narrow globs; the agent has 4 tests and no
-coverage gate; CI uses `--no-frozen-lockfile` and has no security/SAST/a11y jobs. Do not claim
-a gate that is not yet in CI.
+Current reality (Phase 2): CI runs a frozen-lockfile install, gitleaks, pip-audit, Semgrep,
+ZAP on the static storefront, axe/Lighthouse, agent coverage ≥90%, complexity ≤5 and
+≤100 lines per function. Client/CMS coverage still covers narrow globs, the ZAP scan does not
+touch the CMS API, and there is no real-model eval workflow yet.
 
 ## Code map
 
