@@ -49,7 +49,7 @@ class PaymongoProvider implements PaymentProvider {
 
   async createCheckout(intent: CheckoutIntent): Promise<CheckoutSession> {
     const auth = Buffer.from(`${this.secretKey}:`).toString('base64')
-    const response = await fetch('https://api.paymongo.com/v1/checkout_sessions', {
+    const response = await fetch('https://api.paymongo.com/v2/checkout_sessions', {
       method: 'POST',
       headers: {
         Authorization: `Basic ${auth}`,

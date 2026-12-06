@@ -1,3 +1,5 @@
+import { isLalamoveConfigured, requestQuotation } from './lalamove'
+
 export type ShippingAddress = {
   recipient: string
   phone: string
@@ -8,6 +10,8 @@ export type ShippingAddress = {
   street: string
   postalCode?: string
   landmark?: string
+  lat?: string
+  lng?: string
 }
 
 export type ShippingQuote = {
@@ -39,8 +43,20 @@ export function flatRateQuote(
 export async function quoteShipping(
   subtotalCentavos: number,
   settings: StoreShippingSettings,
+  address?: ShippingAddress,
 ): Promise<ShippingQuote> {
-  // Lalamove is wired in when credentials exist; the flat rate is the deterministic fallback.
-  if (!process.env.LALAMOVE_API_KEY) return flatRateQuote(subtotalCentavos, settings)
-  return { ...flatRateQuote(subtotalCentavos, settings), provider: 'lalamove', fallback: false }
+  const fallback = flatRateQuote(subtotalCentavos, settings)
+  if (!isLalamoveConfigured() || !address) return fallback
+  try {
+    const quotation = await requestQuotation(address)
+    return {
+      provider: 'lalamove',
+      feeCentavos: quotation.feeCentavos,
+      eta: 'Same-day via Lalamove',
+      fallback: false,
+    }
+  } catch (error) {
+    console.error('[lalamove] quote failed; using the flat rate', error)
+    return fallback
+  }
 }

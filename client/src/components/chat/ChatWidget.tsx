@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
+import { Turnstile } from '@marsidev/react-turnstile'
 import { Loader2, MessageCircle, Send, X } from 'lucide-react'
 
 import { streamChat, type Citation } from '../../services/chat'
+import { captureException } from '../../lib/sentry'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 
@@ -23,12 +25,18 @@ export function ChatWidget() {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const sessionId = useRef(crypto.randomUUID())
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
 
   const send = async (event: React.FormEvent) => {
     event.preventDefault()
     const text = input.trim()
     if (!text || streaming) return
+    if (turnstileSiteKey && !turnstileToken) {
+      setError('Waiting for the security check. Try again in a moment.')
+      return
+    }
     setInput('')
     setError(null)
     setMessages((current) => [
@@ -38,11 +46,10 @@ export function ChatWidget() {
     ])
     setStreaming(true)
     let answer = ''
+    let citations: Citation[] = []
     try {
-      await streamChat(
-        text,
-        sessionId.current,
-        (delta) => {
+      await streamChat(text, sessionId.current, {
+        onDelta: (delta) => {
           answer += delta
           setMessages((current) => {
             const next = [...current]
@@ -50,20 +57,32 @@ export function ChatWidget() {
             return next
           })
         },
-        (done) => {
+        onReplace: (replacement) => {
+          answer = replacement
+          setMessages((current) => {
+            const next = [...current]
+            next[next.length - 1] = { role: 'assistant', text: answer }
+            return next
+          })
+        },
+        onCitations: (nextCitations) => {
+          citations = nextCitations
+        },
+        onDone: (done) => {
           setMessages((current) => {
             const next = [...current]
             next[next.length - 1] = {
               role: 'assistant',
               text: answer,
-              citations: done.citations,
+              citations: done.citations.length > 0 ? done.citations : citations,
               handoff: done.handoff,
             }
             return next
           })
         },
-      )
+      }, 'web', turnstileToken)
     } catch (err) {
+      captureException(err, { source: 'chat' })
       setError(err instanceof Error ? err.message : 'Assistant unavailable')
     } finally {
       setStreaming(false)
@@ -122,6 +141,14 @@ export function ChatWidget() {
               </p>
             )}
           </div>
+          {turnstileSiteKey && (
+            <Turnstile
+              siteKey={turnstileSiteKey}
+              options={{ size: 'invisible', appearance: 'interaction-only' }}
+              onSuccess={setTurnstileToken}
+              onExpire={() => setTurnstileToken(null)}
+            />
+          )}
           <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
             <Input
               value={input}

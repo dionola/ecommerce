@@ -1,5 +1,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { azureStorage } from '@payloadcms/storage-azure'
+import { gcsStorage } from '@payloadcms/storage-gcs'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
@@ -45,6 +47,18 @@ import {
   updateCartItemEndpoint,
 } from './endpoints/cartEndpoints'
 import {
+  agentCartEndpoint,
+  agentCartItemEndpoint,
+  agentCartRedirectEndpoint,
+  agentCheckoutLinkEndpoint,
+  agentHandoffEndpoint,
+  agentOrderEndpoint,
+  agentProductEndpoint,
+  agentShippingQuoteEndpoint,
+  agentStockEndpoint,
+} from './endpoints/agentEndpoints'
+import { agentIdentityEndpoint } from './endpoints/agentAuth'
+import {
   addAddressEndpoint,
   deleteAddressEndpoint,
   getAddressesEndpoint,
@@ -68,6 +82,10 @@ import {
   stripeWebhookEndpoint,
   sitemapEndpoint,
 } from './endpoints/commerceEndpoints'
+import {
+  naturalLanguageSearchEndpoint,
+  similarProductsEndpoint,
+} from './endpoints/discoveryEndpoints'
 import { healthEndpoint } from './endpoints/health'
 import { createReviewEndpoint } from './endpoints/reviewEndpoints'
 import { metaVerifyEndpoint, metaWebhookEndpoint } from './endpoints/metaEndpoints'
@@ -84,9 +102,18 @@ const mediaDriver =
   process.env.MEDIA_STORAGE ||
   (process.env.S3_BUCKET
     ? 's3'
-    : process.env.BLOB_READ_WRITE_TOKEN
-      ? 'vercel-blob'
-      : 'local')
+    : process.env.AZURE_STORAGE_CONNECTION_STRING
+      ? 'azure'
+      : process.env.GCS_BUCKET
+        ? 'gcs'
+        : process.env.BLOB_READ_WRITE_TOKEN
+          ? 'vercel-blob'
+          : 'local')
+const azureStorageBaseUrl =
+  process.env.AZURE_STORAGE_BASE_URL ||
+  (process.env.AZURE_STORAGE_ACCOUNT
+    ? `https://${process.env.AZURE_STORAGE_ACCOUNT}.blob.core.windows.net`
+    : '')
 
 export default buildConfig({
   admin: {
@@ -140,11 +167,23 @@ export default buildConfig({
     { path: '/store/cart/items/:itemId', method: 'delete', handler: removeCartItemEndpoint },
     { path: '/store/cart', method: 'delete', handler: clearCartEndpoint },
     { path: '/store/cart/merge', method: 'post', handler: mergeCartEndpoint },
+    { path: '/store/agent/identity', method: 'get', handler: agentIdentityEndpoint },
+    { path: '/store/agent/products/:slug', method: 'get', handler: agentProductEndpoint },
+    { path: '/store/agent/stock', method: 'post', handler: agentStockEndpoint },
+    { path: '/store/agent/cart', method: 'get', handler: agentCartEndpoint },
+    { path: '/store/agent/cart/items', method: 'post', handler: agentCartItemEndpoint },
+    { path: '/store/agent/cart/redirect', method: 'get', handler: agentCartRedirectEndpoint },
+    { path: '/store/agent/checkout-link', method: 'post', handler: agentCheckoutLinkEndpoint },
+    { path: '/store/agent/shipping-quote', method: 'post', handler: agentShippingQuoteEndpoint },
+    { path: '/store/agent/orders/:orderNumber', method: 'get', handler: agentOrderEndpoint },
+    { path: '/store/agent/handoff', method: 'post', handler: agentHandoffEndpoint },
     { path: '/store/wishlist', method: 'get', handler: getWishlistEndpoint },
     { path: '/store/wishlist/items', method: 'post', handler: addWishlistItemEndpoint },
     { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },
     { path: '/store/wishlist', method: 'delete', handler: clearWishlistEndpoint },
     { path: '/store/search', method: 'get', handler: searchEndpoint },
+    { path: '/store/search/nl', method: 'get', handler: naturalLanguageSearchEndpoint },
+    { path: '/store/products/:slug/similar', method: 'get', handler: similarProductsEndpoint },
     { path: '/store/image', method: 'get', handler: imageProxyEndpoint },
     { path: '/store/sitemap.xml', method: 'get', handler: sitemapEndpoint },
     { path: '/store/reviews', method: 'post', handler: createReviewEndpoint },
@@ -184,7 +223,32 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
-    ...(mediaDriver === 's3' && process.env.S3_BUCKET
+    ...(mediaDriver === 'azure' &&
+    process.env.AZURE_STORAGE_CONNECTION_STRING &&
+    azureStorageBaseUrl
+      ? [
+          azureStorage({
+            collections: { media: true },
+            connectionString: process.env.AZURE_STORAGE_CONNECTION_STRING,
+            containerName: process.env.AZURE_STORAGE_CONTAINER || 'media',
+            baseURL: azureStorageBaseUrl,
+            allowContainerCreate: true,
+            containerAccess: 'private',
+          }),
+        ]
+      : mediaDriver === 'gcs' && process.env.GCS_BUCKET
+        ? [
+            gcsStorage({
+              collections: { media: true },
+              bucket: process.env.GCS_BUCKET,
+              acl: 'Private',
+              options: {
+                projectId:
+                  process.env.GOOGLE_CLOUD_PROJECT || process.env.GCP_PROJECT,
+              },
+            }),
+          ]
+      : mediaDriver === 's3' && process.env.S3_BUCKET
       ? [
           s3Storage({
             collections: { media: true },

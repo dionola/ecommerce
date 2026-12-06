@@ -16,10 +16,20 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "test:e2e": "playwright test",
+    "test:a11y": "playwright test e2e/a11y.spec.ts",
+    "test:lighthouse": "lhci autorun --config lighthouserc.json",
+    "check:functions": "python3 scripts/check_function_length.py agent/app --max-lines 100",
     "eval:search": "node evals/search/run.mjs",
+    "eval:embeddings": "node evals/embeddings/run.mjs",
     "eval:agent": "node evals/agent/run.mjs",
+    "eval:agent:real": "EVAL_REQUIRE_REAL=1 node evals/agent/run.mjs",
+    "eval:validate": "node evals/agent/run.mjs --validate-only",
+    "eval:test": "node --test evals/lib/*.test.mjs",
+    "eval:judge": "cd agent && .venv/bin/python ../evals/judge/run.py",
+    "eval:cross-provider": "node evals/cross-provider/run.mjs",
     "dev:agent": "cd agent && .venv/bin/uvicorn app.main:app --reload --port 8002",
     "test:agent": "cd agent && .venv/bin/pytest -q",
+    "audit:agent": "cd agent && .venv/bin/pip-audit --local --progress-spinner off",
     "lint:agent": "cd agent && .venv/bin/ruff check app tests && .venv/bin/mypy --config-file mypy.ini app"
   },
   "pnpm": {
@@ -30,6 +40,7 @@
       "unrs-resolver"
     ],
     "overrides": {
+      "@babel/core": "^7.29.17",
       "browserslist": "^4.28.7",
       "cross-spawn": "^7.1.1",
       "dompurify": "^3.5.1",
@@ -40,10 +51,13 @@
       "source-map-js": "^1.2.2",
       "vite": "^7.3.7",
       "esbuild": "^0.25.0",
-      "baseline-browser-mapping": "^2.11.0"
+      "baseline-browser-mapping": "^2.11.0",
+      "uuid": "^11.1.1"
     }
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2"
   }
 }

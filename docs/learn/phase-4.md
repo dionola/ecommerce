@@ -1,5 +1,10 @@
 # Phase 4 — Agent, RAG, chat
 
+> **Status (6 Dec 2026):** this note documents the original deterministic prototype. Phase 5
+> replaced it with model-chosen tools, 10 Pydantic tools, a Postgres checkpointer, real
+> streaming and a verifier; see `docs/learn/langgraph-agent.md`. Turnstile, budgets and
+> Langfuse/Sentry remain open. See `docs/GAP_AUDIT.md`.
+
 ## What was built
 
 - FastAPI service in `agent/` with `/health`, `/chat` (SSE), `/chat/sync`, and `/route`.

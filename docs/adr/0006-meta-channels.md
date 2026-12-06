@@ -1,6 +1,6 @@
 # ADR 0006 — Meta webhooks with conversation takeover
 
-**Status:** accepted
+**Status:** accepted; implemented in Phase 9
 
 ## Context
 
@@ -19,8 +19,18 @@ of order, and staff need to take over a conversation without the bot talking ove
 - Local runs log sends when no Page token exists; the same handler uses the Graph API when
   configured.
 
-Production replaces the synchronous local processing with API Gateway → SQS → worker so
-bursts are buffered and retried.
+The target replaces the synchronous local processing with an SQS queue and worker (an API
+Gateway front door is optional) so bursts are buffered and retried.
+
+## Phase 9 implementation
+
+- Graph API `v27.0`; the Page token is sent as `Authorization: Bearer`, not in the query.
+- The webhook creates a `webhook-events` row and publishes to SQS when `WEBHOOK_QUEUE_URL` is
+  set; otherwise it processes inline. `cms/src/channels/worker.ts` is the queue consumer.
+- Page-inbox echoes are handled: a new human message moves the conversation to `handoff`;
+  bot echoes are ignored by their recorded message id.
+- The queue message is a small JSON event, not the raw Meta body; the normalized event stays
+  in the `webhook-events` payload for audit.
 
 ## Consequences
 

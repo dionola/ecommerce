@@ -1,0 +1,7 @@
+{
+  "generatedAt": "2026-12-06T07:15:32.087607+00:00",
+  "mode": "skipped",
+  "input": "/Users/stephen/ecommerce/evals/results/latest-agent.json",
+  "promptVersion": "judge-v1",
+  "reason": "input is a mock or skipped run; a real-model agent run is required"
+}

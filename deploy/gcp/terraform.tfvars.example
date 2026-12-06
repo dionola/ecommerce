@@ -1,0 +1,19 @@
+project_id  = "your-gcp-project"
+region      = "asia-southeast1"
+prefix      = "dionola"
+environment = "startup"
+
+# Use the Artifact Registry paths, or override with full image names.
+artifact_repository = "dionola"
+image_tag           = "latest"
+
+# Set after the first deploy, then apply again.
+client_public_url = "https://your-project.web.app"
+cms_public_url    = ""
+agent_public_url  = "https://agent.example.com"
+
+database_tier = "db-f1-micro"
+vertex_model  = "google/gemini-3.5-flash-lite"
+
+enable_model_armor    = true
+model_armor_location  = "asia-southeast1"
