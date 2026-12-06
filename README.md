@@ -3,9 +3,9 @@
 [![CI](https://github.com/dionola/ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/dionola/ecommerce/actions/workflows/ci.yml)
 
 A Philippine home-goods commerce platform: a React storefront, Payload CMS, guest checkout,
-promo codes, COD and mock/live payment adapters, Lalamove/flat-rate delivery, hybrid
-English/Taglish search, product reviews, PDF receipts, and a LangGraph shopping assistant for
-the web, Messenger and Instagram.
+promo codes, COD and mock/live payment adapters, Lalamove/flat-rate delivery, English/Taglish
+search, product reviews, PDF receipts, and a LangGraph assistant service used by the web
+widget and the Meta webhook prototype.
 
 The catalog is the recovered **v1 dionola catalog**: 897 products, 57 categories and 2,623
 working legacy image URLs. The admin dashboard also has 20 historical orders imported with
@@ -13,8 +13,13 @@ anonymized customer data.
 
 ![Guest checkout demo](docs/assets/demo.gif)
 
-> **Status:** Phases 1–6 are implemented and tested locally. The two live deployments and
-> live payment/delivery/Meta credentials are pending external accounts.
+> **Status (6 December 2026, `main` @ `ac2f2c4`):** the commerce core runs locally and is
+> covered by unit and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com` still
+> serves the v1 static store (S3 + CloudFront). The assistant is a deterministic prototype,
+> not the target agent: keyword routing, 3 of 10 tools, template answers, in-memory memory and
+> simulated streaming. Every eval number in this README is a deterministic regression number,
+> not a real-model result. See [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) for the verified gap list
+> and phase plan.
 
 ## Contents
 
@@ -88,6 +93,10 @@ flowchart LR
   C -->|job trigger| F
 ```
 
+This is the **local architecture today**. The model-driven agent, real embeddings, queue
+worker, Postgres checkpointer and four deploy targets are the v2 target; they are not built
+yet. The agent's tools call the CMS, but the current router decides which tool runs.
+
 The CMS owns every write. The storefront uses Payload's REST API for public content and
 custom `/api/store/*` endpoints for carts, wishlists, checkout, orders and customer sessions.
 Admin users authenticate with Payload. Customers use a separate signed, HttpOnly cookie
@@ -116,14 +125,16 @@ cms/                    Payload 3 + Next.js admin and API
   src/collections/      Products, orders, carts, customers, reviews, content
   src/endpoints/        Store API and webhooks
   src/commerce/         Checkout, payments, delivery, receipts, refunds, reorder
-  src/search/           FTS/trigram/vector index and ranking
+  src/search/           FTS/trigram/hash-vector index and ranking (real embeddings are v2)
   src/seed/             Demo seed, v1 import, fixture import, maintenance scripts
   src/migrations/       Committed Postgres migrations
-agent/                  Python 3.12 FastAPI + LangGraph assistant
-infra/                  AWS CDK: agent Lambda, S3, SQS, alarms
+agent/                  Python 3.12 FastAPI + LangGraph deterministic prototype
+infra/                  AWS CDK: agent Lambda, S3, SQS, alarms (no storefront/CMS/DNS IaC yet)
 evals/                  Search and agent datasets/results
 e2e/                    Playwright end-to-end flows
-docs/                   Setup, deploy, architecture, ADRs and learning notes
+docs/                   Setup, deploy, architecture, ADRs, gap audit and learning notes
+.claude/skills/         Project skills: add-tool, add-eval-case, add-endpoint, add-deploy-target
+CLAUDE.md               Working agreement and project skills for AI-assisted changes
 PLAN.md                 Product plan, phases and acceptance criteria
 ```
 
@@ -147,13 +158,16 @@ PLAN.md                 Product plan, phases and acceptance criteria
 ### Catalog and search
 
 - 897 imported products across 57 categories with variants, prices and stock.
-- FTS (`tsvector`), trigram and 1024-dimensional vector candidates fused with Reciprocal Rank
-  Fusion, then reranked with exact/whole-word title boosts.
+- FTS (`tsvector`), trigram and a 1024-dimensional **local hash vector** fused with Reciprocal
+  Rank Fusion, then reranked with exact/whole-word title boosts. The vector half is a hashed
+  bag of words, so it is not semantic yet.
 - Taglish synonyms (`kandila`, `kumot`, `baso`, `plato`, `ilaw`, etc.), typo corrections and
   material queries.
 - Prefix-aware relevance filtering so nonsense queries return an empty state instead of
   unrelated products.
-- 70-query regression eval scored against product titles.
+- A 70-query deterministic regression eval scored against product titles. Hybrid and
+  FTS-only both score 1.00, so this dataset does not separate them (see
+  [Testing and evals](#testing-and-evals)).
 
 ### Cart, checkout and orders
 
@@ -178,27 +192,34 @@ PLAN.md                 Product plan, phases and acceptance criteria
 
 ### Shopping assistant and channels
 
-- FastAPI + LangGraph assistant with product search, policy RAG citations, order status,
-  checkout links, handoff and a streaming web widget.
-- Deterministic local routing/templates when Bedrock is not configured; Bedrock + Titan
-  adapters when credentials are present.
-- Optional Langfuse tracing.
-- Signed Meta webhook handling for Messenger/Instagram, with the CDK queue/worker path for
-  production bursts.
+- FastAPI + LangGraph service with `/health`, `/chat` (SSE), `/chat/sync` and `/route`.
+- **Current prototype:** keyword routing, 3 tools (`search_products`, `answer_faq`,
+  `get_order_status`), template answers and a checkout-link stub. The model does not choose
+  tools.
+- Bedrock is used only to paraphrase the top FAQ hit, and only when `BEDROCK_MODEL_ID` is set
+  and `USE_MOCK_LLM=false`. Failures silently fall back to the template.
+- Memory is an in-process deque. It is lost on restart and is not sent to the model.
+- `/chat` streams by splitting the finished answer into words; this is not model token
+  streaming.
+- Langfuse and Sentry are named in the plan but are not wired.
+- The Meta webhook is signature-verified and idempotent, but it calls the agent synchronously.
+  The CDK SQS queue and DLQ exist and are not used by the CMS yet.
+- Messenger, Instagram, PayMongo, Lalamove and Resend have not been exercised against real
+  sandbox accounts.
 
 ## Tech stack
 
 | Area | Technology |
 | --- | --- |
 | Storefront | React 19, Vite 7, TypeScript, Tailwind 4, Radix UI |
-| CMS/API | Payload 3, Next.js 16, PostgreSQL 18, pgvector |
+| CMS/API | Payload 3, Next.js 16, PostgreSQL with pgvector (CI uses 17) |
 | Media | Local files, Vercel Blob or S3 |
-| Search | PostgreSQL FTS + `pg_trgm` + pgvector, local hash embeddings (Titan-ready) |
+| Search | PostgreSQL FTS + `pg_trgm` + pgvector, local hash embeddings (not semantic yet) |
 | Payments | PayMongo primary, Stripe secondary, COD, mock mode locally |
 | Delivery | Lalamove adapter with flat-rate fallback |
-| Agent | Python 3.12, FastAPI, LangGraph, optional Bedrock/Langfuse |
-| Infrastructure | AWS CDK v2, Lambda container, API Gateway, SQS, S3, CloudWatch |
-| Testing | Vitest, Playwright, pytest, ruff, mypy, `pnpm audit` |
+| Agent | Python 3.12, FastAPI, LangGraph; deterministic router/templates today |
+| Infrastructure | AWS CDK v2 for the agent Lambda, Function URL, SQS, S3, CloudWatch; storefront/CMS/DNS IaC not built yet |
+| Testing | Vitest, Playwright, pytest, ruff, mypy, `pnpm audit` (no agent coverage gate yet) |
 
 ## Quick start
 
@@ -206,7 +227,7 @@ PLAN.md                 Product plan, phases and acceptance criteria
 
 - Node 22 (`nvm use`)
 - pnpm 10 (`corepack enable && corepack prepare pnpm@10.27.0 --activate`)
-- PostgreSQL 18 with pgvector
+- PostgreSQL 17 or 18 with pgvector
 - Python 3.12 for the assistant (optional for storefront/admin work)
 - A Google OAuth web client if you want real sign-in (optional locally)
 
@@ -346,10 +367,10 @@ Open `http://localhost:3000/admin` for Payload.
 | --- | --- |
 | `CMS_URL` | CMS base URL |
 | `CLIENT_URL` | Storefront URL used in checkout links |
-| `USE_MOCK_LLM` | `true` for deterministic local responses |
-| `BEDROCK_MODEL_ID` | Bedrock model when mock mode is off |
-| `AWS_REGION` | Bedrock/SES region |
-| `LANGFUSE_*` | Optional tracing |
+| `USE_MOCK_LLM` | `true` (default) keeps deterministic template answers |
+| `BEDROCK_MODEL_ID` | Bedrock model when mock mode is off; unset by default |
+| `AWS_REGION` | Bedrock region |
+| `LANGFUSE_*` | Declared, not wired yet |
 
 Do not commit `.env` files. Use the hosting platform's secret manager for production.
 
@@ -440,8 +461,12 @@ and a final rerank boosts exact and whole-word title matches. Query normalizatio
 Taglish synonyms and a small typo-correction map. Results without a real query-token match
 are discarded so nonsense queries return the empty state.
 
-Embedding generation is deterministic and local by default. Set a Bedrock/Titan model version
-and provider to swap in hosted embeddings without changing the search contract.
+Embedding generation is deterministic and local: a 1024-dimensional hashed bag of words
+(`local-hash-v1:1024`). It is cheap and offline, but it is **not semantic**. The adapter is
+isolated in `cms/src/search/embedding.ts`; real embeddings (Titan v2 or a multilingual model),
+per-chunk model versions, reindexing and an optional reranker are the v2 target and are not
+implemented. Policy RAG uses vector KNN only (`ragSearch`), so its current quality is bounded
+by that hash embedding.
 
 ## Shopping assistant
 
@@ -449,15 +474,23 @@ The FastAPI/LangGraph service exposes:
 
 - `GET /health`
 - `POST /chat/sync`
-- `POST /chat` (SSE streaming)
-- `POST /route`
+- `POST /chat` (SSE framing, simulated token stream)
+- `POST /route` (keyword intent, kept for the deterministic eval and tests)
 
-It uses CMS search and policy retrieval, returns citations, can look up order status, can
-produce checkout links, and hands off to a human when requested. Local mode uses deterministic
-routing and template answers. Bedrock and Langfuse are optional.
+**What it actually does today:** `router.py` classifies the message with substring matching.
+`graph.py` then calls one of three tools, formats a template answer, and optionally asks
+Bedrock to paraphrase the top FAQ hit. `create_checkout_link` returns a bare `/checkout` URL
+and is not wired into the graph. Memory is a process-local deque. The output guard blocks card
+numbers but does not verify prices or stock against tool results.
 
-Meta webhooks are signature-verified and recorded. The CDK stack provides the SQS queue,
-DLQ, worker path, S3 bucket and alarms needed for production Messenger/Instagram traffic.
+There is no model-chosen tool use, no provider fallback, no Postgres checkpointer, no real
+token streaming, no Turnstile, no daily budget, no kill switch and no Langfuse/Sentry
+integration yet. Those are the v2 target; the verified gap list is in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
+
+Meta webhooks are signature-verified and recorded. The CMS handler calls the agent inside the
+webhook request and sends with the page token in the URL. The CDK stack provides an SQS queue,
+DLQ, S3 bucket and alarms, but the CMS does not enqueue to them yet.
 
 ## Testing and evals
 
@@ -471,8 +504,10 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-Current local suite: 28 client tests, 22 CMS tests and 4 agent tests. Coverage thresholds are
-enforced for shared money, order-token, shipping and client utility logic.
+The client and CMS suites are broad; the agent has **4 pytest tests**. Coverage thresholds
+are enforced only for shared client utilities, CMS libs and three commerce modules. There is
+no project-wide coverage gate and no agent coverage gate yet — the target is ≥90% on the
+changed surface, with explicit exclusions.
 
 ### End-to-end tests
 
@@ -494,25 +529,32 @@ Playwright starts the CMS and storefront itself. The 9 flows cover:
 
 Use `pnpm --dir cms stock:reset` if a run is interrupted mid-order.
 
-### Search eval
+### Search eval (deterministic regression)
 
 ```bash
 pnpm eval:search
 ```
 
+**Label: deterministic regression, 70 cases, local hash embedding, no model calls.**
+
 | Mode | Recall@5 | MRR | Top-1 |
 | --- | ---: | ---: | ---: |
-| Hybrid (FTS + trigram + vector, RRF) | 1.00 | 1.00 | 1.00 |
+| Hybrid (FTS + trigram + hash vector, RRF) | 1.00 | 1.00 | 1.00 |
 | FTS only | 1.00 | 1.00 | 1.00 |
 
 The dataset is `evals/search/dataset.json`; results are written under `evals/results/`.
+Both modes score 1.00, so this dataset cannot tell hybrid from FTS. The "FTS only" baseline
+also receives the Taglish synonym and typo normalisation, which makes the comparison weaker
+still. Hard paraphrase/Taglish/typo cases where FTS fails are a v2 task.
 
-### Agent eval
+### Agent eval (deterministic prototype)
 
 ```bash
 pnpm dev:agent     # in another terminal
 pnpm eval:agent
 ```
+
+**Label: deterministic prototype, 8 RAG cases + 20 tool cases, no real model, no judge.**
 
 | Metric | Result |
 | --- | ---: |
@@ -520,14 +562,28 @@ pnpm eval:agent
 | RAG groundedness | 1.00 |
 | Tool-choice accuracy | 1.00 |
 
+These are proxies, not production quality:
+
+- "Groundedness" = a non-empty answer, a citation, and confidence ≥ 0.15.
+- "Tool-choice accuracy" measures the keyword router through `/route`, not actual tool calls.
+- The datasets are below the ≥30 RAG / ≥30 tool target and have no multi-turn, injection or
+  cross-provider coverage.
+
+The v2 target replaces this with an LLM judge, real tool-call accuracy, p95/₱ per conversation,
+and results versioned by model, prompt and dataset.
+
 ### CI
 
-GitHub Actions runs three jobs:
+GitHub Actions currently runs three jobs:
 
 - `agent`: ruff, mypy, pytest.
 - `search-evals`: Postgres + migrations + fixture import + seed + search/agent evals + the
   Playwright suite.
 - `verify`: `pnpm audit --prod`, lint, typecheck, coverage, client and CMS builds.
+
+**Not in CI yet:** frozen lockfile install, gitleaks, pip-audit, Semgrep, ZAP baseline,
+axe/Lighthouse, project-wide coverage, complexity ≤5, ≤100 lines per function, and any
+real-model eval. Those are Phase 2 and Phase 7 work.
 
 ## Maintenance commands
 
@@ -549,25 +605,32 @@ schema change, generate and commit both the migration `.ts` and `.json` files.
 
 ## Deployment
 
-Two profiles share one codebase; see [docs/deploy.md](docs/deploy.md) for the full matrix.
+**Status: target, not built.** There are no `deploy/` folders yet. `infra/` contains only the
+agent stack (Lambda container, streaming Function URL, S3 bucket, SQS/DLQ, three CloudWatch
+alarms). There is no Amplify, Aurora, CMS, media or DNS infrastructure, and no v2 environment
+is live. The four-target plan and cost envelope are in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
-### Standard: Vercel + Neon + AWS Lambda agent
+| Target | Storefront | CMS + agent | Database | Media / queue | LLM + safety |
+| --- | --- | --- | --- | --- | --- |
+| AWS (live target) | Amplify Hosting | Payload on Amplify SSR; agent on Lambda Function URL | Aurora Serverless v2, scale to 0 | S3 / SQS | Bedrock + Guardrails |
+| Startup | Cloudflare Pages | Payload on Vercel; agent on Vercel Python | Neon free | R2 / Postgres jobs | Bedrock by default |
+| Azure | Static Web Apps | Container Apps | Postgres Flexible B1ms | Blob / Storage Queue | Azure OpenAI + Content Safety |
+| GCP | Firebase Hosting | Cloud Run | Cloud SQL smallest tier | GCS / Pub/Sub | Vertex AI + safety settings |
 
-- Client and CMS as separate Vercel projects.
-- Neon Postgres with pgvector.
-- Vercel Blob for media (`MEDIA_STORAGE=vercel-blob`).
-- Agent on Lambda behind a streaming Function URL.
-- Resend for email.
+AWS specifics that the build must prove, not assume:
 
-### AWS serverless: Amplify + S3 + Lambda
+- Payload on Amplify SSR needs a spike (bundle size, Node runtime, cold start). The fallback
+  is the same Lambda container + Web Adapter pattern as the agent.
+- Aurora only pauses with no connections. Use a tiny pool, lazy reservation expiry, no
+  DB-touching health checks, and SQS for webhooks/embedding jobs.
+- Amplify compute is outside a VPC. The proposed path is a TLS public endpoint with a
+  security group and strong credentials (no NAT Gateway, no RDS Proxy); this needs an ADR
+  before deployment.
+- The Lambda Web Adapter needs `AWS_LWA_INVOKE_MODE=response_stream` to match the Function
+  URL's streaming mode. It is missing today.
 
-- Amplify Hosting for the client and CMS.
-- Amplify Postgres spike, falling back to Neon if direct connections/pgvector fail.
-- S3 media adapter (`MEDIA_STORAGE=s3`).
-- CDK stack for the agent Lambda, S3, SQS/DLQ and alarms.
-- SES can replace Resend behind the notification interface.
-
-Release checklist:
+The release checklist is the target gate; not every command exists yet:
 
 ```bash
 pnpm lint
@@ -593,7 +656,10 @@ pnpm audit --prod
   rejects responses over 10 MB.
 - Admin access is role-gated; customer records are admin-only and public reviews expose only a display name.
 - Mock auth and mock payments are disabled by environment in production.
-- `pnpm audit --prod` is part of CI and currently reports no known vulnerabilities.
+- `pnpm audit --prod` runs in CI; treat the result as a snapshot, not a guarantee.
+- **Not yet implemented:** Turnstile, WAF, Postgres-backed rate limits, a daily AI token
+  budget, a kill switch, an agent price/stock verifier and provider safety layers. The current
+  rate limit is in-memory and applies only to `/chat`.
 - Never commit `.env` files or provider secrets. Rotate any credential that has been shared
   outside the deployment secret store before going live.
 
@@ -612,25 +678,63 @@ pnpm audit --prod
 
 ## Known limitations
 
-- Live deployments are pending Vercel/AWS credentials.
-- The catalog images still depend on H&M’s CDN through the proxy; production should copy
-  them to Blob/S3. A few products with no surviving URL use the local placeholder.
-- Live PayMongo, Lalamove, Meta and Resend credentials have not been exercised; local flows
-  use mocks/signed test webhooks.
-- SES email is not implemented yet; Resend or console output is used.
-- Accessibility/Lighthouse gates, Sentry alerting and `gitleaks`/`pip-audit` CI steps remain
-  open from the Phase 6 checklist.
+These are verified gaps, not a wish list. The detailed evidence is in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
+
+**Deployment and honesty**
+
+- v2 is not deployed. `ecommerce.dionola.com` still serves the v1 static store.
+- There is no storefront, CMS, Aurora, media or DNS infrastructure. `infra/` only builds the
+  agent Lambda, S3 bucket, SQS/DLQ and three alarms.
+- The agent stack is not deployable as-is: no Bedrock IAM, a reserved `AWS_REGION` env var,
+  no `BEDROCK_MODEL_ID`, no Lambda Web Adapter streaming mode, no budget alarm and no custom
+  domain.
+- The `v2.0.0` tag, final recording and four-target comparison are pending.
+
+**Assistant**
+
+- Keyword routing, not model-chosen tools. `cod` matches inside "code"; the model never picks
+  a tool.
+- 3 of the 10 target tools exist. `create_checkout_link` is a stub and is unused.
+- Product and order answers are templates. Bedrock only paraphrases the top FAQ hit, and a
+  failure silently becomes a template.
+- Memory is an in-process deque, lost on restart and never sent to the model.
+- Streaming is simulated by splitting the finished answer into words.
+- No Postgres checkpointer, turn/token budget, provider fallback, price/stock verifier,
+  Turnstile, Postgres rate limit or kill switch.
+- Langfuse and Sentry are not wired.
+
+**Search and evals**
+
+- The vector half of hybrid search is a hashed bag of words, not a semantic embedding.
+  Policy RAG uses that vector only.
+- The 70-case search eval scores both hybrid and FTS at 1.00, so it cannot separate them.
+- The agent eval has 8 RAG and 20 tool cases, uses proxy metrics and measures `/route`, not
+  actual tool calls. No real-model run, LLM judge, latency or PHP cost exists yet.
+- Coverage thresholds cover narrow globs only; the agent has no coverage gate.
+
+**Channels, commerce and content**
+
+- The Meta webhook calls the agent synchronously and puts the page token in the URL. The SQS
+  queue/DLQ is not used. Graph API is pinned to `v21.0`.
+- Messenger, Instagram, PayMongo, Lalamove and Resend have not run against real sandbox
+  accounts.
+- Catalog images still depend on H&M's CDN through the proxy; copying them to Blob/S3 remains
+  the durable fix. A few products use the local placeholder.
 - Real customer PII was deliberately not imported; only anonymized order/customer records
-  exist in v2.
-- The `v2.0.0` tag and final deployed recording are pending.
-- The AWS Amplify Postgres spike still needs to be run in the target account.
+  exist.
+- Accessibility/Lighthouse, gitleaks, pip-audit, Semgrep and ZAP are not in CI yet.
+- The AWS Amplify SSR and Aurora connectivity spikes still need to be run in the target
+  account.
 
 ## Further documentation
 
+- [Gap audit and phase plan](docs/GAP_AUDIT.md)
 - [Product plan and acceptance criteria](PLAN.md)
+- [Working agreement for AI-assisted changes](CLAUDE.md)
 - [Local setup](docs/setup.md)
 - [Architecture](docs/architecture.md)
-- [Deployment profiles](docs/deploy.md)
+- [Deployment profiles (target)](docs/deploy.md)
 - [v1 audit](docs/audit-v1.md)
 - [ADRs](docs/adr/)
 - [Facebook Page guide](docs/facebook-page-guide.md)

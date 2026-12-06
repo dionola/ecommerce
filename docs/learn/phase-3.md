@@ -1,5 +1,10 @@
 # Phase 3 — Hybrid search and embeddings
 
+> **Status (6 Dec 2026):** the plumbing exists, but the vector is a local hash
+> (`local-hash-v1:1024`), not a semantic model. The 70-case eval scores hybrid and FTS-only at
+> 1.00, so it cannot separate them. Real embeddings and the hard cases are v2 work; see
+> `docs/GAP_AUDIT.md`.
+
 ## What was built
 
 - `search.content_chunks` in a dedicated Postgres schema, with `vector(1024)`, HNSW cosine
@@ -12,7 +17,7 @@
 - One `/api/store/search` API used by the storefront (and later the agent), with FTS,
   trigram, vector KNN and Reciprocal Rank Fusion.
 - Taglish synonym expansion (`baso → mug`, `kumot → blanket`, `regalo → gift`, etc.).
-- A 50-query evaluation dataset, runner and committed results.
+- A 70-query evaluation dataset, runner and committed results.
 
 ## Key code paths
 

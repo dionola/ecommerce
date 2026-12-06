@@ -1,6 +1,6 @@
 # ADR 0004 — Hybrid search in Postgres
 
-**Status:** accepted
+**Status:** accepted; amended by ADR 0008 (real embeddings)
 
 ## Context
 

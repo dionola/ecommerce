@@ -19,8 +19,8 @@ of order, and staff need to take over a conversation without the bot talking ove
 - Local runs log sends when no Page token exists; the same handler uses the Graph API when
   configured.
 
-Production replaces the synchronous local processing with API Gateway → SQS → worker so
-bursts are buffered and retried.
+The target replaces the synchronous local processing with an SQS queue and worker (an API
+Gateway front door is optional) so bursts are buffered and retried.
 
 ## Consequences
 
