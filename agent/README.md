@@ -1,9 +1,10 @@
 # dionola agent
 
-FastAPI + LangGraph shopping assistant. Local mode uses a deterministic mock provider, keyword
-routing and template answers, so it runs without cloud credentials. The provider layer can
-call Bedrock, Azure OpenAI/Foundry, Vertex AI or OpenAI; the model-chosen tool loop is the v2
-target (Phase 5).
+FastAPI + LangGraph shopping assistant. The model chooses from 10 Pydantic tools; the graph
+runs `guardrail → agent ⇄ tools → verifier`. A Postgres LangGraph checkpointer stores memory
+per `channel:user` with turn and token budgets. The provider layer can call Bedrock, Azure
+OpenAI/Foundry, Vertex AI or OpenAI. Local mode uses a deterministic mock provider, so it runs
+without cloud credentials.
 
 ```bash
 cd agent
@@ -16,6 +17,22 @@ uvicorn app.main:app --reload --port 8002
 ```
 
 Endpoints: `GET /health`, `POST /chat/sync`, `POST /chat` (SSE), `POST /route`.
+Identity is a signed agent token from the CMS; the model never chooses `customer_id`.
+
+## Tools
+
+`search_products`, `get_product`, `check_stock`, `add_to_cart`, `get_cart`,
+`create_checkout_link`, `get_delivery_quote`, `get_order_status`, `answer_faq`,
+`handoff_to_human`. All inputs are Pydantic models with `extra=forbid`. The tools call the CMS
+internal `/api/store/agent/*` API with `AGENT_SERVICE_TOKEN` and server-injected
+`x-agent-channel`, `x-agent-user-id` and `x-agent-customer-id` headers.
+
+## Memory and budgets
+
+Set `CHECKPOINT_DATABASE_URL` to the CMS Postgres database to use `AsyncPostgresSaver`; the
+agent creates its checkpoint tables on startup. If it is empty or unavailable, it falls back to
+in-memory memory and logs the fallback. `MAX_TURNS` and `MAX_TOKENS_PER_THREAD` bound a
+conversation.
 
 ## Provider configuration
 
@@ -40,7 +57,7 @@ in `/health` under `provider.errors`.
 ## Tests
 
 ```bash
-pytest -q                    # 109 tests, coverage gate >= 90% (currently ~98%)
+pytest -q                    # 114 tests, coverage gate >= 90% (currently ~96.8%)
 ruff check app tests
 mypy --config-file mypy.ini app
 python ../scripts/check_function_length.py app

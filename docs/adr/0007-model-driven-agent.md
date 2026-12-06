@@ -1,6 +1,6 @@
 # ADR 0007 — The model chooses tools; the router becomes a test double
 
-**Status:** accepted (target; supersedes ADR 0005)
+**Status:** accepted; implemented in Phase 5 (see ADR 0015); supersedes ADR 0005
 **Date:** 6 December 2026
 
 ## Context

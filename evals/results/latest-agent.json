@@ -1,81 +1,18 @@
 {
-  "generatedAt": "2026-12-04T20:49:31.260Z",
+  "generatedAt": "2026-12-06T06:40:21.977Z",
+  "mock": true,
   "rag": {
-    "cases": 8,
-    "citationAccuracy": 1,
-    "groundedness": 1
+    "cases": 0,
+    "citationAccuracy": null,
+    "groundedness": null,
+    "skipped": "mock_llm: real-model RAG eval is Phase 7"
   },
   "tools": {
     "cases": 20,
     "accuracy": 1
   },
   "details": {
-    "rag": [
-      {
-        "query": "How long is shipping to Cebu?",
-        "citationIncludes": "delivery",
-        "citation": "How long does delivery take?",
-        "confidence": 0.19316712362506627,
-        "citationHit": true,
-        "grounded": true
-      },
-      {
-        "query": "Do you accept cash on delivery?",
-        "citationIncludes": "COD",
-        "citation": "Do you accept COD?",
-        "confidence": 0.6250202842166184,
-        "citationHit": true,
-        "grounded": true
-      },
-      {
-        "query": "Can I return an item?",
-        "citationIncludes": "return",
-        "citation": "Can I return an item?",
-        "confidence": 0.560112292898342,
-        "citationHit": true,
-        "grounded": true
-      },
-      {
-        "query": "Do you ship outside the Philippines?",
-        "citationIncludes": "outside",
-        "citation": "Do you ship outside the Philippines?",
-        "confidence": 0.7592567315784444,
-        "citationHit": true,
-        "grounded": true
-      },
-      {
-        "query": "What is the shipping policy?",
-        "citationIncludes": "shipping",
-        "citation": "Shipping",
-        "confidence": 0.1946247046032049,
-        "citationHit": true,
-        "grounded": true
-      },
-      {
-        "query": "What is your privacy policy?",
-        "citationIncludes": "Privacy",
-        "citation": "Privacy Policy",
-        "confidence": 0.4287466448931936,
-        "citationHit": true,
-        "grounded": true
-      },
-      {
-        "query": "Ilang araw ang delivery sa probinsya?",
-        "citationIncludes": "delivery",
-        "citation": "How long does delivery take?",
-        "confidence": 0.29204088897113545,
-        "citationHit": true,
-        "grounded": true
-      },
-      {
-        "query": "Pwede ba mag return ng item?",
-        "citationIncludes": "return",
-        "citation": "Can I return an item?",
-        "confidence": 0.242535518509569,
-        "citationHit": true,
-        "grounded": true
-      }
-    ],
+    "rag": [],
     "tools": [
       {
         "query": "Show me abaca baskets",

@@ -57,7 +57,11 @@ async function sendMetaMessage(token: string, recipientId: string, text: string)
   if (!response.ok) throw new Error(`Meta send failed (${response.status})`)
 }
 
-async function agentReply(text: string, sessionId: string): Promise<{
+async function agentReply(
+  text: string,
+  sessionId: string,
+  channel: 'messenger' | 'instagram',
+): Promise<{
   answer: string
   handoff: boolean
 }> {
@@ -66,7 +70,7 @@ async function agentReply(text: string, sessionId: string): Promise<{
     const response = await fetch(`${base}/chat/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text, session_id: sessionId }),
+      body: JSON.stringify({ message: text, session_id: sessionId, channel }),
     })
     if (!response.ok) throw new Error(`agent ${response.status}`)
     const body = (await response.json()) as { answer?: string; handoff?: boolean }
@@ -183,7 +187,7 @@ export async function handleMetaWebhook(
           })) as unknown as Record<string, unknown>)
 
       if (conversation.status === 'handoff') continue
-      const reply = await agentReply(text, `${channel}:${event.sender.id}`)
+      const reply = await agentReply(text, event.sender.id, channel)
       const outbound = [
         ...inbound,
         {

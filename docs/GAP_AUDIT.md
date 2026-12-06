@@ -281,3 +281,11 @@ These do not block Phase 1, but they block the phase named.
   FTS (FTS MRR 0.9000 vs hybrid 0.8892), so the hash vector still has not earned its place.
   Titan/Cohere comparison is pending credentials. Rerank 3.5 is not available in
   `ap-southeast-1`, so it stays off by default.
+- **Phase 5 (6 Dec 2026):** replaced the keyword router with a model-chosen-tool LangGraph
+  (`guardrail → agent ⇄ tools → verifier`), 10 Pydantic tools, a Postgres checkpointer keyed
+  by `channel:user`, turn/token budgets, real provider streaming with citations first, a
+  price/stock verifier, and a CMS-signed customer identity. Added the CMS internal
+  `/api/store/agent/*` API. The mock provider does not choose tools, so the RAG agent eval is
+  skipped until the real-model eval in Phase 7. Findings 4, 5, 8 and 9 are closed; the
+  output verifier closes half of finding 10, while provider safety and abuse controls remain
+  Phase 6.

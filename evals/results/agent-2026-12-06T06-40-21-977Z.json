@@ -1,0 +1,139 @@
+{
+  "generatedAt": "2026-12-06T06:40:21.977Z",
+  "mock": true,
+  "rag": {
+    "cases": 0,
+    "citationAccuracy": null,
+    "groundedness": null,
+    "skipped": "mock_llm: real-model RAG eval is Phase 7"
+  },
+  "tools": {
+    "cases": 20,
+    "accuracy": 1
+  },
+  "details": {
+    "rag": [],
+    "tools": [
+      {
+        "query": "Show me abaca baskets",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "I need a gift under 1000",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "Do you have capiz lamps?",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "How long is shipping to Cebu?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Do you accept GCash?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "What is the return policy?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Do you ship outside the Philippines?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Where is my order TDH-20261204-ABCD?",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "Track my order",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "Can I cancel my order?",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "I want to talk to a human",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      },
+      {
+        "query": "Connect me to support",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      },
+      {
+        "query": "Kausap ko ang tao",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      },
+      {
+        "query": "Magkano ang abaca basket?",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "May stock ba ang ceramic mug?",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "Pwede ba mag return?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "Nasaan na ang order ko?",
+        "intent": "order_status",
+        "predicted": "order_status",
+        "correct": true
+      },
+      {
+        "query": "Saan pwede magbayad ng COD?",
+        "intent": "faq",
+        "predicted": "faq",
+        "correct": true
+      },
+      {
+        "query": "I want a woven placemat",
+        "intent": "browse",
+        "predicted": "browse",
+        "correct": true
+      },
+      {
+        "query": "Talk to a representative",
+        "intent": "handoff",
+        "predicted": "handoff",
+        "correct": true
+      }
+    ]
+  }
+}

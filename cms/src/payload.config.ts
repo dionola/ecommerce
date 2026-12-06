@@ -45,6 +45,18 @@ import {
   updateCartItemEndpoint,
 } from './endpoints/cartEndpoints'
 import {
+  agentCartEndpoint,
+  agentCartItemEndpoint,
+  agentCartRedirectEndpoint,
+  agentCheckoutLinkEndpoint,
+  agentHandoffEndpoint,
+  agentOrderEndpoint,
+  agentProductEndpoint,
+  agentShippingQuoteEndpoint,
+  agentStockEndpoint,
+} from './endpoints/agentEndpoints'
+import { agentIdentityEndpoint } from './endpoints/agentAuth'
+import {
   addAddressEndpoint,
   deleteAddressEndpoint,
   getAddressesEndpoint,
@@ -140,6 +152,16 @@ export default buildConfig({
     { path: '/store/cart/items/:itemId', method: 'delete', handler: removeCartItemEndpoint },
     { path: '/store/cart', method: 'delete', handler: clearCartEndpoint },
     { path: '/store/cart/merge', method: 'post', handler: mergeCartEndpoint },
+    { path: '/store/agent/identity', method: 'get', handler: agentIdentityEndpoint },
+    { path: '/store/agent/products/:slug', method: 'get', handler: agentProductEndpoint },
+    { path: '/store/agent/stock', method: 'post', handler: agentStockEndpoint },
+    { path: '/store/agent/cart', method: 'get', handler: agentCartEndpoint },
+    { path: '/store/agent/cart/items', method: 'post', handler: agentCartItemEndpoint },
+    { path: '/store/agent/cart/redirect', method: 'get', handler: agentCartRedirectEndpoint },
+    { path: '/store/agent/checkout-link', method: 'post', handler: agentCheckoutLinkEndpoint },
+    { path: '/store/agent/shipping-quote', method: 'post', handler: agentShippingQuoteEndpoint },
+    { path: '/store/agent/orders/:orderNumber', method: 'get', handler: agentOrderEndpoint },
+    { path: '/store/agent/handoff', method: 'post', handler: agentHandoffEndpoint },
     { path: '/store/wishlist', method: 'get', handler: getWishlistEndpoint },
     { path: '/store/wishlist/items', method: 'post', handler: addWishlistItemEndpoint },
     { path: '/store/wishlist/items/:productId', method: 'delete', handler: removeWishlistItemEndpoint },

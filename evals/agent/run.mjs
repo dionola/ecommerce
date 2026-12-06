@@ -18,14 +18,18 @@ async function post(pathname, body) {
 
 const rag = JSON.parse(await readFile(path.join(root, 'evals/rag/dataset.json'), 'utf8'))
 const tools = JSON.parse(await readFile(path.join(root, 'evals/tools/dataset.json'), 'utf8'))
+const health = await fetch(`${agent}/health`).then((response) => response.json())
+const mock = Boolean(health.mock_llm)
 
 const ragRows = []
-for (const item of rag) {
-  const result = await post('/chat/sync', { message: item.query, session_id: `rag-${item.query}` })
-  const citation = result.citations?.[0]?.title ?? ''
-  const citationHit = citation.toLowerCase().includes(item.citationIncludes.toLowerCase())
-  const grounded = Boolean(result.answer) && Boolean(citation) && result.confidence >= 0.15
-  ragRows.push({ ...item, citation, confidence: result.confidence, citationHit, grounded })
+if (!mock) {
+  for (const item of rag) {
+    const result = await post('/chat/sync', { message: item.query, session_id: `rag-${item.query}` })
+    const citation = result.citations?.[0]?.title ?? ''
+    const citationHit = citation.toLowerCase().includes(item.citationIncludes.toLowerCase())
+    const grounded = Boolean(result.answer) && Boolean(citation) && result.confidence >= 0.15
+    ragRows.push({ ...item, citation, confidence: result.confidence, citationHit, grounded })
+  }
 }
 
 const toolRows = []
@@ -36,11 +40,19 @@ for (const item of tools) {
 
 const result = {
   generatedAt: new Date().toISOString(),
-  rag: {
-    cases: ragRows.length,
-    citationAccuracy: ragRows.filter((row) => row.citationHit).length / ragRows.length,
-    groundedness: ragRows.filter((row) => row.grounded).length / ragRows.length,
-  },
+  mock,
+  rag: mock
+    ? {
+        cases: 0,
+        citationAccuracy: null,
+        groundedness: null,
+        skipped: 'mock_llm: real-model RAG eval is Phase 7',
+      }
+    : {
+        cases: ragRows.length,
+        citationAccuracy: ragRows.filter((row) => row.citationHit).length / ragRows.length,
+        groundedness: ragRows.filter((row) => row.grounded).length / ragRows.length,
+      },
   tools: {
     cases: toolRows.length,
     accuracy: toolRows.filter((row) => row.correct).length / toolRows.length,

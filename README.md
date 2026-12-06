@@ -15,11 +15,12 @@ anonymized customer data.
 
 > **Status (6 December 2026, `main` @ `ac2f2c4`):** the commerce core runs locally and is
 > covered by unit and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com` still
-> serves the v1 static store (S3 + CloudFront). The assistant is a deterministic prototype,
-> not the target agent: keyword routing, 3 of 10 tools, template answers, in-memory memory and
-> simulated streaming. Every eval number in this README is a deterministic regression number,
-> not a real-model result. See [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) for the verified gap list
-> and phase plan.
+> serves the v1 static store (S3 + CloudFront). The assistant now has the 10-tool
+> model-chosen loop, a Postgres checkpointer, real token streaming and a price/stock verifier.
+> The default is the deterministic mock provider; **no real-model run has been made** because
+> this checkout has no provider credentials. Turnstile, the daily budget and the kill switch
+> are Phase 6. Every eval number in this README is labelled with its mode. See
+> [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) for the verified gap list and phase plan.
 
 ## Contents
 
@@ -129,7 +130,7 @@ cms/                    Payload 3 + Next.js admin and API
   src/search/           FTS/trigram/pgvector index; local, Titan and Cohere embedding adapters
   src/seed/             Demo seed, v1 import, fixture import, maintenance scripts
   src/migrations/       Committed Postgres migrations
-agent/                  Python 3.12 FastAPI + LangGraph; provider layer + deterministic prototype
+agent/                  Python 3.12 FastAPI + LangGraph; 10 tools, checkpointer, provider layer
 infra/                  AWS CDK: agent Lambda, S3, SQS, alarms (no storefront/CMS/DNS IaC yet)
 evals/                  Search and agent datasets/results
 e2e/                    Playwright end-to-end flows
@@ -195,18 +196,21 @@ PLAN.md                 Product plan, phases and acceptance criteria
 ### Shopping assistant and channels
 
 - FastAPI + LangGraph service with `/health`, `/chat` (SSE), `/chat/sync` and `/route`.
-- **Current prototype:** keyword routing, 3 tools (`search_products`, `answer_faq`,
-  `get_order_status`), template answers and a checkout-link stub. The model does not choose
-  tools.
+- The model chooses from 10 Pydantic tools (`search_products`, `get_product`, `check_stock`,
+  `add_to_cart`, `get_cart`, `create_checkout_link`, `get_delivery_quote`,
+  `get_order_status`, `answer_faq`, `handoff_to_human`). The keyword router is only the
+  `/route` test double.
 - The provider layer supports Bedrock Converse, Azure OpenAI/Foundry, Vertex AI (Gemini via
   the OpenAI-compatible endpoint) and OpenAI, with timeouts, retries, fallback and failure
-  counters. Today the graph uses it only to paraphrase the top FAQ hit; the model-chosen tool
-  loop is Phase 5.
+  counters. The default `USE_MOCK_LLM=true` is deterministic and does **not** call tools.
+- `/chat` streams real provider tokens over SSE; citations are sent before the answer text.
+  The verifier checks prices and stock against tool results and replaces an unsafe answer.
+- Memory is a LangGraph Postgres checkpointer keyed by `channel:user`, with turn and token
+  budgets. A signed agent identity token lets a signed-in shopper check their own orders; the
+  model never chooses the customer id.
 - A configured provider failure returns a clear "assistant temporarily unavailable" message,
   not a silent template.
-- Memory is an in-process deque. It is lost on restart and is not sent to the model.
-- `/chat` streams by splitting the finished answer into words; this is not model token
-  streaming.
+- Turnstile, the Postgres rate limit, the daily budget and the kill switch are Phase 6.
 - Langfuse and Sentry are named in the plan but are not wired.
 - The Meta webhook is signature-verified and idempotent, but it calls the agent synchronously.
   The CDK SQS queue and DLQ exist and are not used by the CMS yet.
@@ -223,7 +227,7 @@ PLAN.md                 Product plan, phases and acceptance criteria
 | Search | PostgreSQL FTS + `pg_trgm` + pgvector; local hash default, Titan v2 and Cohere multilingual adapters, optional Cohere rerank |
 | Payments | PayMongo primary, Stripe secondary, COD, mock mode locally |
 | Delivery | Lalamove adapter with flat-rate fallback |
-| Agent | Python 3.12, FastAPI, LangGraph; portable provider layer (Bedrock/Azure/Vertex/OpenAI); deterministic router/templates today |
+| Agent | Python 3.12, FastAPI, LangGraph; 10 Pydantic tools, Postgres checkpointer, streaming, verifier, portable provider layer |
 | Infrastructure | AWS CDK v2 for the agent Lambda, Function URL, SQS, S3, CloudWatch; storefront/CMS/DNS IaC not built yet |
 | Testing | Vitest, Playwright, pytest, ruff, mypy; agent coverage ≥90%, axe/Lighthouse, Semgrep, ZAP, gitleaks, pip-audit |
 
@@ -357,6 +361,8 @@ Open `http://localhost:3000/admin` for Payload.
 | `ALLOW_MOCK_PAYMENTS` | local only | Enables mock payment confirmation |
 | `ORDER_TOKEN_SECRET` | optional | Falls back to `CUSTOMER_SESSION_SECRET` |
 | `JOBS_SECRET` | scheduler | Protects internal reservation-release jobs |
+| `AGENT_SERVICE_TOKEN` | assistant | Shared secret for the agent's `/api/store/agent/*` calls |
+| `AGENT_IDENTITY_SECRET` | assistant | Signs the short-lived customer identity token |
 | `PAYMENTS_MODE` | no | `mock` or live provider mode |
 | `PAYMONGO_*`, `STRIPE_*` | live payments | Provider credentials/webhook secrets |
 | `LALAMOVE_*`, `STORE_*` | live delivery | Lalamove and pickup coordinates |
@@ -388,6 +394,10 @@ Open `http://localhost:3000/admin` for Payload.
 | `VERTEX_PROJECT`, `VERTEX_LOCATION`, `VERTEX_MODEL` | Vertex project, region and model; ADC by default |
 | `VERTEX_ACCESS_TOKEN` | Optional local token; do not commit |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI key and model |
+| `AGENT_SERVICE_TOKEN` | Shared secret for CMS internal `/api/store/agent/*` calls |
+| `AGENT_IDENTITY_SECRET` | Verifies the CMS-signed customer identity token |
+| `CHECKPOINT_DATABASE_URL` | LangGraph Postgres checkpointer; empty uses in-memory memory |
+| `MAX_TURNS`, `MAX_TOKENS_PER_THREAD` | Conversation budgets |
 | `LANGFUSE_*` | Declared, not wired yet |
 
 Do not commit `.env` files. Use the hosting platform's secret manager for production.
@@ -442,6 +452,7 @@ etc.). Custom endpoints:
 | Search/content | `GET /api/store/search`, `GET /api/store/image`, `GET /api/store/sitemap.xml`, `POST /api/store/reviews`, `POST /api/store/rag` |
 | Checkout | `POST /api/store/checkout`, `GET /api/store/orders`, `GET /api/store/orders/:orderNumber`, `POST .../mock-pay`, `POST .../cancel`, `POST .../reorder`, `GET /api/store/receipts/:orderNumber`, `POST /api/store/promo`, `POST /api/store/shipping/quote` |
 | Account | `GET/POST /api/store/addresses`, `DELETE /api/store/addresses/:addressId` |
+| Agent internal | `GET /api/store/agent/identity` (customer cookie), `GET /api/store/agent/products/:slug`, `POST /api/store/agent/stock`, `GET/POST /api/store/agent/cart*`, `POST /api/store/agent/checkout-link`, `POST /api/store/agent/shipping-quote`, `GET /api/store/agent/orders/:orderNumber`, `POST /api/store/agent/handoff` |
 | Jobs/webhooks | `POST /api/store/jobs/release-reservations`, `GET/POST /api/webhooks/meta`, `POST /api/webhooks/paymongo`, `POST /api/webhooks/stripe`, `POST /api/webhooks/lalamove` |
 
 Customer order access accepts the signed order token from checkout or the authenticated
@@ -497,20 +508,20 @@ The FastAPI/LangGraph service exposes:
 
 - `GET /health`
 - `POST /chat/sync`
-- `POST /chat` (SSE framing, simulated token stream)
-- `POST /route` (keyword intent, kept for the deterministic eval and tests)
+- `POST /chat` (SSE, real provider tokens in real mode)
+- `POST /route` (keyword intent, kept only as the offline test double)
 
-**What it actually does today:** `router.py` classifies the message with substring matching.
-`graph.py` then calls one of three tools, formats a template answer, and optionally asks
-Bedrock to paraphrase the top FAQ hit. `create_checkout_link` returns a bare `/checkout` URL
-and is not wired into the graph. Memory is a process-local deque. The output guard blocks card
-numbers but does not verify prices or stock against tool results.
+**How it works today:** `graph.py` runs `guardrail → agent ⇄ tools → verifier`. The provider
+chooses the tools; each tool has a Pydantic schema with `extra=forbid` and a server-injected
+`channel/customer_id/user_id` context. A Postgres checkpointer stores memory per
+`channel:user`, with turn and token budgets. Citations are emitted before text. The verifier
+rejects prices or stock claims that are not in tool results and replaces the answer with a
+safe handoff message.
 
-There is no model-chosen tool use, no Postgres checkpointer, no real token streaming, no
-Turnstile, no daily budget, no kill switch and no Langfuse/Sentry integration yet. The provider
-layer is built and tested, but the graph only uses it for the FAQ paraphrase. The rest is the
-v2 target; the verified gap list is in
-[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
+The default `USE_MOCK_LLM=true` deliberately exercises the graph without tools; it is not a
+model evaluation. A real-model run needs provider credentials and is Phase 7. Turnstile,
+Postgres rate limits, the daily budget and the kill switch are Phase 6. The verified gap list
+is in [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
 Meta webhooks are signature-verified and recorded. The CMS handler calls the agent inside the
 webhook request and sends with the page token in the URL. The CDK stack provides an SQS queue,
@@ -528,7 +539,7 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad; the agent has **109 pytest tests** and **98% line
+The client and CMS suites are broad; the agent has **114 pytest tests** and **96.8% line
 coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
@@ -597,30 +608,25 @@ provider, model version, date and metrics in `evals/results/latest-embeddings.js
 baseline: recall@5 0.8987, MRR 0.8892, top-1 0.8861. Titan and Cohere are implemented but
 **not yet run**; see `evals/embeddings/README.md` for the reindex and comparison procedure.
 
-### Agent eval (deterministic prototype)
+### Agent eval (mock smoke only)
 
 ```bash
 pnpm dev:agent     # in another terminal
 pnpm eval:agent
 ```
 
-**Label: deterministic prototype, 8 RAG cases + 20 tool cases, no real model, no judge.**
+**Label: mock smoke, no real model. RAG is skipped in mock mode; tool accuracy is the
+keyword router via `/route`.**
 
 | Metric | Result |
 | --- | ---: |
-| RAG citation accuracy | 1.00 |
-| RAG groundedness | 1.00 |
-| Tool-choice accuracy | 1.00 |
+| RAG citation accuracy | skipped (`mock_llm`) |
+| RAG groundedness | skipped (`mock_llm`) |
+| Tool-choice accuracy (router) | 1.00 |
 
-These are proxies, not production quality:
-
-- "Groundedness" = a non-empty answer, a citation, and confidence ≥ 0.15.
-- "Tool-choice accuracy" measures the keyword router through `/route`, not actual tool calls.
-- The datasets are below the ≥30 RAG / ≥30 tool target and have no multi-turn, injection or
-  cross-provider coverage.
-
-The v2 target replaces this with an LLM judge, real tool-call accuracy, p95/₱ per conversation,
-and results versioned by model, prompt and dataset.
+The mock provider deliberately does not choose tools, so a `/chat/sync` RAG score would be
+meaningless. It is recorded as skipped rather than 0. The real agent eval — actual tool calls,
+LLM-judge groundedness, multi-turn, p95/₱ and ≥30 RAG / ≥30 tool cases — is Phase 7.
 
 ### CI
 
@@ -756,17 +762,13 @@ These are verified gaps, not a wish list. The detailed evidence is in
 
 **Assistant**
 
-- Keyword routing, not model-chosen tools. `cod` matches inside "code"; the model never picks
-  a tool.
-- 3 of the 10 target tools exist. `create_checkout_link` is a stub and is unused.
-- Product and order answers are templates. The provider layer only paraphrases the top FAQ
-  hit; the model-chosen tool loop is Phase 5. A configured provider failure now returns a
-  clear unavailable message.
-- Memory is an in-process deque, lost on restart and never sent to the model.
-- Streaming is simulated by splitting the finished answer into words.
-- No Postgres checkpointer, turn/token budget, price/stock verifier, Turnstile, Postgres rate
-  limit or kill switch.
+- The default mock provider does not choose tools, so the RAG agent eval is skipped in mock
+  mode. No real-model agent eval has run yet.
+- Turnstile, the Postgres rate limit, the daily token budget and the kill switch are Phase 6.
 - Langfuse and Sentry are not wired.
+- The Meta webhook still calls `/chat/sync` synchronously; the queue worker is Phase 9.
+- The checkout link for a signed-in customer assumes the same browser session; Messenger
+  signed-in checkout is not handled yet.
 
 **Search and evals**
 
@@ -810,6 +812,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Facebook Page guide](docs/facebook-page-guide.md)
 - [LLM provider layer](docs/learn/llm-providers.md)
 - [Embeddings and reranking](docs/learn/embeddings.md)
+- [LangGraph agent](docs/learn/langgraph-agent.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)
