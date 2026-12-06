@@ -1,9 +1,9 @@
 # Phase 3 — Hybrid search and embeddings
 
-> **Status (6 Dec 2026):** the plumbing exists, but the vector is a local hash
-> (`local-hash-v1:1024`), not a semantic model. The 70-case eval scores hybrid and FTS-only at
-> 1.00, so it cannot separate them. Real embeddings and the hard cases are v2 work; see
-> `docs/GAP_AUDIT.md`.
+> **Status (6 Dec 2026):** the plumbing exists, but the default vector is still a local hash
+> (`local-hash-v1:1024`). The 79-case eval now separates hybrid and FTS (both 0.8987 recall@5;
+> FTS MRR 0.9000 vs hybrid 0.8892). Titan/Cohere adapters and the hard cases were added in
+> Phase 4; the real comparison needs credentials. See `docs/GAP_AUDIT.md`.
 
 ## What was built
 
@@ -17,7 +17,7 @@
 - One `/api/store/search` API used by the storefront (and later the agent), with FTS,
   trigram, vector KNN and Reciprocal Rank Fusion.
 - Taglish synonym expansion (`baso → mug`, `kumot → blanket`, `regalo → gift`, etc.).
-- A 70-query evaluation dataset, runner and committed results.
+- A 79-query evaluation dataset, runner and committed results (hard cases added in Phase 4).
 
 ## Key code paths
 

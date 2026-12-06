@@ -1,6 +1,6 @@
 # ADR 0008 — Real embeddings, per-chunk model versions, eval-driven reranker
 
-**Status:** accepted (target; amends ADR 0004)
+**Status:** accepted; implemented in Phase 4; real Titan/Cohere comparison pending credentials
 **Date:** 6 December 2026
 
 ## Context
@@ -42,3 +42,20 @@ same hash.
   a reindex run.
 - Search quality becomes a ladder with measured steps, not a single "hybrid" claim.
 - ADR 0004's two-list fusion remains, but its default vector adapter changes.
+
+## Implementation (Phase 4)
+
+- `cms/src/search/embeddings/` provides `local`, `titan` (`amazon.titan-embed-text-v2:0`) and
+  `cohere` (`cohere.embed-multilingual-v3`), all 1024 dimensions.
+- `EMBEDDING_PROVIDER` selects the adapter; `EMBEDDING_MODEL_VERSION` can override the version
+  string. Search and indexing filter on `model_version`, so an index must be rebuilt when the
+  provider changes.
+- `indexSource` embeds all chunks first, then deletes/inserts in one transaction. A failed
+  embedding leaves the previous chunks in place.
+- `RERANKER_ENABLED` is off by default. When on, `cohere.rerank-v3-5:0` reranks the top 20
+  product candidates; a failure keeps the RRF order.
+- **Region constraint:** Cohere Rerank 3.5 is not listed for `ap-southeast-1`. The reranker
+  therefore has its own `RERANKER_REGION` and stays off in the AWS Singapore target unless a
+  supported region (for example `ap-northeast-1`) is configured.
+- The default remains `local` for CI/offline. Titan is the provisional AWS choice; the
+  79-case comparison must be run with real credentials before claiming a winner.

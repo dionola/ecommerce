@@ -1,0 +1,591 @@
+{
+  "generatedAt": "2026-12-06T06:17:31.349Z",
+  "provider": "local",
+  "modelVersion": "local-hash-v1:1024",
+  "dataset": "evals/search/dataset.json",
+  "queries": 79,
+  "recallAt5": 0.8987,
+  "mrr": 0.8892,
+  "top1": 0.8861,
+  "misses": [
+    "something to dry off with",
+    "keep the bed warm",
+    "soft thing for the sofa",
+    "place to put candles",
+    "pampunas pagkatapos maligo",
+    "pampaliwanag sa kwarto",
+    "towl",
+    "stand on after a shower"
+  ],
+  "rows": [
+    {
+      "query": "2-pack candles",
+      "expectedTitle": "2-pack candles",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "candles",
+      "expectedTitle": "candle",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "scented candle",
+      "expectedTitle": "scented candle",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "kandila",
+      "expectedTitle": "candle",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "candl",
+      "expectedTitle": "candle",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "stoneware mug",
+      "expectedTitle": "stoneware mug",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "mug",
+      "expectedTitle": "mug",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "baso",
+      "expectedTitle": [
+        "cup",
+        "mug"
+      ],
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "pang kape",
+      "expectedTitle": [
+        "mug",
+        "cup"
+      ],
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "mugg",
+      "expectedTitle": "mug",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "porcelain cup",
+      "expectedTitle": "porcelain cup",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "espresso cup and saucer",
+      "expectedTitle": "espresso cup",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "plates",
+      "expectedTitle": "plate",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "plato",
+      "expectedTitle": "plate",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "vases",
+      "expectedTitle": "vase",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "plorera",
+      "expectedTitle": "vase",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "vace",
+      "expectedTitle": "vase",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "glass mini vases",
+      "expectedTitle": "glass mini vase",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "table lamp",
+      "expectedTitle": "table lamp",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "lamp",
+      "expectedTitle": "table lamp",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "ilaw",
+      "expectedTitle": "table lamp",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "lmap",
+      "expectedTitle": "table lamp",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "floor lamp",
+      "expectedTitle": "floor lamp",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "blankets",
+      "expectedTitle": "blanket",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "kumot",
+      "expectedTitle": [
+        "blanket",
+        "throw"
+      ],
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "blankett",
+      "expectedTitle": "blanket",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "rib knit throw",
+      "expectedTitle": "rib-knit throw",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "patterned throw",
+      "expectedTitle": "patterned throw",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "muslin comfort blanket",
+      "expectedTitle": "muslin comfort blanket",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "duvet cover set",
+      "expectedTitle": "duvet cover",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "kobre kama",
+      "expectedTitle": "duvet cover",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "duvet covr",
+      "expectedTitle": "duvet cover",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "linen duvet cover",
+      "expectedTitle": "linen",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "twin duvet cover",
+      "expectedTitle": "twin duvet cover",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "pillowcases",
+      "expectedTitle": "pillowcase",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "punda",
+      "expectedTitle": "pillowcase",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "pillowcas",
+      "expectedTitle": "pillowcase",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "pillow covers",
+      "expectedTitle": "cushion cover",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "cushion cover",
+      "expectedTitle": "cushion cover",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "hand towels",
+      "expectedTitle": "hand towel",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "twalya",
+      "expectedTitle": "towel",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "towell",
+      "expectedTitle": "towel",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "bath towel",
+      "expectedTitle": "bath towel",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "bath mat",
+      "expectedTitle": "bath mat",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "tablecloth",
+      "expectedTitle": "tablecloth",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "mantel",
+      "expectedTitle": "tablecloth",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "storage basket",
+      "expectedTitle": "storage basket",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "baskets",
+      "expectedTitle": "basket",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "bayong",
+      "expectedTitle": "basket",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "paper napkins",
+      "expectedTitle": "paper napkin",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "curtains",
+      "expectedTitle": "curtain",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "mirror",
+      "expectedTitle": "mirror",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "salamin",
+      "expectedTitle": "mirror",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "frame",
+      "expectedTitle": "frame",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "kwadro",
+      "expectedTitle": "frame",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "bench",
+      "expectedTitle": "bench",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "upuan",
+      "expectedTitle": [
+        "chair",
+        "bench",
+        "stool"
+      ],
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "rattan",
+      "expectedTitle": "rattan",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "stoneware",
+      "expectedTitle": "stoneware",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "velvet",
+      "expectedTitle": "velvet",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "jute",
+      "expectedTitle": "jute",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "marble",
+      "expectedTitle": "marble",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "ceramic",
+      "expectedTitle": "ceramic",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "wooden",
+      "expectedTitle": "wooden",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "glass",
+      "expectedTitle": "glass",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "cotton",
+      "expectedTitle": "cotton",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "metal",
+      "expectedTitle": "metal",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "paper",
+      "expectedTitle": "paper",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "terracotta",
+      "expectedTitle": "terracotta",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "porcelain",
+      "expectedTitle": "porcelain",
+      "hitAt5": 1,
+      "reciprocalRank": 1,
+      "top1": 1
+    },
+    {
+      "query": "something to dry off with",
+      "expectedTitle": "towel",
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    },
+    {
+      "query": "light for reading at night",
+      "expectedTitle": "lamp",
+      "hitAt5": 1,
+      "reciprocalRank": 0.25,
+      "top1": 0
+    },
+    {
+      "query": "keep the bed warm",
+      "expectedTitle": [
+        "duvet cover",
+        "blanket"
+      ],
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    },
+    {
+      "query": "soft thing for the sofa",
+      "expectedTitle": "cushion cover",
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    },
+    {
+      "query": "place to put candles",
+      "expectedTitle": "candlestick",
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    },
+    {
+      "query": "pampunas pagkatapos maligo",
+      "expectedTitle": "towel",
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    },
+    {
+      "query": "pampaliwanag sa kwarto",
+      "expectedTitle": "lamp",
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    },
+    {
+      "query": "towl",
+      "expectedTitle": "towel",
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    },
+    {
+      "query": "stand on after a shower",
+      "expectedTitle": "bath mat",
+      "hitAt5": 0,
+      "reciprocalRank": 0,
+      "top1": 0
+    }
+  ]
+}

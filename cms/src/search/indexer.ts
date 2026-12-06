@@ -2,12 +2,12 @@ import type { Payload } from 'payload'
 
 import { searchPool } from './db'
 import {
+  EMBEDDING_DIM,
   chunkText,
   contentHash,
-  embedText,
-  MODEL_VERSION,
   richTextToPlain,
 } from './embedding'
+import { getEmbeddingProvider } from './embeddings/factory'
 
 export type SourceType = 'product' | 'faq' | 'policy' | 'page'
 
@@ -135,29 +135,61 @@ export async function indexSource(
   sourceId: number,
 ): Promise<number> {
   const chunks = await loadChunks(payload, sourceType, sourceId)
-  await deleteChunks(sourceType, sourceId)
-  if (chunks.length === 0) return 0
+  if (chunks.length === 0) {
+    await deleteChunks(sourceType, sourceId)
+    return 0
+  }
+
+  const provider = getEmbeddingProvider()
+  const vectors = await provider.embed(
+    chunks.map((chunk) => chunk.text),
+    'document',
+  )
+  if (vectors.length !== chunks.length) {
+    throw new Error(`embedding count ${vectors.length} != chunk count ${chunks.length}`)
+  }
+  for (const vector of vectors) {
+    if (vector.length !== EMBEDDING_DIM) {
+      throw new Error(
+        `embedding dimension ${vector.length} != ${EMBEDDING_DIM} for ${provider.modelVersion}`,
+      )
+    }
+  }
 
   const pool = searchPool()
-  for (const chunk of chunks) {
-    const hash = contentHash(`${MODEL_VERSION}:${chunk.text}`)
-    await pool.query(
-      `INSERT INTO search.content_chunks
-        (source_type, source_id, chunk_index, title, url, text, metadata, embedding, model_version, content_hash, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::vector,$9,$10,now())`,
-      [
-        sourceType,
-        sourceId,
-        chunk.metadata.chunkIndex ?? 0,
-        chunk.title,
-        chunk.url,
-        chunk.text,
-        JSON.stringify(chunk.metadata),
-        `[${embedText(chunk.text).join(',')}]`,
-        MODEL_VERSION,
-        hash,
-      ],
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      'DELETE FROM search.content_chunks WHERE source_type = $1 AND source_id = $2',
+      [sourceType, sourceId],
     )
+    for (const [index, chunk] of chunks.entries()) {
+      const hash = contentHash(`${provider.modelVersion}:${chunk.text}`)
+      await client.query(
+        `INSERT INTO search.content_chunks
+          (source_type, source_id, chunk_index, title, url, text, metadata, embedding, model_version, content_hash, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::vector,$9,$10,now())`,
+        [
+          sourceType,
+          sourceId,
+          chunk.metadata.chunkIndex ?? 0,
+          chunk.title,
+          chunk.url,
+          chunk.text,
+          JSON.stringify(chunk.metadata),
+          `[${vectors[index].join(',')}]`,
+          provider.modelVersion,
+          hash,
+        ],
+      )
+    }
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
   }
   return chunks.length
 }

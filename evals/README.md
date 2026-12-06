@@ -11,32 +11,39 @@ Versioned datasets and runners. Results are committed so changes are visible.
 
 ## Search
 
-- Dataset: `search/dataset.json` — **70** English, Taglish and typo queries (the README of
-  this folder used to say 50; the file is authoritative).
+- Dataset: `search/dataset.json` — **79** English, Taglish and typo queries: 70 original
+  cases plus 9 hard paraphrase/Taglish/typo cases where FTS is expected to struggle.
 - Runner: `pnpm eval:search` (requires the CMS and indexed content).
 - Output: `evals/results/latest-search.json` plus a timestamped copy.
 - Metrics: recall@5, MRR, top-1. The runner compares hybrid RRF against an "FTS only" mode.
 - Judgement: case-insensitive `expectedTitle` substring in the top-5 product titles.
 
-Latest run (`2026-12-04T23:09:21.492Z`):
+Latest run (`2026-12-06T06:16:06.261Z`, local hash embedding, 79 cases):
 
 | Mode | Recall@5 | MRR | Top-1 |
 | --- | ---: | ---: | ---: |
-| Hybrid | 1.00 | 1.00 | 1.00 |
-| FTS only | 1.00 | 1.00 | 1.00 |
+| Hybrid | 0.8987 | 0.8892 | 0.8861 |
+| FTS only | 0.8987 | 0.9000 | 0.8987 |
 
-**Why this does not prove hybrid search works:**
+**What the hard cases show:**
 
-- Both modes score 1.00, so the dataset cannot separate them.
+- Hybrid finds **"light for reading at night"** (expected `lamp`); FTS misses it.
+- FTS finds **"something to dry off with"** (expected `towel`); the hash-vector hybrid misses it.
+- Neither mode is better on recall yet; FTS has slightly better MRR. The dataset now separates
+  the modes, but the local hash vector has not earned its place.
+
+**Why the comparison is still weak:**
+
 - The "FTS only" mode still runs `normalizeQuery()`, which applies the Taglish synonym map and
   typo corrections. It is not a pure Postgres FTS baseline.
 - The vector is `local-hash-v1:1024`, a hashed bag of words (`cms/src/search/embedding.ts`),
-  not a semantic embedding.
+  not a semantic embedding. Real Titan/Cohere embeddings and a reranker are implemented but
+  need a credentialed eval run.
 - The final relevance filter drops results without a literal query token, which can hide the
   benefit of a semantic match.
 
-The v2 target adds hard paraphrase/Taglish/typo cases where FTS alone fails, real embeddings,
-a reranker behind a flag, and per-step latency and cost.
+The next eval step is to reindex with `EMBEDDING_PROVIDER=titan` and then `cohere`, run the
+same 79 cases, and keep the provider that improves recall/MRR enough to justify the cost.
 
 ## Agent
 
@@ -65,6 +72,13 @@ Latest run (`2026-12-04T20:49:31.260Z`):
 The v2 target measures actual tool calls, argument validity, LLM-judge groundedness,
 multi-turn behaviour, p95 latency and ₱ per conversation, and stores the model, prompt and
 dataset versions with every result.
+
+## Embeddings
+
+The provider comparison lives in `evals/embeddings/README.md` and
+`evals/embeddings/run.mjs` (`pnpm eval:embeddings`). It scores the same 79 search cases against
+whatever provider built the index and records provider, model version and date. The local hash
+baseline is committed; Titan and Cohere are pending a credentialed run.
 
 ## Adding a case
 

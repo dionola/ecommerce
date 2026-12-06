@@ -99,6 +99,8 @@ Vercel Hobby is for personal/non-commercial use. If the demo is commercial, budg
 | `CUSTOMER_SESSION_SECRET` | SSM | Vercel env | Key Vault | Secret Manager |
 | `CLIENT_URL` / `NEXT_PUBLIC_SERVER_URL` | Amplify URLs | Vercel URLs | Container App URLs | Cloud Run URLs |
 | `MEDIA_STORAGE` | `s3` | `vercel-blob` or R2 | `azure-blob` | `gcs` |
+| `EMBEDDING_PROVIDER` | `titan` after the eval | `titan`/`cohere` via Bedrock | local until Azure adapter | local until Vertex adapter |
+| `RERANKER_ENABLED` | `false` (not in `ap-southeast-1`) | `false` | `false` | `false` |
 | `VITE_AGENT_URL` | Function URL | Vercel function URL | Container App URL | Cloud Run URL |
 | `META_*`, `PAYMONGO_*`, `STRIPE_*`, `LALAMOVE_*` | SSM | platform env | Key Vault | Secret Manager |
 

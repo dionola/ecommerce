@@ -38,7 +38,10 @@ The agent is a LangGraph DAG, but the **router is rule-based** and the model nev
 tools. It has three tools, template answers, in-memory history and simulated streaming. A
 separate provider layer (`agent/app/providers`) supports Bedrock Converse, Azure OpenAI,
 Vertex AI and OpenAI with retries and fallback; the graph currently uses it only to paraphrase
-the top FAQ hit. See `agent/app/graph.py`, `agent/app/router.py` and `agent/app/memory.py`.
+the top FAQ hit. Search has local, Titan v2 and Cohere multilingual embedding adapters; the
+local hash remains the default until the comparison run, and the Cohere reranker is optional.
+See `agent/app/graph.py`, `agent/app/router.py`, `agent/app/memory.py` and
+`cms/src/search/embeddings/`.
 
 ## Target v2 architecture
 
