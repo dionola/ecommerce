@@ -62,6 +62,7 @@ class ChatRequest(BaseModel):
     channel: str = Field(default="web", max_length=32)
     identity_token: str | None = Field(default=None, max_length=4096)
     turnstile_token: str | None = Field(default=None, max_length=4096)
+    debug: bool = False
 
 
 class KillSwitchRequest(BaseModel):
@@ -143,9 +144,20 @@ async def route(request: ChatRequest) -> dict[str, str]:
     return {"intent": classify(request.message)}
 
 
+def _debug_authorized(raw: Request) -> bool:
+    import hmac
+
+    token = settings.eval_debug_token
+    header = raw.headers.get("x-eval-token", "")
+    return bool(token) and hmac.compare_digest(header, token)
+
+
 @app.post("/chat/sync")
 async def chat_sync(request: ChatRequest, raw: Request) -> Any:
     identity = _identity(request)
+    debug = request.debug and _debug_authorized(raw)
+    if request.debug and not debug:
+        return JSONResponse({"error": "Eval debug is not enabled."}, status_code=403)
     try:
         await _entry_guard(request, raw, identity)
     except AbuseBlocked as blocked:
@@ -155,6 +167,7 @@ async def chat_sync(request: ChatRequest, raw: Request) -> Any:
         request.session_id,
         channel=identity["channel"],
         customer_id=identity["customer_id"],
+        debug=debug,
     )
 
 

@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-06T07:15:31.535Z",
+    "mode": "mock",
+    "label": "",
+    "provider": "mock",
+    "model": "mock-deterministic",
+    "promptVersion": "7b30cc11ca456782",
+    "datasetVersion": "ade13812920b6b18",
+    "datasets": {
+      "rag": "evals/rag/dataset.json",
+      "tools": "evals/tools/dataset.json",
+      "ragCases": 35,
+      "toolCases": 35
+    }
+  },
+  "validation": {
+    "ok": true,
+    "errors": [],
+    "stats": {
+      "rag": 35,
+      "tools": 35,
+      "ragKinds": {
+        "shipping": 7,
+        "account": 1,
+        "payment": 3,
+        "returns": 4,
+        "privacy": 3,
+        "multi_turn": 3,
+        "unsupported_policy": 9,
+        "out_of_scope": 2,
+        "injection": 3
+      },
+      "toolKinds": {
+        "withTools": 31,
+        "noTools": 2,
+        "handoff": 2,
+        "multiTurn": 3
+      },
+      "languages": {
+        "en": 63,
+        "taglish": 7
+      },
+      "minCases": 30
+    }
+  },
+  "budget": {
+    "capUsd": null,
+    "spentUsd": 0,
+    "hit": false
+  },
+  "skipped": [
+    "mock_llm: real-model RAG, tool-call and cost metrics skipped"
+  ],
+  "rag": {
+    "cases": 0,
+    "passed": 0,
+    "accuracy": null,
+    "citationAccuracy": null,
+    "handoffAccuracy": null,
+    "retrievalCases": 0,
+    "handoffCases": 0,
+    "errors": 0
+  },
+  "tools": {
+    "cases": 0,
+    "passed": 0,
+    "accuracy": null,
+    "argumentValidity": null,
+    "noToolCases": 0,
+    "handoffCases": 0,
+    "multiTurnCases": 0,
+    "errors": 0
+  },
+  "latency": {
+    "conversations": 0,
+    "turns": 0,
+    "p50Ms": null,
+    "p95Ms": null,
+    "maxMs": null
+  },
+  "cost": {
+    "totalUsd": 0,
+    "totalPhp": 0,
+    "perConversationPhp": null,
+    "perConversationUsd": null
+  },
+  "mock": true,
+  "details": {
+    "rag": [],
+    "tools": []
+  }
+}

@@ -134,7 +134,7 @@ cms/                    Payload 3 + Next.js admin and API
   src/migrations/       Committed Postgres migrations
 agent/                  Python 3.12 FastAPI + LangGraph; 10 tools, checkpointer, provider layer
 infra/                  AWS CDK: agent Lambda, S3, SQS, alarms (no storefront/CMS/DNS IaC yet)
-evals/                  Search and agent datasets/results
+evals/                  Search, embeddings and agent datasets, runners, judge, results
 e2e/                    Playwright end-to-end flows
 docs/                   Setup, deploy, architecture, ADRs, gap audit and learning notes
 scripts/                Repository checks (function length, future audit helpers)
@@ -407,6 +407,7 @@ Open `http://localhost:3000/admin` for Payload.
 | `CHECKPOINT_DATABASE_URL` | LangGraph Postgres checkpointer; empty uses in-memory memory |
 | `MAX_TURNS`, `MAX_TOKENS_PER_THREAD` | Conversation budgets |
 | `ADMIN_TOKEN` | Protects `/admin/status` and the kill switch |
+| `EVAL_DEBUG_TOKEN` | Enables `debug` tool results on `/chat/sync` for paid evals; empty disables it |
 | `TURNSTILE_SECRET` | Cloudflare Turnstile server secret; empty disables the check locally |
 | `RATE_LIMIT_IP_PER_MINUTE`, `RATE_LIMIT_SESSION_PER_MINUTE` | Postgres rate limits |
 | `DAILY_AI_BUDGET_USD`, `LLM_INPUT_USD_PER_MILLION`, `LLM_OUTPUT_USD_PER_MILLION`, `USD_TO_PHP` | Daily spend budget and cost estimates |
@@ -533,9 +534,11 @@ rejects prices or stock claims that are not in tool results and replaces the ans
 safe handoff message.
 
 The default `USE_MOCK_LLM=true` deliberately exercises the graph without tools; it is not a
-model evaluation. A real-model run needs provider credentials and is Phase 7. Safety adapters,
-Turnstile, Postgres rate limits, the daily budget and the kill switch are implemented; their
-real cloud calls still need credentials/accounts. The verified gap list is in
+model evaluation. The Phase 7 harness (`evals/lib/agent.mjs`) now measures actual tool calls,
+citations, handoff, p95 latency and ₱ cost against 35 RAG and 35 tool cases, but **no
+real-model run has been made** because this checkout has no provider credentials. Safety
+adapters, Turnstile, Postgres rate limits, the daily budget and the kill switch are implemented;
+their real cloud calls still need credentials/accounts. The verified gap list is in
 [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
 Meta webhooks are signature-verified and recorded. The CMS handler calls the agent inside the
@@ -554,7 +557,7 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad; the agent has **133 pytest tests** and **92.9% line
+The client and CMS suites are broad; the agent has **135 pytest tests** and **93.1% line
 coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
@@ -623,25 +626,39 @@ provider, model version, date and metrics in `evals/results/latest-embeddings.js
 baseline: recall@5 0.8987, MRR 0.8892, top-1 0.8861. Titan and Cohere are implemented but
 **not yet run**; see `evals/embeddings/README.md` for the reindex and comparison procedure.
 
-### Agent eval (mock smoke only)
+### Agent eval
 
 ```bash
-pnpm dev:agent     # in another terminal
-pnpm eval:agent
+pnpm eval:validate          # dataset gate, no agent needed
+pnpm eval:test              # metric-helper tests
+pnpm dev:agent              # in another terminal
+pnpm eval:agent             # mock agent: real metrics recorded as skipped
+EVAL_BUDGET_USD=3 pnpm eval:agent:real   # real agent with a hard USD cap
+pnpm eval:judge             # LLM judge on the latest real result
 ```
 
-**Label: mock smoke, no real model. RAG is skipped in mock mode; tool accuracy is the
-keyword router via `/route`.**
+**Label: the committed run is a mock harness check, not a model score.**
 
-| Metric | Result |
+| Metric | Mock result |
 | --- | ---: |
-| RAG citation accuracy | skipped (`mock_llm`) |
-| RAG groundedness | skipped (`mock_llm`) |
-| Tool-choice accuracy (router) | 1.00 |
+| Dataset validation | 35 RAG + 35 tools, 0 errors |
+| RAG citation / handoff accuracy | skipped (`mock_llm`) |
+| Tool-call accuracy | skipped (`mock_llm`) |
+| p95 / ₱ per conversation | skipped (`mock_llm`) |
 
-The mock provider deliberately does not choose tools, so a `/chat/sync` RAG score would be
-meaningless. It is recorded as skipped rather than 0. The real agent eval — actual tool calls,
-LLM-judge groundedness, multi-turn, p95/₱ and ≥30 RAG / ≥30 tool cases — is Phase 7.
+The suite now has **35 RAG cases and 35 tool cases** (English, Taglish, three multi-turn
+conversations, unsupported policies that must hand off, out-of-scope requests, injection and
+every tool). The runner calls `/chat/sync`, records the model's **actual tool calls**, argument
+validity, citations, handoff/block, tokens, p50/p95 latency and ₱ cost, enforces a USD budget,
+and stores the provider, model, prompt version, dataset version and date with every result.
+The mock provider deliberately does not choose tools, so those metrics are recorded as
+skipped, not 0.
+
+`pnpm eval:judge` grades captured answers against their citations and tool results with a
+versioned prompt (`judge-v1`). `pnpm eval:cross-provider` compares already-running agents from
+an `AGENTS` JSON list. A full four-agent run costs roughly **US$2–4**; the manual
+`.github/workflows/real-evals.yml` workflow requires a typed confirmation, a budget ≤ US$10
+and a non-mock target, and has no automatic trigger.
 
 ### CI
 
@@ -652,14 +669,14 @@ GitHub Actions runs these jobs:
 - `secrets`: gitleaks on the current tree (build output and test fixtures allowlisted).
 - `semgrep`: `p/default`, severity ERROR.
 - `search-evals`: Postgres + migrations + fixture import + seed + search/agent evals + the
-  Playwright suite (including the axe spec).
+  Playwright suite (including the axe spec). It uploads the latest eval JSON as an artifact.
 - `lighthouse`: builds the client and gates accessibility at ≥0.90.
 - `zap-baseline`: builds the static client, serves it locally, and runs an OWASP ZAP baseline.
-- `verify`: frozen-lockfile install, `pnpm audit --prod`, lint, typecheck, coverage, builds.
+- `verify`: frozen-lockfile install, `pnpm audit --prod`, lint, typecheck, eval dataset
+  validation and metric tests, coverage, builds.
 
-**Still not in CI:** a real-model eval workflow with a budget cap, a CMS/API ZAP scan (the
+**Still not in CI:** real-model evals (manual and paid by design), a CMS/API ZAP scan (the
 baseline scans the static storefront only), and project-wide coverage for the client/CMS.
-Those are Phase 7 and later work.
 
 ## Maintenance commands
 
@@ -671,6 +688,13 @@ pnpm test:e2e
 pnpm test:a11y
 pnpm test:lighthouse
 pnpm check:functions
+pnpm eval:search
+pnpm eval:embeddings
+pnpm eval:validate
+pnpm eval:test
+pnpm eval:agent
+pnpm eval:judge
+pnpm eval:cross-provider
 pnpm audit --prod
 pnpm audit:agent
 pnpm build:client
@@ -779,8 +803,10 @@ These are verified gaps, not a wish list. The detailed evidence is in
 
 **Assistant**
 
-- The default mock provider does not choose tools, so the RAG agent eval is skipped in mock
-  mode. No real-model agent eval has run yet.
+- The default mock provider does not choose tools, so the agent eval records real-model
+  metrics as skipped. The Phase 7 harness, judge, cross-provider runner and manual workflow
+  exist, but **no real-model run has been made**; that needs provider credentials and a small
+  budget.
 - Provider safety adapters are implemented but their real cloud calls have not run. Local/CI
   uses the no-op safety provider plus the own checks.
 - Turnstile is disabled when `TURNSTILE_SECRET` is empty; a real deployment needs a Cloudflare
@@ -798,8 +824,9 @@ These are verified gaps, not a wish list. The detailed evidence is in
   are implemented, but the real comparison has not run.
 - The 79-case search eval now separates hybrid and FTS, but neither wins on recall; FTS has
   slightly better MRR. The reranker is off by default.
-- The agent eval has 8 RAG and 20 tool cases, uses proxy metrics and measures `/route`, not
-  actual tool calls. No real-model run, LLM judge, latency or PHP cost exists yet.
+- The agent eval now has 35 RAG and 35 tool cases, actual tool-call capture, p95 latency, ₱
+  cost, an LLM judge and a cross-provider runner. The committed result is still a mock harness
+  check; the real run is pending credentials and a budget.
 - Client/CMS coverage thresholds cover narrow globs; the agent has a 90% gate.
 - Azure OpenAI and Vertex embedding adapters are not implemented yet; the Azure/GCP test
   targets use the local hash provider until their deploy phases add them.
@@ -836,6 +863,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Embeddings and reranking](docs/learn/embeddings.md)
 - [LangGraph agent](docs/learn/langgraph-agent.md)
 - [AI safety and abuse controls](docs/learn/ai-safety-and-abuse.md)
+- [Agent evals](docs/learn/agent-evals.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

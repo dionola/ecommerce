@@ -1,0 +1,133 @@
+name: Real-model evals
+
+# Manual only: this workflow spends provider money and must never run on push.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type run-real-evals to confirm a paid run
+        required: true
+        type: string
+      agent_url:
+        description: Base URL of an already-running agent (for example https://agent.example.com)
+        required: true
+        type: string
+      provider_label:
+        description: Label stored with the result (for example bedrock-haiku)
+        required: true
+        default: bedrock-haiku
+        type: string
+      budget_usd:
+        description: Hard USD cap for this run (maximum 10)
+        required: true
+        default: "3"
+        type: string
+      max_cases:
+        description: Limit each dataset for a smoke test (0 means all cases)
+        required: false
+        default: "0"
+        type: string
+      run_judge:
+        description: Also run the LLM judge (needs judge credentials in repository secrets)
+        required: true
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+      judge_provider:
+        description: Provider used by the judge when run_judge is true
+        required: true
+        default: bedrock
+        type: choice
+        options: [bedrock, azure, vertex, openai]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-evals
+  cancel-in-progress: false
+
+jobs:
+  real-evals:
+    if: inputs.confirm == 'run-real-evals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Budget guard
+        env:
+          BUDGET: ${{ inputs.budget_usd }}
+        run: |
+          python3 - <<'PY'
+          import os
+          value = float(os.environ["BUDGET"])
+          if not 0 < value <= 10:
+              raise SystemExit(f"budget_usd must be > 0 and <= 10, got {value}")
+          print(f"budget ok: US${value}")
+          PY
+
+      - name: Wait for the agent
+        env:
+          AGENT_URL: ${{ inputs.agent_url }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf "$AGENT_URL/health" > /tmp/health.json; then
+              cat /tmp/health.json
+              python3 -c 'import json,sys; d=json.load(open("/tmp/health.json")); sys.exit(0 if not d.get("mock_llm") else "agent is running the mock provider")'
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "agent did not become healthy" >&2
+          exit 1
+
+      - name: Agent eval
+        env:
+          AGENT_URL: ${{ inputs.agent_url }}
+          EVAL_BUDGET_USD: ${{ inputs.budget_usd }}
+          EVAL_MAX_CASES: ${{ inputs.max_cases }}
+          EVAL_REQUIRE_REAL: "1"
+          EVAL_DEBUG_TOKEN: ${{ secrets.EVAL_DEBUG_TOKEN }}
+          EVAL_LABEL: ${{ inputs.provider_label }}
+        run: node evals/agent/run.mjs
+
+      - name: Install judge dependencies
+        if: inputs.run_judge == 'true'
+        run: pip install -e "./agent[dev]"
+
+      - name: LLM judge
+        if: inputs.run_judge == 'true'
+        env:
+          USE_MOCK_LLM: "false"
+          LLM_PROVIDER: ${{ inputs.judge_provider }}
+          EVAL_REQUIRE_REAL: "1"
+          JUDGE_BUDGET_USD: "1"
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          BEDROCK_MODEL_ID: ${{ secrets.BEDROCK_MODEL_ID }}
+          AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+          VERTEX_PROJECT: ${{ secrets.VERTEX_PROJECT }}
+          VERTEX_LOCATION: ${{ secrets.VERTEX_LOCATION }}
+          VERTEX_MODEL: ${{ secrets.VERTEX_MODEL }}
+          VERTEX_ACCESS_TOKEN: ${{ secrets.VERTEX_ACCESS_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+        run: PYTHONPATH=agent python evals/judge/run.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-eval-results
+          path: |
+            evals/results/agent-*.json
+            evals/results/judge-*.json
+            evals/results/latest-*.json
+          if-no-files-found: warn
