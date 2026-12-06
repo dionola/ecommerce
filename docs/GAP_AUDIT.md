@@ -6,6 +6,10 @@
 eval results, and current vendor pricing pages. No application command was run against the
 catalog, payments, Meta, or any cloud account.
 
+**Line references:** §1 cites the tree at `ac2f2c4`. Phase 1 corrected the README and several
+docs after this audit, so current line numbers differ; the evidence is historical and the file
+paths remain valid.
+
 **Verdict:** all 19 audit findings are present in substance. None is false. Three need nuance,
 and this pass found 11 further gaps that matter for the target version. The repository is a
 credible local v1.5 commerce app; it is **not** a completed Phase 4 agent, and it is not

@@ -1,6 +1,6 @@
 # PH Commerce Platform — v2 Plan
 
-Status: **Phases 1–6 implemented locally; live provider keys and deployments pending external accounts**
+Status: **commerce core implemented locally. Phase 4 is a deterministic prototype, not complete; live deployments and provider keys are pending external accounts.** Verified gaps and the v2 phase plan: [`docs/GAP_AUDIT.md`](docs/GAP_AUDIT.md).
 Owner: Stephen (`dionola`)
 Starting point: `v1-dual-backend` (tagged 2026-12-04)
 Audit: [`docs/audit-v1.md`](docs/audit-v1.md)

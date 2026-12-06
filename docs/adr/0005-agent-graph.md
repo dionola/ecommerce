@@ -1,6 +1,7 @@
 # ADR 0005 — LangGraph agent with deterministic routing
 
-**Status:** accepted
+**Status:** superseded by ADR 0007 (target); the current code still matches this ADR
+**Date:** original decision, superseded 6 December 2026
 
 ## Context
 

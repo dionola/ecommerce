@@ -1,5 +1,10 @@
 # Phase 5 — Messenger and Instagram
 
+> **Status (6 Dec 2026):** the webhook is implemented and signature-verified, but it calls the
+> agent synchronously, has not run against real Meta test users, and does not use the SQS
+> queue/DLQ. The token is still sent in the Graph API URL, and the API version is `v21.0`
+> (current is `v27.0`; v21 expires 21 Jan 2027). See `docs/GAP_AUDIT.md`.
+
 ## What was built
 
 - Meta webhook verification (`GET /api/webhooks/meta`) and signature verification
@@ -28,8 +33,9 @@ already use for orders and products.
 
 ## Trade-offs and next steps
 
-- Local processing is synchronous. The AWS profile routes Meta → API Gateway → SQS →
-  Lambda so bursts are buffered and retried; the handler logic is unchanged.
+- Local processing is synchronous. The AWS target routes Meta → SQS → worker (or API Gateway →
+  SQS if a public HTTP front door is needed) so bursts are buffered and retried; the handler
+  logic is unchanged.
 - No Page token locally means sends are logged, which is intentional for tests.
 - Staff replies still happen in Meta's Page Inbox; an in-admin send is a future addition.
 - Instagram uses the same messaging shape; production requires the Instagram product to be
