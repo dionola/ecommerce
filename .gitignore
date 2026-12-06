@@ -53,3 +53,5 @@ cms/AGENTS.md
 .openchamber/
 
 *.egg-info/
+
+infra/cdk.context.json

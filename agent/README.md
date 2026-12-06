@@ -99,4 +99,13 @@ pnpm eval:judge                          # LLM judge on the latest real result
 The harness is `evals/lib/agent.mjs`; see `evals/README.md` and
 `docs/adr/0017-agent-evals.md`.
 
+## Container builds
+
+`Dockerfile` installs `requirements.lock` (generated from `pyproject.toml`) instead of an
+unpinned package list. Regenerate it after a dependency change:
+
+```bash
+uv pip compile pyproject.toml --python-version 3.12 --output-file requirements.lock
+```
+
 See `docs/learn/llm-providers.md` and `docs/adr/0014-provider-layer.md`.
