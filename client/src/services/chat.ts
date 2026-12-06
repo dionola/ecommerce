@@ -1,4 +1,6 @@
 import { CMS_URL } from '../lib/cms'
+import { setTraceId } from '../lib/sentry'
+import { createTraceparent } from '../lib/trace'
 
 const AGENT_URL = (import.meta.env.VITE_AGENT_URL || 'http://localhost:8002').replace(/\/$/, '')
 
@@ -42,9 +44,13 @@ export async function streamChat(
   turnstileToken: string | null = null,
 ): Promise<void> {
   const identityToken = await fetchAgentIdentity()
+  const { traceparent } = createTraceparent()
   const response = await fetch(`${AGENT_URL}/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      traceparent,
+    },
     body: JSON.stringify({
       message,
       session_id: sessionId,
@@ -53,6 +59,8 @@ export async function streamChat(
       turnstile_token: turnstileToken,
     }),
   })
+  const traceId = response.headers.get('x-trace-id')
+  if (traceId) setTraceId(traceId)
   if (!response.ok || !response.body) {
     throw new Error('The assistant is unavailable right now.')
   }

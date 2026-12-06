@@ -3,6 +3,7 @@ import { Turnstile } from '@marsidev/react-turnstile'
 import { Loader2, MessageCircle, Send, X } from 'lucide-react'
 
 import { streamChat, type Citation } from '../../services/chat'
+import { captureException } from '../../lib/sentry'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 
@@ -81,6 +82,7 @@ export function ChatWidget() {
         },
       }, 'web', turnstileToken)
     } catch (err) {
+      captureException(err, { source: 'chat' })
       setError(err instanceof Error ? err.message : 'Assistant unavailable')
     } finally {
       setStreaming(false)

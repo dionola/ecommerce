@@ -37,7 +37,7 @@ a file and a directory). This audit uses integration branch **`v2`** and phase b
 | 9 | Streaming is simulated by splitting the finished answer into words | **Confirmed** | `agent/app/main.py:81-95` awaits `run_agent`, then `for word in result["answer"].split(" ")` with `asyncio.sleep(0.01)`. |
 | 10 | Guardrails are keyword lists; no output check that prices/stock match tool results | **Confirmed** | `agent/app/guardrail.py:1-30`; `check_output` tests only a card-number regex (`:27-30`). No price/stock verifier exists. |
 | 11 | Rate limit is in-memory and only on `/chat`; `/chat/sync` has none | **Confirmed** | `agent/app/main.py:26` (`defaultdict`), `:35-43`, `:66-70`; `/chat/sync` at `:61-63` has no check. |
-| 12 | Langfuse is declared but never called | **Confirmed** | `agent/app/config.py:12-14`, `agent/pyproject.toml:15`, `agent/.env.example:8`; no `langfuse` import anywhere in `agent/app`. |
+| 12 | Langfuse is declared but never called | **Closed in Phase 8** | `agent/app/config.py:12-14`, `agent/pyproject.toml:15`, `agent/.env.example:8`; no `langfuse` import anywhere in `agent/app`. |
 | 13 | `embedding.ts` is a hashed bag of words, so the vector half is not semantic; the search eval cannot separate hybrid from FTS | **Confirmed, extended** | `cms/src/search/embedding.ts:29-40` (`local-hash-v1:1024`), `:4-5`. Latest result: both modes 1.00 (`evals/results/latest-search.json`). The README claims a Titan adapter "when credentials are present" (`README.md:182-183`), but no Titan adapter exists. |
 | 14 | RAG has 8 cases, tools 20; groundedness is a weak proxy; tool accuracy measures `/route`, not tool calls | **Confirmed** | `evals/rag/dataset.json` (8), `evals/tools/dataset.json` (20); `evals/agent/run.mjs:28-32` (grounded = non-empty answer + citation + confidence ≥ 0.15), `:39` (posts to `/route`). |
 | 15 | Agent stack lacks Bedrock IAM, sets reserved `AWS_REGION`, lacks LWA streaming mode, has `authType NONE`, no budget alarm/custom domain | **Confirmed, extended** | `infra/lib/agent-stack.ts:39-56` (no Bedrock policy), `:48` (`AWS_REGION`), `:44-51` (no `AWS_LWA_INVOKE_MODE`), `:57-65` (`authType: NONE`, streaming invoke mode), `:67-84` (only 3 CloudWatch alarms). The adapter requires `AWS_LWA_INVOKE_MODE=response_stream` to match the Function URL; otherwise it stays in buffered mode. |
@@ -76,7 +76,7 @@ a file and a directory). This audit uses integration branch **`v2`** and phase b
 |---|---|---|---|
 | A1 | There is **no deployment IaC for the storefront, CMS, Aurora, media, or DNS**. `infra/` only contains the agent Lambda, one S3 bucket, two SQS queues and three alarms. There are no `deploy/{aws,startup,azure,gcp}` folders and no Terraform. | `infra/bin/app.ts:1-18`, `infra/lib/agent-stack.ts:1-89`; repository tree | The AWS target is mostly greenfield. This is the largest unbudgeted work item in the brief. |
 | A2 | The agent has no Postgres checkpointer dependency or implementation. `langgraph` alone does not provide it; `langgraph-checkpoint-postgres` is absent. | `agent/pyproject.toml:6-16`, `agent/app/memory.py` | Phase 4 "memory survives restart" cannot pass without a new dependency and schema. |
-| A3 | No OpenTelemetry dependencies, and the declared Langfuse SDK is the old v2 line (`langfuse>=2.57.0`). Current Langfuse ingestion is OpenTelemetry-based (v3). | `agent/pyproject.toml:15` | The observability phase needs a deliberate SDK/OTel choice, not just "call Langfuse". |
+| A3 | No OpenTelemetry dependencies, and the declared Langfuse SDK is the old v2 line (`langfuse>=2.57.0`). Current Langfuse ingestion is OpenTelemetry-based (v4). | `agent/pyproject.toml:15` | Closed in Phase 8: native OTel exporter → Langfuse, Sentry in all three runtimes, trace-id propagation. |
 | A4 | The agent calls **public storefront endpoints** with no service credential. There is no internal service token, and `order_token` is supplied in the chat request body. | `agent/app/tools.py:12-74`, `agent/app/main.py:29-32`, `cms/src/endpoints/cartEndpoints.ts` | The brief requires identity injected server-side and a CMS internal service token. The current order lookup is bearer-token based, not signed-in-user based. |
 | A5 | `create_checkout_link` is not prefilled: it returns `${CLIENT_URL}/checkout` with no cart token or line items. | `agent/app/tools.py:69-74` | Phase 4 acceptance ("opens a prefilled cart") cannot pass as written. |
 | A6 | Search's final `signal` filter requires a literal query token in the title/description, which can discard a correct semantic-only match. Hybrid fusion also drops results that appear in fewer than two lists. | `cms/src/search/search.ts:295-334`, `:251-265` | This directly limits the benefit of real embeddings and must be revisited with the retrieval eval. |
@@ -261,6 +261,13 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 8 (6 Dec 2026):** wired OpenTelemetry traces to Langfuse with the native OTLP
+  exporter (removed the stale `langfuse>=2.57` SDK), added Sentry to the agent, CMS and
+  storefront, and propagated `traceparent`/`x-trace-id` through the browser, CMS and agent.
+  Added a pure-ASGI trace-id middleware (SSE-safe), span attributes for model/tokens/cost/tool
+  calls, PII redaction, `APP_ENV`/`APP_VERSION`, a Lambda p95 duration alarm and docs/ADR 0011
+  implementation notes. Empty keys are a no-op; no Langfuse/Sentry project or cloud call was
+  made in this checkout.
 - **Phase 7 (6 Dec 2026):** replaced the keyword-router eval with a shared agent harness and
   **35 RAG + 35 tool cases** (English, Taglish, multi-turn, unsupported-policy handoff,
   out-of-scope, injection and every tool). The harness captures actual tool calls, argument

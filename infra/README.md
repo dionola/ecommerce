@@ -14,7 +14,10 @@ What is created:
   URL.
 - Media S3 bucket with client CORS.
 - Webhook SQS queue and DLQ.
-- CloudWatch alarms for agent errors, throttles and DLQ depth.
+- CloudWatch alarms for agent errors, throttles, p95 duration and DLQ depth.
+
+The agent can export OpenTelemetry traces to Langfuse and exceptions to Sentry when the
+corresponding environment secrets are set; empty keys make both no-ops.
 
 The API Gateway → SQS → worker hop for Meta is documented in `docs/deploy.md`; the local
 CMS webhook remains the reference handler. Deploying the agent requires Docker because the

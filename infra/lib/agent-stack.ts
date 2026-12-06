@@ -76,6 +76,15 @@ export class AgentStack extends cdk.Stack {
       evaluationPeriods: 2,
       alarmDescription: 'Agent Lambda throttles',
     })
+    new cloudwatch.Alarm(this, 'AgentDuration', {
+      metric: agent.metricDuration({
+        period: cdk.Duration.minutes(5),
+        statistic: 'p95',
+      }),
+      threshold: 20_000,
+      evaluationPeriods: 2,
+      alarmDescription: 'Agent Lambda p95 duration above 20 seconds',
+    })
     new cloudwatch.Alarm(this, 'DlqDepth', {
       metric: deadLetter.metricApproximateNumberOfMessagesVisible(),
       threshold: 1,

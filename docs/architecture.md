@@ -121,7 +121,8 @@ Function URL.
 - **AWS Lambda + Web Adapter** is the planned agent runtime. The CDK stack exists but is not
   deployable as-is (no Bedrock IAM, reserved env var, no model id, no streaming adapter mode).
 - **Neon** is the startup target's database and the simplest true scale-to-zero option today.
-- **Langfuse and Sentry** are planned; neither is wired yet.
+- **Langfuse and Sentry** are wired in the agent, CMS and storefront; cloud projects are not
+  connected in this checkout, and empty keys make the SDKs no-ops.
 - **OpenTelemetry** is the target tracing contract so every target reports to the same place.
 
 See `docs/adr/` for decisions and `PLAN.md` for the phase breakdown. `docs/GAP_AUDIT.md` is the

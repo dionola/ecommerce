@@ -15,6 +15,7 @@ from app.abuse import record_usage
 from app.config import settings
 from app.guardrail import check_input, check_output
 from app.llm import FALLBACK_MESSAGE
+from app.observability import traced_node
 from app.providers import (
     ChatRequest,
     Message,
@@ -400,10 +401,10 @@ def route_after_tools(state: AgentState) -> str:
 
 def build_graph(checkpointer: Any | None = None) -> Any:
     graph = StateGraph(AgentState)
-    graph.add_node("guardrail", guardrail_node)
-    graph.add_node("agent", agent_node)
-    graph.add_node("tools", tools_node)
-    graph.add_node("verifier", verifier_node)
+    graph.add_node("guardrail", traced_node("agent.guardrail", guardrail_node))
+    graph.add_node("agent", traced_node("agent.turn", agent_node))
+    graph.add_node("tools", traced_node("agent.tools", tools_node))
+    graph.add_node("verifier", traced_node("agent.verifier", verifier_node))
     graph.add_edge(START, "guardrail")
     graph.add_conditional_edges("guardrail", route_after_guardrail)
     graph.add_conditional_edges("agent", route_after_agent)

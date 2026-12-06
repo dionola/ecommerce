@@ -218,7 +218,9 @@ PLAN.md                 Product plan, phases and acceptance criteria
 - Abuse: Postgres rate limits per IP and session on both chat paths, a $1/day token budget,
   a Postgres kill switch and Turnstile on the first web request. `/admin/status` shows spend
   and state; search keeps working when chat rests.
-- Langfuse and Sentry are named in the plan but are not wired.
+- Observability: OpenTelemetry exports agent spans to Langfuse when keys are set; Sentry is
+  wired for the agent, CMS and storefront; `traceparent`/`x-trace-id` correlate a request.
+  Empty keys make all of it a no-op.
 - The Meta webhook is signature-verified and idempotent, but it calls the agent synchronously.
   The CDK SQS queue and DLQ exist and are not used by the CMS yet.
 - Messenger, Instagram, PayMongo, Lalamove and Resend have not been exercised against real
@@ -235,6 +237,7 @@ PLAN.md                 Product plan, phases and acceptance criteria
 | Payments | PayMongo primary, Stripe secondary, COD, mock mode locally |
 | Delivery | Lalamove adapter with flat-rate fallback |
 | Agent | Python 3.12, FastAPI, LangGraph; 10 Pydantic tools, Postgres checkpointer, streaming, verifier, portable provider layer |
+| Observability | Native OpenTelemetry → Langfuse; Sentry in the agent, CMS and storefront; `traceparent`/`x-trace-id` correlation |
 | Infrastructure | AWS CDK v2 for the agent Lambda, Function URL, SQS, S3, CloudWatch; storefront/CMS/DNS IaC not built yet |
 | Testing | Vitest, Playwright, pytest, ruff, mypy; agent coverage ≥90%, axe/Lighthouse, Semgrep, ZAP, gitleaks, pip-audit |
 
@@ -376,6 +379,9 @@ Open `http://localhost:3000/admin` for Payload.
 | `RESEND_API_KEY`, `EMAIL_FROM` | email | Resend; console fallback when unset |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_PAGE_ACCESS_TOKEN` | channels | Meta webhooks/pages |
 | `AGENT_URL` | assistant | Agent base URL for CMS/Meta handoff |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | no | Server/edge and browser Sentry projects; empty disables reporting |
+| `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | no | Sentry release context and sampling |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | no | Optional source-map upload; never commit the token |
 
 ### Storefront (`client/.env`)
 
@@ -385,6 +391,8 @@ Open `http://localhost:3000/admin` for Payload.
 | `VITE_GOOGLE_CLIENT_ID` | Google Identity client ID |
 | `VITE_AGENT_URL` | Assistant base URL (`http://localhost:8002` locally) |
 | `VITE_TURNSTILE_SITE_KEY` | Optional Cloudflare Turnstile site key; empty hides the widget |
+| `VITE_SENTRY_DSN` | Optional browser Sentry project; empty disables reporting |
+| `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_TRACES_SAMPLE_RATE` | Sentry environment and sampling |
 
 ### Agent (`agent/.env`)
 
@@ -413,7 +421,10 @@ Open `http://localhost:3000/admin` for Payload.
 | `DAILY_AI_BUDGET_USD`, `LLM_INPUT_USD_PER_MILLION`, `LLM_OUTPUT_USD_PER_MILLION`, `USD_TO_PHP` | Daily spend budget and cost estimates |
 | `SAFETY_PROVIDER` | `none`, `bedrock`, `azure` or `vertex` (Model Armor) |
 | `BEDROCK_GUARDRAIL_*`, `AZURE_CONTENT_SAFETY_*`, `MODEL_ARMOR_*` | Provider safety configuration |
-| `LANGFUSE_*` | Declared, not wired yet |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Langfuse OTLP tracing; empty keys disable it |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLE_RATE` | Optional OTLP override and sampling |
+| `SENTRY_DSN`, `SENTRY_TRACES_SAMPLE_RATE` | Agent Sentry project; empty disables it |
+| `APP_ENV`, `APP_VERSION` | Environment/release shown in Langfuse and Sentry |
 
 Do not commit `.env` files. Use the hosting platform's secret manager for production.
 
@@ -538,7 +549,9 @@ model evaluation. The Phase 7 harness (`evals/lib/agent.mjs`) now measures actua
 citations, handoff, p95 latency and ₱ cost against 35 RAG and 35 tool cases, but **no
 real-model run has been made** because this checkout has no provider credentials. Safety
 adapters, Turnstile, Postgres rate limits, the daily budget and the kill switch are implemented;
-their real cloud calls still need credentials/accounts. The verified gap list is in
+their real cloud calls still need credentials/accounts. Observability is wired: OTel spans go to
+Langfuse when keys are set, Sentry covers the agent/CMS/storefront, and `traceparent`/`x-trace-id`
+correlate a request; empty keys make both providers no-ops. The verified gap list is in
 [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
 Meta webhooks are signature-verified and recorded. The CMS handler calls the agent inside the
@@ -557,8 +570,8 @@ pnpm lint:agent
 pnpm test:agent
 ```
 
-The client and CMS suites are broad; the agent has **135 pytest tests** and **93.1% line
-coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
+The client and CMS suites are broad (32 and 45 tests); the agent has **148 pytest tests** and
+**92.6% line coverage**, enforced at ≥90% (`agent/pyproject.toml`). Ruff enforces complexity ≤5 and
 `scripts/check_function_length.py` enforces ≤100 lines per function. Client/CMS coverage
 thresholds still cover narrow globs, not the whole app.
 
@@ -813,7 +826,8 @@ These are verified gaps, not a wish list. The detailed evidence is in
   account and `VITE_TURNSTILE_SITE_KEY`.
 - The admin status API exists; a richer spend/kill-switch widget in the Payload dashboard is a
   follow-up.
-- Langfuse and Sentry are not wired.
+- Langfuse and Sentry are wired, but no cloud project or DSN was connected in this checkout.
+  The free-tier caps, sampling and source-map upload are untested. Empty keys are a no-op.
 - The Meta webhook still calls `/chat/sync` synchronously; the queue worker is Phase 9.
 - The checkout link for a signed-in customer assumes the same browser session; Messenger
   signed-in checkout is not handled yet.
@@ -864,6 +878,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [LangGraph agent](docs/learn/langgraph-agent.md)
 - [AI safety and abuse controls](docs/learn/ai-safety-and-abuse.md)
 - [Agent evals](docs/learn/agent-evals.md)
+- [Observability](docs/learn/observability.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

@@ -23,6 +23,13 @@ from app.graph import (
     thread_exists,
 )
 from app.identity import identity_from_token
+from app.observability import (
+    capture_exception,
+    configure_observability,
+    flush_traces,
+    observability_status,
+    shutdown_observability,
+)
 from app.providers import provider_status
 from app.router import classify
 from app.safety import safety_status
@@ -37,6 +44,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
     await close_checkpointer()
     await close_abuse_store()
+    shutdown_observability()
 
 
 app = FastAPI(title="dionola Agent", version="0.3.0", lifespan=lifespan)
@@ -47,6 +55,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+configure_observability(app)
 
 
 class AbuseBlocked(Exception):
@@ -135,6 +144,7 @@ async def health() -> dict[str, Any]:
         "checkpoint": checkpoint_status(),
         "safety": safety_status(),
         "abuse": get_abuse_store().backend,
+        "observability": observability_status(),
         "tools": len(tool_specs()),
     }
 
@@ -162,13 +172,16 @@ async def chat_sync(request: ChatRequest, raw: Request) -> Any:
         await _entry_guard(request, raw, identity)
     except AbuseBlocked as blocked:
         return JSONResponse({"error": blocked.message}, status_code=blocked.status)
-    return await run_agent(
-        request.message,
-        request.session_id,
-        channel=identity["channel"],
-        customer_id=identity["customer_id"],
-        debug=debug,
-    )
+    try:
+        return await run_agent(
+            request.message,
+            request.session_id,
+            channel=identity["channel"],
+            customer_id=identity["customer_id"],
+            debug=debug,
+        )
+    finally:
+        flush_traces()
 
 
 def _sse_payload(event: dict[str, Any]) -> dict[str, Any] | None:
@@ -211,8 +224,11 @@ async def _chat_events(request: ChatRequest, identity: dict[str, Any]) -> AsyncI
             payload = _sse_payload(event)
             if payload is not None:
                 yield f"data: {json.dumps(payload)}\n\n"
-    except Exception:  # noqa: BLE001 - the client needs a safe terminal event
+    except Exception as error:  # noqa: BLE001 - the client needs a safe terminal event
+        capture_exception(error, source="chat_stream")
         yield f"data: {json.dumps({'error': 'The assistant is temporarily unavailable.'})}\n\n"
+    finally:
+        flush_traces()
 
 
 async def _chat_blocked(
@@ -256,6 +272,7 @@ async def admin_status_endpoint(raw: Request) -> Any:
             "safety": safety_status(),
             "checkpoint": checkpoint_status(),
             "provider": provider_status(),
+            "observability": observability_status(),
         }
     )
     return status
