@@ -1,0 +1,6 @@
+coverage
+tests
+node_modules
+.next
+.env
+.env.*
