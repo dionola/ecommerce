@@ -261,6 +261,13 @@ These do not block Phase 1, but they block the phase named.
 
 ## 9. Progress log
 
+- **Phase 11 (6 Dec 2026):** scaffolded the startup target: Cloudflare Pages config
+  (`deploy/startup/wrangler.toml`, `_redirects`, `_headers`), Vercel configs for the CMS and
+  the Python/ASGI agent, a Neon pgvector bootstrap, a deploy/test/record/destroy runbook, and
+  ADR 0020 plus a learn note. The agent uses Vercel's ASGI runtime with a 300 s streaming
+  limit and the CMS uses Neon with Vercel Blob or R2. Nothing was deployed or spent: this
+  checkout has no Vercel, Neon or Cloudflare credentials. The target does not use SQS; it runs
+  Meta inline or with a small external worker.
 - **Phase 10 (6 Dec 2026):** scaffolded the AWS target. Fixed the CDK agent stack (ESM
   `__dirname`, reserved `AWS_REGION`, Bedrock IAM, model id, Lambda Web Adapter streaming mode,
   explicit log group, reserved concurrency, budget), moved the Docker image to a generated

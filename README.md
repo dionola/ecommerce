@@ -134,6 +134,7 @@ cms/                    Payload 3 + Next.js admin and API
   src/migrations/       Committed Postgres migrations
 agent/                  Python 3.12 FastAPI + LangGraph; 10 tools, checkpointer, provider layer
 infra/                  AWS CDK: agent Lambda, Aurora, Amplify, S3, SQS, alarms, budget (scaffolded)
+deploy/                 AWS and startup deploy runbooks and platform config (scaffolded)
 evals/                  Search, embeddings and agent datasets, runners, judge, results
 e2e/                    Playwright end-to-end flows
 docs/                   Setup, deploy, architecture, ADRs, gap audit and learning notes
@@ -731,13 +732,14 @@ schema change, generate and commit both the migration `.ts` and `.json` files.
 
 ## Deployment
 
-**Status: AWS target scaffolded, not deployed.** `infra/` now contains the agent stack
-(Lambda container, streaming Function URL, S3, SQS/DLQ, four CloudWatch alarms, budget), an
-Aurora Serverless v2 data stack and an Amplify hosting stack. `cdk synth` succeeds with a
-placeholder account. The `deploy/aws/` runbook exists, but no v2 environment is live; DNS and
-the custom domain remain context-gated. The four-target plan and cost envelope are in
-[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) and the AWS decisions are in
-[docs/adr/0019-aws-deploy.md](docs/adr/0019-aws-deploy.md).
+**Status: AWS and startup targets scaffolded, not deployed.** `infra/` contains the agent
+stack (Lambda container, streaming Function URL, S3, SQS/DLQ, four CloudWatch alarms, budget),
+an Aurora Serverless v2 data stack and an Amplify hosting stack; `cdk synth` succeeds with a
+placeholder account. `deploy/startup/` contains the Cloudflare Pages/Vercel/Neon runbook and
+`cms/vercel.json`, `agent/vercel.json` and `wrangler.toml`. No v2 environment is live; DNS and
+custom domains remain context-gated. The four-target plan and cost envelope are in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md); the decisions are ADR 0019 (AWS) and ADR 0020
+(startup).
 
 | Target | Storefront | CMS + agent | Database | Media / queue | LLM + safety |
 | --- | --- | --- | --- | --- | --- |
@@ -826,6 +828,9 @@ These are verified gaps, not a wish list. The detailed evidence is in
   and Aurora connectivity spikes have not run.
 - The agent stack fixes are in place: Bedrock IAM, no reserved `AWS_REGION`, a model id,
   Lambda Web Adapter streaming mode, an explicit log group, reserved concurrency and a budget.
+- The startup target is scaffolded for Cloudflare Pages + Vercel + Neon but not deployed: no
+  Vercel/Neon/Cloudflare credentials exist here. The Vercel agent relies on the 300 s Hobby
+  streaming duration; the startup target does not use SQS.
 - The `v2.0.0` tag, final recording and four-target comparison are pending.
 
 **Assistant**
@@ -898,6 +903,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Observability](docs/learn/observability.md)
 - [Channels and commerce](docs/learn/channels-and-commerce.md)
 - [AWS deployment target](docs/learn/aws-deploy.md)
+- [Startup deployment target](docs/learn/startup-deploy.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)

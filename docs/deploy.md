@@ -57,21 +57,30 @@ Proxy. The default `databaseAllowedCidr` is a TEST-NET placeholder and must be r
 - Custom domains: **context-driven only**; no DNS changes without approval.
 - Docker image now installs `agent/requirements.lock` instead of unpinned packages: **done**.
 
-## Startup target (planned)
+## Startup target (scaffolded)
 
-1. Create a Neon project with pgvector (Singapore).
-2. Create two Vercel projects from the repo:
-   - `client`: root `client`, build `pnpm --dir client build`, output `dist`.
-   - `cms`: root `cms`, build `pnpm --dir cms build`, run `pnpm --dir cms migrate` once.
-3. Set the environment variables from `cms/.env.example` and `client/.env.example`. Use the
-   platform URLs consistently in `NEXT_PUBLIC_SERVER_URL`, `CLIENT_URL`, `VITE_CMS_URL`.
-4. Create a Vercel Blob store or use Cloudflare R2 (`MEDIA_STORAGE` adapter).
-5. Deploy the agent as a Vercel Python function **or** reuse the AWS Lambda agent. Pick one
-   and write the ADR before deploying.
-6. Add the production origins to Google OAuth and Meta.
+The runbook is `deploy/startup/README.md`; the decision is ADR 0020 and the notes are
+`docs/learn/startup-deploy.md`.
 
-Vercel Hobby is for personal/non-commercial use. If the demo is commercial, budget for Pro
-($20/month). Neon Free is 100 CU-hours/project/month, 1 GB storage, scale-to-zero after 5 min.
+1. Create a Neon project with pgvector (Singapore) and run `deploy/startup/neon.sql`.
+2. Deploy the CMS to Vercel with root `cms` and the `cms/vercel.json` build settings. Run
+   `pnpm --dir cms migrate` once against Neon.
+3. Deploy the agent to Vercel with root `agent`; `pyproject.toml` declares
+   `app.main:app` and `agent/vercel.json` sets streaming/300 s.
+4. Deploy the storefront to Cloudflare Pages with `deploy/startup/wrangler.toml`; the build is
+   `pnpm --dir client build` and the output is `client/dist`.
+5. Set the environment variables from `cms/.env.example`, `client/.env.example` and
+   `agent/.env.example`. Use the platform URLs consistently in `NEXT_PUBLIC_SERVER_URL`,
+   `CLIENT_URL`, `VITE_CMS_URL` and `VITE_AGENT_URL`.
+6. Use Vercel Blob or Cloudflare R2 (`MEDIA_STORAGE`), then add the production origins to
+   Google OAuth and Meta.
+7. Smoke test, run the eval subset, record results, then delete the Vercel, Pages and Neon
+   projects.
+
+Vercel Hobby is for personal/non-commercial use and caps Functions at 300 s. If the demo is
+commercial, budget for Pro ($20/month). Neon Free is 100 CU-hours/project/month, 1 GB storage,
+scale-to-zero after 5 min. The startup target does not use SQS; leave `WEBHOOK_QUEUE_URL` empty
+or run the worker in a small container with Neon access.
 
 ## Azure target (planned)
 
