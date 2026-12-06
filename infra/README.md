@@ -8,16 +8,22 @@ pnpm install
 CDK_ACCOUNT=123456789012 CDK_REGION=ap-southeast-1 pnpm synth
 ```
 
+`cdk synth` uses a placeholder account and a TEST-NET database CIDR; it does not call AWS or
+create resources. `cdk.context.json` and `cdk.out/` are ignored.
+
 What is created:
 
-- Agent Lambda from `../agent/Dockerfile` (Lambda Web Adapter) with a streaming Function
-  URL.
-- Media S3 bucket with client CORS.
-- Webhook SQS queue and DLQ.
-- CloudWatch alarms for agent errors, throttles, p95 duration and DLQ depth.
+- **Agent stack:** Lambda from `../agent/Dockerfile` (Lambda Web Adapter, response streaming),
+  streaming Function URL, media S3 bucket, webhook SQS queue and DLQ, four CloudWatch alarms,
+  Bedrock/Guardrails IAM, and a monthly AWS Budget.
+- **Data stack:** two-AZ public VPC (no NAT), Aurora Serverless v2 PostgreSQL 17.5 with a
+  generated secret and a security group. `databaseAllowedCidr` must be replaced before deploy.
+- **Hosting stack:** Amplify `WEB` client and `WEB_COMPUTE` CMS apps/branches, GitHub token from
+  Secrets Manager, and optional custom domains.
 
-The agent can export OpenTelemetry traces to Langfuse and exceptions to Sentry when the
-corresponding environment secrets are set; empty keys make both no-ops.
+Before deploy, create `dionola/github-token` in Secrets Manager and the SSM parameter names for
+the database URL and agent secrets. Set `databaseAllowedCidr` to the CMS/agent egress range.
+Custom domains and DNS require explicit approval.
 
 The CMS webhook publishes to the SQS queue when `WEBHOOK_QUEUE_URL` is set, and
 `pnpm --dir cms channels:worker` consumes it. The queue, DLQ and alarm are in this stack; the

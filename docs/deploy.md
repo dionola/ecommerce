@@ -1,11 +1,11 @@
 # Deployment
 
-> **Status (6 December 2026): these are target runbooks, not a record of a deployment.**
-> There are no `deploy/` folders yet. `infra/` contains only the agent Lambda stack (S3, SQS,
-> DLQ, three alarms). There is no Amplify, Aurora, CMS, media or DNS infrastructure, and no v2
-> environment is live. Do not treat the commands below as tested until the phase that builds
-> the target has recorded its results in `docs/deploy/results/`. Every deploy, DNS change and
-> teardown needs explicit approval.
+> **Status (6 December 2026): the AWS target is scaffolded, not deployed.**
+> `infra/` now contains the agent stack (S3, SQS/DLQ, alarms, budget), an Aurora Serverless v2
+> data stack and an Amplify hosting stack. `cdk synth` succeeds with a placeholder account.
+> The `deploy/aws/` runbook exists, but no v2 environment is live. No AWS resource, DNS record or
+> dollar was spent. Every deploy, DNS change and teardown needs explicit approval; the AWS
+> target also needs credentials, a real `databaseAllowedCidr` and a budget confirmation.
 
 ## Targets
 
@@ -16,25 +16,25 @@
 | Azure | `deploy/azure`, Terraform | deploy → test → record → destroy |
 | GCP | `deploy/gcp`, Terraform | deploy → test → record → destroy |
 
-## AWS target (planned)
+## AWS target (scaffolded)
 
 | Piece | Choice | Status |
 | --- | --- | --- |
-| Storefront | Amplify Hosting (static Vite) | not built |
-| CMS | Payload on Amplify Hosting SSR, with a Lambda container + Web Adapter fallback | spike required |
-| Agent | Lambda container, streaming Function URL | CDK exists, not deployable as-is |
-| Database | Aurora PostgreSQL Serverless v2, min 0 ACU | not built |
-| Media / queue | S3 / SQS + DLQ | bucket and queues exist in CDK |
-| Secrets | SSM Parameter Store where it fits | planned |
-| LLM + safety | Bedrock Claude Haiku-class + Guardrails | permissions missing |
-| Observability | CloudWatch alarms + OTel → Langfuse + Sentry | platform alarms + OTel → Langfuse + Sentry |
+| Storefront | Amplify Hosting (static Vite) | CDK app/branch scaffolded |
+| CMS | Payload on Amplify Hosting `WEB_COMPUTE`, Lambda container fallback | CDK app/branch scaffolded; SSR spike still required |
+| Agent | Lambda container, streaming Function URL | CDK fixed and syntheses; not deployed |
+| Database | Aurora PostgreSQL Serverless v2, min 0 ACU | CDK data stack scaffolded |
+| Media / queue | S3 / SQS + DLQ | bucket and queues in CDK |
+| Secrets | SSM Parameter Store names + Secrets Manager | scaffolded; parameters must be created |
+| LLM + safety | Bedrock Claude Haiku-class + Guardrails | IAM policy added; model/guardrail ids needed |
+| Observability | CloudWatch alarms + OTel → Langfuse + Sentry | alarms and OTel/Sentry env names scaffolded |
 
-### Database connectivity (open ADR)
+### Database connectivity (ADR 0019)
 
-Amplify compute is outside a VPC. The proposed path is a **public Aurora endpoint with TLS, a
-security group and strong credentials** — no NAT Gateway (~$40/month) and no RDS Proxy. This
-must be written as an ADR and tested before the AWS deploy. Do not assume the Data API is
-available for the Payload driver.
+Amplify compute is outside a VPC. The chosen path is a **public Aurora endpoint with TLS, a
+restricted security group and a generated secret** — no NAT Gateway (~$40/month) and no RDS
+Proxy. The default `databaseAllowedCidr` is a TEST-NET placeholder and must be replaced;
+`0.0.0.0/0` is possible but not recommended. The Data API is not used by the Payload driver.
 
 ### Aurora cost rules
 
@@ -46,15 +46,16 @@ available for the Payload driver.
 - Use SQS for Meta webhooks and embedding jobs so a queue does not wake the database.
 - Document the ~15 s resume after idle and show a loading state.
 
-### Agent stack fixes required before deploy
+### Agent stack fixes (Phase 10, scaffolded)
 
 - Least-privilege `bedrock:InvokeModel` / `InvokeModelWithResponseStream` (and Guardrails
-  actions) on the model/inference-profile ARNs.
-- Remove the reserved `AWS_REGION` environment variable; use the Lambda region.
-- Set `BEDROCK_MODEL_ID` and the real model id.
-- Set `AWS_LWA_INVOKE_MODE=response_stream` to match the Function URL.
-- Add AWS Budgets and a billing alarm.
-- Add the custom domain only with approval.
+  actions) on the model/inference-profile ARNs: **done**.
+- Removed the reserved `AWS_REGION` environment variable: **done**.
+- `BEDROCK_MODEL_ID` and the real model id: **context-driven, default Haiku 5.5**.
+- `AWS_LWA_INVOKE_MODE=response_stream`: **done**.
+- AWS Budgets (default US$10) with optional email: **done**.
+- Custom domains: **context-driven only**; no DNS changes without approval.
+- Docker image now installs `agent/requirements.lock` instead of unpinned packages: **done**.
 
 ## Startup target (planned)
 

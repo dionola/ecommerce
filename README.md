@@ -133,7 +133,7 @@ cms/                    Payload 3 + Next.js admin and API
   src/seed/             Demo seed, v1 import, fixture import, maintenance scripts
   src/migrations/       Committed Postgres migrations
 agent/                  Python 3.12 FastAPI + LangGraph; 10 tools, checkpointer, provider layer
-infra/                  AWS CDK: agent Lambda, S3, SQS, alarms (no storefront/CMS/DNS IaC yet)
+infra/                  AWS CDK: agent Lambda, Aurora, Amplify, S3, SQS, alarms, budget (scaffolded)
 evals/                  Search, embeddings and agent datasets, runners, judge, results
 e2e/                    Playwright end-to-end flows
 docs/                   Setup, deploy, architecture, ADRs, gap audit and learning notes
@@ -240,7 +240,7 @@ PLAN.md                 Product plan, phases and acceptance criteria
 | Delivery | Lalamove adapter with flat-rate fallback |
 | Agent | Python 3.12, FastAPI, LangGraph; 10 Pydantic tools, Postgres checkpointer, streaming, verifier, portable provider layer |
 | Observability | Native OpenTelemetry → Langfuse; Sentry in the agent, CMS and storefront; `traceparent`/`x-trace-id` correlation |
-| Infrastructure | AWS CDK v2 for the agent Lambda, Function URL, SQS, S3, CloudWatch; storefront/CMS/DNS IaC not built yet |
+| Infrastructure | AWS CDK v2 for the agent Lambda, Function URL, SQS, S3, CloudWatch, Aurora Serverless v2 and Amplify; synthesized but not deployed |
 | Testing | Vitest, Playwright, pytest, ruff, mypy; agent coverage ≥90%, axe/Lighthouse, Semgrep, ZAP, gitleaks, pip-audit |
 
 ## Quick start
@@ -723,6 +723,7 @@ pnpm --dir cms migrate
 pnpm --dir cms migrate:create <name>
 pnpm --dir cms generate:types
 pnpm --dir cms channels:worker   # SQS Meta consumer (needs WEBHOOK_QUEUE_URL)
+CDK_ACCOUNT=... CDK_REGION=ap-southeast-1 pnpm --dir infra synth
 ```
 
 Production uses committed migrations; local development uses Payload push mode. After any
@@ -730,11 +731,13 @@ schema change, generate and commit both the migration `.ts` and `.json` files.
 
 ## Deployment
 
-**Status: target, not built.** There are no `deploy/` folders yet. `infra/` contains only the
-agent stack (Lambda container, streaming Function URL, S3 bucket, SQS/DLQ, three CloudWatch
-alarms). There is no Amplify, Aurora, CMS, media or DNS infrastructure, and no v2 environment
-is live. The four-target plan and cost envelope are in
-[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
+**Status: AWS target scaffolded, not deployed.** `infra/` now contains the agent stack
+(Lambda container, streaming Function URL, S3, SQS/DLQ, four CloudWatch alarms, budget), an
+Aurora Serverless v2 data stack and an Amplify hosting stack. `cdk synth` succeeds with a
+placeholder account. The `deploy/aws/` runbook exists, but no v2 environment is live; DNS and
+the custom domain remain context-gated. The four-target plan and cost envelope are in
+[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) and the AWS decisions are in
+[docs/adr/0019-aws-deploy.md](docs/adr/0019-aws-deploy.md).
 
 | Target | Storefront | CMS + agent | Database | Media / queue | LLM + safety |
 | --- | --- | --- | --- | --- | --- |
@@ -749,11 +752,11 @@ AWS specifics that the build must prove, not assume:
   is the same Lambda container + Web Adapter pattern as the agent.
 - Aurora only pauses with no connections. Use a tiny pool, lazy reservation expiry, no
   DB-touching health checks, and SQS for webhooks/embedding jobs.
-- Amplify compute is outside a VPC. The proposed path is a TLS public endpoint with a
-  security group and strong credentials (no NAT Gateway, no RDS Proxy); this needs an ADR
-  before deployment.
-- The Lambda Web Adapter needs `AWS_LWA_INVOKE_MODE=response_stream` to match the Function
-  URL's streaming mode. It is missing today.
+- Amplify compute is outside a VPC. ADR 0019 chooses a TLS public endpoint with a restricted
+  security group and a generated secret (no NAT Gateway, no RDS Proxy). Set a real
+  `databaseAllowedCidr`; the synthesis default is TEST-NET.
+- The Lambda Web Adapter streaming mode is configured in the stack; a real deploy is still
+  needed to prove it.
 
 The release checklist is the target gate; not every command exists yet:
 
@@ -815,11 +818,14 @@ These are verified gaps, not a wish list. The detailed evidence is in
 **Deployment and honesty**
 
 - v2 is not deployed. `ecommerce.dionola.com` still serves the v1 static store.
-- There is no storefront, CMS, Aurora, media or DNS infrastructure. `infra/` only builds the
-  agent Lambda, S3 bucket, SQS/DLQ and three alarms.
-- The agent stack is not deployable as-is: no Bedrock IAM, a reserved `AWS_REGION` env var,
-  no `BEDROCK_MODEL_ID`, no Lambda Web Adapter streaming mode, no budget alarm and no custom
-  domain.
+- The AWS CDK now scaffolds Amplify, Aurora Serverless v2, media/SQS, secrets by parameter
+  name, alarms and a US$10 budget. `cdk synth` passes, but nothing was deployed: this checkout
+  has no AWS CLI or credentials, and the database CIDR is a TEST-NET placeholder.
+- A real deploy still needs a GitHub token secret, the SSM parameter names, a restricted
+  `databaseAllowedCidr`, a confirmed account/region/budget and DNS approval. The Amplify SSR
+  and Aurora connectivity spikes have not run.
+- The agent stack fixes are in place: Bedrock IAM, no reserved `AWS_REGION`, a model id,
+  Lambda Web Adapter streaming mode, an explicit log group, reserved concurrency and a budget.
 - The `v2.0.0` tag, final recording and four-target comparison are pending.
 
 **Assistant**
@@ -891,6 +897,7 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Agent evals](docs/learn/agent-evals.md)
 - [Observability](docs/learn/observability.md)
 - [Channels and commerce](docs/learn/channels-and-commerce.md)
+- [AWS deployment target](docs/learn/aws-deploy.md)
 - [Phase 1](docs/learn/phase-1.md) · [Phase 2](docs/learn/phase-2.md) ·
   [Phase 3](docs/learn/phase-3.md) · [Phase 4](docs/learn/phase-4.md) ·
   [Phase 5](docs/learn/phase-5.md)
