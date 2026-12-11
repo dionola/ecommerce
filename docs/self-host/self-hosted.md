@@ -34,7 +34,9 @@ storefront → optional LangGraph agent (Compose profile `chatbot`).
 > deterministic answer with `USE_MOCK_LLM=true`), and a **quick tunnel**
 > (`cloudflared tunnel --url http://127.0.0.1:8080`) serving the storefront
 > at a public `*.trycloudflare.com` URL with no ports opened, a guest
-> **COD checkout** end-to-end over the API (order confirmed, totals
+> **COD checkout** end-to-end over the API and through the browser UI
+> (`docs/assets/selfhost-checkout-form.jpg`,
+> `docs/assets/selfhost-order-confirmed.jpg` — order confirmed, totals
 > verified), and **reboot persistence** (VM stop/start → all containers
 > returned automatically, data intact). Not yet
 > proven: a named tunnel on your own domain (needs a Cloudflare account)
