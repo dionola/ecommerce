@@ -4,8 +4,8 @@
 
 A Philippine home-goods commerce platform: a React storefront, Payload CMS, guest checkout,
 promo codes, COD and mock/live payment adapters, Lalamove/flat-rate delivery, English/Taglish
-search, product reviews, PDF receipts, and a LangGraph assistant service used by the web
-widget and the Meta webhook prototype.
+search, product reviews, PDF receipts, and a LangGraph assistant service (Strands on the AWS
+track) used by the web widget and the Meta webhook prototype.
 
 The catalog is the recovered **v1 dionola catalog**: 897 products, 57 categories and 2,623
 working legacy image URLs. The admin dashboard also has 20 historical orders imported with
@@ -13,18 +13,23 @@ anonymized customer data.
 
 ![Guest checkout demo](docs/assets/demo.gif)
 
-> **Status (6 December 2026, `v2`):** the commerce core and agent run locally and are covered
-> by unit, integration and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com`
+> **Status (12 December 2026, `v2` branch):** the commerce core and agent run locally and are
+> covered by unit, integration and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com`
 > still serves the v1 static store (S3 + CloudFront). The assistant has the 10-tool
 > model-chosen loop, a Postgres checkpointer, real token streaming, citations and a price/stock
 > verifier. The default is the deterministic mock provider; **no real-model run has been made**
 > because this checkout has no provider credentials. Safety adapters (Bedrock Guardrails, Azure
 > Content Safety, Vertex Model Armor), Postgres rate limits, a $1/day budget, a kill switch and
-> Turnstile are implemented; their real cloud calls have not run. AWS, Vercel/Neon/Cloudflare,
-> Azure and GCP targets are scaffolded; `cdk synth` and Terraform `validate` pass, but no cloud
-> resource was created. Every eval number in this README is labelled with its mode. See
-> [deploy/comparison.md](deploy/comparison.md), [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) and the
-> [demo script](docs/demo-script.md).
+> Turnstile are implemented; their real cloud calls have not run. Per ADR 0024/0025 the supported
+> self-hosting tracks are the Startup Stack (OpenTofu + Fly + Neon + Cloudflare), AWS (CDK;
+> Strands agent on Lambda), and self-hosted (Docker Compose + Cloudflare Tunnel), all generated
+> by the creation portal in `portal/` with the chatbot off by default; Azure/GCP scaffolds are
+> parked. The self-hosted stack was boot-tested locally on 12 Dec 2026 (build, migrations-on-boot,
+> seed + search index, guest COD checkout, chatbot profile, quick tunnel, reboot persistence);
+> `cdk synth` passes in both chatbot modes and OpenTofu validates, but no cloud resource was
+> created. Every eval number in this README is labelled with its mode. See
+> [deploy/comparison.md](deploy/comparison.md), [docs/self-host/](docs/self-host/README.md),
+> [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) and the [demo script](docs/demo-script.md).
 
 ## Contents
 
