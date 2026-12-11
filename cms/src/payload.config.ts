@@ -58,6 +58,7 @@ import {
   agentStockEndpoint,
 } from './endpoints/agentEndpoints'
 import { agentIdentityEndpoint } from './endpoints/agentAuth'
+import { agentChatEndpoint } from './endpoints/agentChatEndpoint'
 import {
   addAddressEndpoint,
   deleteAddressEndpoint,
@@ -168,6 +169,7 @@ export default buildConfig({
     { path: '/store/cart', method: 'delete', handler: clearCartEndpoint },
     { path: '/store/cart/merge', method: 'post', handler: mergeCartEndpoint },
     { path: '/store/agent/identity', method: 'get', handler: agentIdentityEndpoint },
+    { path: '/store/agent-chat', method: 'post', handler: agentChatEndpoint },
     { path: '/store/agent/products/:slug', method: 'get', handler: agentProductEndpoint },
     { path: '/store/agent/stock', method: 'post', handler: agentStockEndpoint },
     { path: '/store/agent/cart', method: 'get', handler: agentCartEndpoint },

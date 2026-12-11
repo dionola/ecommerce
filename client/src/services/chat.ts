@@ -2,7 +2,9 @@ import { CMS_URL } from '../lib/cms'
 import { setTraceId } from '../lib/sentry'
 import { createTraceparent } from '../lib/trace'
 
-const AGENT_URL = (import.meta.env.VITE_AGENT_URL || 'http://localhost:8002').replace(/\/$/, '')
+import { AGENT_RUNTIME_URL, AGENT_VIA_CMS } from '../lib/runtimeConfig'
+
+const AGENT_URL = AGENT_RUNTIME_URL
 
 export interface Citation {
   title: string
@@ -45,8 +47,13 @@ export async function streamChat(
 ): Promise<void> {
   const identityToken = await fetchAgentIdentity()
   const { traceparent } = createTraceparent()
-  const response = await fetch(`${AGENT_URL}/chat`, {
+  // AWS: stream through the CMS edge (Strands Lambda has no public URL).
+  // Everywhere else: stream from the agent service directly. Both speak
+  // the same SSE dialect parsed below.
+  const chatUrl = AGENT_VIA_CMS ? `${CMS_URL}/api/store/agent-chat` : `${AGENT_URL}/chat`
+  const response = await fetch(chatUrl, {
     method: 'POST',
+    credentials: AGENT_VIA_CMS ? 'include' : undefined,
     headers: {
       'Content-Type': 'application/json',
       traceparent,

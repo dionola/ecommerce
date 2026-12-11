@@ -1,12 +1,11 @@
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as cdk from 'aws-cdk-lib'
-import * as budgets from 'aws-cdk-lib/aws-budgets'
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch'
 import * as iam from 'aws-cdk-lib/aws-iam'
 import * as lambda from 'aws-cdk-lib/aws-lambda'
+import * as lambdaEventSources from 'aws-cdk-lib/aws-lambda-event-sources'
 import * as logs from 'aws-cdk-lib/aws-logs'
-import * as s3 from 'aws-cdk-lib/aws-s3'
 import * as sqs from 'aws-cdk-lib/aws-sqs'
 import * as ssm from 'aws-cdk-lib/aws-ssm'
 import type { Construct } from 'constructs'
@@ -18,6 +17,9 @@ type ParameterNames = {
   adminToken?: string
   agentServiceToken?: string
   agentIdentitySecret?: string
+  metaPageAccessToken?: string
+  payloadAdminEmail?: string
+  payloadAdminPassword?: string
   turnstileSecret?: string
   evalDebugToken?: string
   sentryDsn?: string
@@ -32,9 +34,6 @@ type AgentStackProps = cdk.StackProps & {
   bedrockGuardrailId?: string
   bedrockGuardrailVersion?: string
   parameterNames?: ParameterNames
-  dailyAiBudgetUsd?: number
-  budgetUsd?: number
-  budgetEmail?: string
   reservedConcurrency?: number
 }
 
@@ -47,23 +46,14 @@ function parameter(
 
 export class AgentStack extends cdk.Stack {
   public readonly url: lambda.FunctionUrl
-  public readonly mediaBucket: s3.Bucket
+  public readonly functionArn: string
   public readonly webhookQueue: sqs.Queue
 
   constructor(scope: Construct, id: string, props: AgentStackProps) {
     super(scope, id, props)
 
-    const media = new s3.Bucket(this, 'Media', {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      cors: [
-        {
-          allowedMethods: [s3.HttpMethods.GET, s3.HttpMethods.PUT, s3.HttpMethods.POST],
-          allowedOrigins: [props.clientUrl],
-          allowedHeaders: ['*'],
-        },
-      ],
-    })
+    // Media lives in DataStack (always deployed); this stack exists only
+    // when the shop enabled the chatbot/Meta channels (see bin/app.ts).
 
     const deadLetter = new sqs.Queue(this, 'WebhookDlq', {
       retentionPeriod: cdk.Duration.days(14),
@@ -75,33 +65,24 @@ export class AgentStack extends cdk.Stack {
 
     const names = props.parameterNames ?? {}
     const modelId = props.bedrockModelId ?? 'global.anthropic.claude-haiku-5-5'
+    // Strands agent (agent-strands/): stateless — conversation history is
+    // loaded by the CMS edge, abuse/budget enforcement lives at the edge,
+    // and there is no LangGraph/FastAPI/checkpointer on this profile.
     const environment: Record<string, string> = {
       CMS_URL: props.cmsUrl,
       CLIENT_URL: props.clientUrl,
-      USE_MOCK_LLM: 'false',
-      LLM_PROVIDER: 'bedrock',
+      CHAT_ENABLED: 'true',
       BEDROCK_MODEL_ID: modelId,
-      AWS_LWA_INVOKE_MODE: 'response_stream',
-      AWS_LWA_READINESS_CHECK_PATH: '/health',
-      APP_ENV: 'aws',
-      APP_VERSION: '0.3.0',
-      DAILY_AI_BUDGET_USD: String(props.dailyAiBudgetUsd ?? 1),
-      SAFETY_PROVIDER: props.bedrockGuardrailId ? 'bedrock' : 'none',
-    }
-    const databaseUrl = parameter(this, names.databaseUrl)
-    if (databaseUrl) {
-      environment.CHECKPOINT_DATABASE_URL = databaseUrl
-      environment.ABUSE_DATABASE_URL = databaseUrl
+      STRANDS_USE_MOCK: 'false',
     }
     const secretParameters: Array<[string, string | undefined]> = [
-      ['ADMIN_TOKEN', names.adminToken],
       ['AGENT_SERVICE_TOKEN', names.agentServiceToken],
       ['AGENT_IDENTITY_SECRET', names.agentIdentitySecret],
-      ['TURNSTILE_SECRET', names.turnstileSecret],
-      ['EVAL_DEBUG_TOKEN', names.evalDebugToken],
-      ['SENTRY_DSN', names.sentryDsn],
-      ['LANGFUSE_PUBLIC_KEY', names.langfusePublicKey],
-      ['LANGFUSE_SECRET_KEY', names.langfuseSecretKey],
+      // Meta SQS consumer (same Lambda, SQS event source below) replays
+      // processMetaEvent semantics over the Payload REST API.
+      ['META_PAGE_ACCESS_TOKEN', names.metaPageAccessToken],
+      ['PAYLOAD_ADMIN_EMAIL', names.payloadAdminEmail],
+      ['PAYLOAD_ADMIN_PASSWORD', names.payloadAdminPassword],
     ]
     for (const [key, parameterName] of secretParameters) {
       const value = parameter(this, parameterName)
@@ -114,13 +95,17 @@ export class AgentStack extends cdk.Stack {
     }
 
     const agentLogs = new logs.LogGroup(this, 'AgentLogs', {
-      retention: logs.RetentionDays.ONE_MONTH,
+      retention: logs.RetentionDays.TWO_WEEKS,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     })
     const agent = new lambda.DockerImageFunction(this, 'Agent', {
-      code: lambda.DockerImageCode.fromImageAsset(path.join(dirname, '../../agent')),
+      code: lambda.DockerImageCode.fromImageAsset(path.join(dirname, '../../agent-strands'), {
+        exclude: ['.venv', 'tests', '**/__pycache__'],
+      }),
       memorySize: 1024,
-      timeout: cdk.Duration.seconds(60),
+      // 180s: web turns are seconds, but an SQS batch of 10 Meta messages
+      // runs the agent sequentially in the same function.
+      timeout: cdk.Duration.seconds(180),
       architecture: lambda.Architecture.X86_64,
       reservedConcurrentExecutions: props.reservedConcurrency ?? 20,
       environment,
@@ -144,9 +129,21 @@ export class AgentStack extends cdk.Stack {
       )
     }
     webhookQueue.grantSendMessages(agent)
+    // Meta webhook consumer: same function, SQS records dispatch to
+    // app/meta_consumer.py in the handler. Partial batch reporting lets
+    // one bad message retry without blocking the rest.
+    agent.addEventSource(
+      new lambdaEventSources.SqsEventSource(webhookQueue, {
+        batchSize: 10,
+        reportBatchItemFailures: true,
+      }),
+    )
 
+    // IAM auth only: the public entry is the CMS edge, which invokes this
+    // function with its runtime role. A public URL here would let anyone
+    // burn Bedrock spend bypassing the edge's rate/budget guards.
     const url = agent.addFunctionUrl({
-      authType: lambda.FunctionUrlAuthType.NONE,
+      authType: lambda.FunctionUrlAuthType.AWS_IAM,
       invokeMode: lambda.InvokeMode.RESPONSE_STREAM,
       cors: {
         allowedOrigins: [props.clientUrl],
@@ -155,7 +152,7 @@ export class AgentStack extends cdk.Stack {
       },
     })
     this.url = url
-    this.mediaBucket = media
+    this.functionArn = agent.functionArn
     this.webhookQueue = webhookQueue
 
     new cloudwatch.Alarm(this, 'AgentErrors', {
@@ -186,34 +183,10 @@ export class AgentStack extends cdk.Stack {
       alarmDescription: 'Webhook DLQ has a message',
     })
 
-    if (props.budgetUsd) {
-      new budgets.CfnBudget(this, 'MonthlyBudget', {
-        budget: {
-          budgetName: 'dionola-monthly',
-          budgetType: 'COST',
-          timeUnit: 'MONTHLY',
-          budgetLimit: { amount: props.budgetUsd, unit: 'USD' },
-        },
-        notificationsWithSubscribers: props.budgetEmail
-          ? [
-              {
-                notification: {
-                  comparisonOperator: 'GREATER_THAN',
-                  notificationType: 'ACTUAL',
-                  threshold: 80,
-                  thresholdType: 'PERCENTAGE',
-                },
-                subscribers: [
-                  { address: props.budgetEmail, subscriptionType: 'EMAIL' },
-                ],
-              },
-            ]
-          : undefined,
-      })
-    }
+    // The monthly AWS Budget lives in DataStack: it must exist even when
+    // the chatbot is off and this stack is not synthesized at all.
 
     new cdk.CfnOutput(this, 'AgentUrl', { value: url.url })
-    new cdk.CfnOutput(this, 'MediaBucket', { value: media.bucketName })
     new cdk.CfnOutput(this, 'WebhookQueueUrl', { value: webhookQueue.queueUrl })
     new cdk.CfnOutput(this, 'AgentRoleArn', { value: agent.role!.roleArn })
   }

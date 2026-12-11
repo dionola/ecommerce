@@ -1,0 +1,40 @@
+# Fly configuration for the optional LangGraph chatbot (Startup Stack).
+# Only rendered/deployed when the portal manifest has chatbot_enabled=true.
+# The deploy workflow replaces SHOP_AGENT_APP before `fly deploy`.
+
+app = "SHOP_AGENT_APP"
+primary_region = "sin"
+
+[build]
+  dockerfile = "agent/Dockerfile.container"
+
+[env]
+  CHAT_ENABLED = "true"
+  USE_MOCK_LLM = "false"
+  LLM_PROVIDER = "openai"
+  DAILY_AI_BUDGET_USD = "SHOP_DAILY_BUDGET"
+  CMS_URL = "SHOP_CMS_URL"
+  CLIENT_URL = "SHOP_CLIENT_URL"
+
+[[services]]
+  internal_port = 8080
+  force_https = true
+  autostop = "stop"
+  autostart = true
+  min_machines_running = 0
+
+  [[services.concurrency]]
+    type = "requests"
+    hard_limit = 25
+    soft_limit = 20
+
+  [[services.http_checks]]
+    interval = "15s"
+    grace_period = "20s"
+    method = "get"
+    path = "/health"
+    timeout = "5s"
+
+[machine]
+  shared_cpus = 1
+  memory = 512

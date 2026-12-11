@@ -7,7 +7,8 @@ output "cms_url" {
 }
 
 output "agent_url" {
-  value = "https://${azurerm_container_app.agent.latest_revision_fqdn}"
+  # try() keeps this valid when enable_agent=false (count = 0, no [0] instance).
+  value = try("https://${azurerm_container_app.agent[0].latest_revision_fqdn}", "")
 }
 
 output "client_default_hostname" {

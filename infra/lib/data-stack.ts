@@ -1,10 +1,15 @@
 import * as cdk from 'aws-cdk-lib'
+import * as budgets from 'aws-cdk-lib/aws-budgets'
 import * as ec2 from 'aws-cdk-lib/aws-ec2'
 import * as rds from 'aws-cdk-lib/aws-rds'
+import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 
 type DataStackProps = cdk.StackProps & {
   allowedCidr?: string
+  /** Mandatory monthly cost guardrail for non-technical account owners. */
+  budgetUsd?: number
+  budgetEmail?: string
 }
 
 /**
@@ -15,7 +20,11 @@ type DataStackProps = cdk.StackProps & {
  * `allowedCidr` before a real deployment; 0.0.0.0/0 is only the sandbox default.
  */
 export class DataStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props: DataStackProps) {
+  /** Product media bucket. Always deployed (the store needs media even with
+   * the chatbot off), so it lives here rather than in the agent stack. */
+  public readonly mediaBucket: s3.Bucket
+
+  constructor(scope: Construct, id: string, props: DataStackProps & { clientUrl?: string }) {
     super(scope, id, props)
 
     const vpc = new ec2.Vpc(this, 'Vpc', {
@@ -63,6 +72,47 @@ export class DataStack extends cdk.Stack {
       deletionProtection: false,
     })
 
+    this.mediaBucket = new s3.Bucket(this, 'Media', {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      cors: props.clientUrl
+        ? [
+            {
+              allowedMethods: [s3.HttpMethods.GET, s3.HttpMethods.PUT, s3.HttpMethods.POST],
+              allowedOrigins: [props.clientUrl],
+              allowedHeaders: ['*'],
+            },
+          ]
+        : undefined,
+    })
+
+    // Always-on budget alarm (this stack deploys even with the chatbot
+    // off). Default USD 10; the portal's budgetEmail context enables the
+    // 80%-of-budget email notification.
+    new budgets.CfnBudget(this, 'MonthlyBudget', {
+      budget: {
+        budgetName: 'shop-monthly',
+        budgetType: 'COST',
+        timeUnit: 'MONTHLY',
+        budgetLimit: { amount: props.budgetUsd ?? 10, unit: 'USD' },
+      },
+      notificationsWithSubscribers: props.budgetEmail
+        ? [
+            {
+              notification: {
+                comparisonOperator: 'GREATER_THAN',
+                notificationType: 'ACTUAL',
+                threshold: 80,
+                thresholdType: 'PERCENTAGE',
+              },
+              subscribers: [
+                { address: props.budgetEmail, subscriptionType: 'EMAIL' },
+              ],
+            },
+          ]
+        : undefined,
+    })
+
     new cdk.CfnOutput(this, 'DatabaseEndpoint', {
       value: cluster.clusterEndpoint.hostname,
     })
@@ -76,5 +126,6 @@ export class DataStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'DatabaseSecurityGroupId', {
       value: securityGroup.securityGroupId,
     })
+    new cdk.CfnOutput(this, 'MediaBucket', { value: this.mediaBucket.bucketName })
   }
 }

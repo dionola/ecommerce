@@ -3,6 +3,7 @@ import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { ErrorBoundary } from './ErrorBoundary'
 import { ChatWidget } from './chat/ChatWidget';
+import { isChatEnabled } from '../lib/runtimeConfig';
 
 export function Layout() {
     return (
@@ -14,7 +15,7 @@ export function Layout() {
                 </ErrorBoundary>
             </main>
             <Footer />
-            <ChatWidget />
+            {isChatEnabled() && <ChatWidget />}
         </div>
     );
 }

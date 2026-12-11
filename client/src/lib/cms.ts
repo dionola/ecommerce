@@ -1,4 +1,6 @@
-export const CMS_URL = (import.meta.env.VITE_CMS_URL || 'http://localhost:3000').replace(/\/$/, '')
+import { CMS_RUNTIME_URL } from './runtimeConfig'
+
+export const CMS_URL = CMS_RUNTIME_URL
 
 export class CmsError extends Error {
   status: number

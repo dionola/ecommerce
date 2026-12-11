@@ -34,6 +34,8 @@ Example `cdk.context.json` values (keep secrets in Secrets Manager/SSM, not here
   "budgetUsd": 10,
   "budgetEmail": "owner@example.com",
   "bedrockModelId": "global.anthropic.claude-haiku-5-5",
+  "chatEnabled": "false",
+  "metaEnabled": "false",
   "parameters": {
     "databaseUrl": "/dionola/aws/database-url",
     "adminToken": "/dionola/aws/admin-token",
@@ -52,6 +54,11 @@ pnpm --dir infra synth
 pnpm --dir infra diff
 pnpm --dir infra deploy
 ```
+
+`chatEnabled` (default `"false"`) controls whether the agent stack (Lambda
+agent + SQS) is synthesized at all; `metaEnabled` requires it. The media
+bucket lives in the data stack, so the store works with the chatbot off.
+The v3 portal generates these context values (`portal/generate.mjs`).
 
 Then run the CMS migrations against Aurora, seed the catalog, and set the Amplify environment
 variables/secrets that are not in CDK. Record the outputs and timings in

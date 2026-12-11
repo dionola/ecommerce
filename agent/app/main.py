@@ -93,6 +93,11 @@ def _remote_ip(raw: Request) -> str:
 
 
 async def _kill_or_budget() -> AbuseBlocked | None:
+    if not settings.chat_enabled:
+        return AbuseBlocked(
+            "The assistant is resting for today. Please try again later or contact support.",
+            503,
+        )
     store = get_abuse_store()
     if await store.kill_switch() or await store.budget_exceeded():
         return AbuseBlocked(
@@ -139,6 +144,7 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": "agent",
         "mock_llm": settings.use_mock_llm,
+        "chat_enabled": settings.chat_enabled,
         "model": settings.bedrock_model_id or "local-template",
         "provider": provider_status(),
         "checkpoint": checkpoint_status(),

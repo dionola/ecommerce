@@ -422,11 +422,15 @@ resource "azurerm_container_app" "cms" {
       }
       env {
         name  = "AGENT_URL"
-        value = var.agent_public_url
+        value = var.enable_agent ? var.agent_public_url : ""
+      }
+      env {
+        name  = "CHAT_ENABLED"
+        value = var.enable_agent ? "true" : "false"
       }
       env {
         name  = "PAYMENTS_MODE"
-        value = "mock"
+        value = var.payments_mode
       }
       env {
         name  = "EMBEDDING_PROVIDER"
@@ -470,6 +474,7 @@ resource "azurerm_container_app" "cms" {
 }
 
 resource "azurerm_container_app" "agent" {
+  count                        = var.enable_agent ? 1 : 0
   name                         = "agent-${local.name}"
   resource_group_name          = azurerm_resource_group.main.name
   container_app_environment_id = azurerm_container_app_environment.main.id
@@ -618,7 +623,11 @@ resource "azurerm_container_app" "agent" {
       }
       env {
         name  = "DAILY_AI_BUDGET_USD"
-        value = "1"
+        value = tostring(var.daily_ai_budget_usd)
+      }
+      env {
+        name  = "CHAT_ENABLED"
+        value = "true"
       }
 
       liveness_probe {

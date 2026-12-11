@@ -1,0 +1,39 @@
+# Fly configuration for the Payload CMS (Startup Stack).
+# The deploy workflow replaces SHOP_CMS_APP and SHOP_MEDIA_BUCKET before
+# `fly deploy`; do not edit the rendered copy, edit this template.
+
+app = "SHOP_CMS_APP"
+primary_region = "sin"
+
+[build]
+  dockerfile = "cms/Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  MEDIA_STORAGE = "s3"
+  S3_BUCKET = "SHOP_MEDIA_BUCKET"
+  AWS_REGION = "auto"
+  CHAT_ENABLED = "SHOP_CHAT_ENABLED"
+
+[[services]]
+  internal_port = 3000
+  force_https = true
+  autostop = "stop"
+  autostart = true
+  min_machines_running = 0
+
+  [[services.concurrency]]
+    type = "requests"
+    hard_limit = 25
+    soft_limit = 20
+
+  [[services.http_checks]]
+    interval = "15s"
+    grace_period = "20s"
+    method = "get"
+    path = "/api/health"
+    timeout = "5s"
+
+[machine]
+  shared_cpus = 1
+  memory = 1024
