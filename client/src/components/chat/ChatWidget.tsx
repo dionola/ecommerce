@@ -4,6 +4,7 @@ import { Loader2, MessageCircle, Send, X } from 'lucide-react'
 
 import { streamChat, type Citation } from '../../services/chat'
 import { captureException } from '../../lib/sentry'
+import { TURNSTILE_SITE_KEY } from '../../lib/runtimeConfig'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 
@@ -27,7 +28,7 @@ export function ChatWidget() {
   const [error, setError] = useState<string | null>(null)
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const sessionId = useRef(crypto.randomUUID())
-  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
+  const turnstileSiteKey = TURNSTILE_SITE_KEY
 
   const send = async (event: React.FormEvent) => {
     event.preventDefault()

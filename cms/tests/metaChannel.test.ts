@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Payload } from 'payload'
 
 import {
+  channelSettings,
   parseMetaQueueMessage,
   processMetaEvent,
   publishMetaEvent,
@@ -16,7 +17,7 @@ import { collectMetaEvents, handleMetaWebhook, verifySignature } from '../src/ch
 class FakePayload {
   events = new Map<string, Record<string, unknown>>()
   conversations = new Map<string, Record<string, unknown>>()
-  settings = { chatbot: { handoffMessage: 'A human will help you.' } }
+  settings: Record<string, unknown> = { chatbot: { handoffMessage: 'A human will help you.' } }
   private nextId = 1
 
   async find({ collection, where }: { collection: string; where: Record<string, { equals?: unknown }> }) {
@@ -361,5 +362,46 @@ describe('meta webhook parsing', () => {
 
     expect(result).toEqual({ ok: false, reason: 'invalid signature' })
     expect(fake.events.size).toBe(0)
+  })
+})
+
+describe('channel disabled recording', () => {
+  it('records but never auto-replies when the channel is disabled', async () => {
+    const fake = new FakePayload()
+    fake.settings = { chatbot: { messengerEnabled: false, handoffMessage: 'A human will help you.' } }
+    const agentReply = vi.fn(async () => ({ answer: 'should not run', handoff: false }))
+    const send = vi.fn(async () => ({ messageId: 'x' }))
+
+    const result = await processMetaEvent(fake as unknown as Payload, event(), { agentReply, send })
+
+    expect(result).toEqual({ processed: true, skipped: 'channel disabled' })
+    expect(agentReply).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
+    const conversation = [...fake.conversations.values()][0]
+    expect(conversation.messages).toHaveLength(1)
+    expect((conversation.messages as Array<Record<string, unknown>>)[0]).toMatchObject({
+      direction: 'inbound',
+      actor: 'customer',
+    })
+  })
+})
+
+describe('channelSettings', () => {
+  it('enables channels by default when settings do not disable them', () => {
+    expect(channelSettings({}, 'messenger').enabled).toBe(true)
+    expect(channelSettings({}, 'instagram').enabled).toBe(true)
+  })
+
+  it('honours per-channel Payload settings', () => {
+    const settings = { chatbot: { messengerEnabled: false, instagramEnabled: true } }
+    expect(channelSettings(settings, 'messenger').enabled).toBe(false)
+    expect(channelSettings(settings, 'instagram').enabled).toBe(true)
+  })
+
+  it('disables every channel when CHAT_ENABLED=false (v3 IaC chatbot off)', () => {
+    vi.stubEnv('CHAT_ENABLED', 'false')
+    const settings = { chatbot: { messengerEnabled: true, instagramEnabled: true } }
+    expect(channelSettings(settings, 'messenger').enabled).toBe(false)
+    expect(channelSettings(settings, 'instagram').enabled).toBe(false)
   })
 })

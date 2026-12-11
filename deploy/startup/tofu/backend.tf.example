@@ -1,0 +1,26 @@
+# Copy to backend.tf and fill in your account-specific values BEFORE the
+# first `tofu init`. State lives in the shop's own R2 bucket (created by
+# deploy/startup/scripts/bootstrap-state.sh) — never in git, never in our
+# infrastructure. The bucket must be private; treat the state file as a
+# secret because providers may write sensitive values into it.
+#
+# In GitHub Actions, supply AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY from
+# an R2 API token scoped to this bucket (repo secrets R2_ACCESS_KEY_ID /
+# R2_SECRET_ACCESS_KEY).
+
+terraform {
+  backend "s3" {
+    bucket                      = "REPLACE_WITH_SHOP_TFSTATE_BUCKET"
+    key                         = "tofu.tfstate"
+    region                      = "auto"
+    endpoints = {
+      s3 = "https://REPLACE_WITH_ACCOUNT_ID.r2.cloudflarestorage.com"
+    }
+    skip_credentials_validation = true
+    skip_metadata_api_check     = true
+    skip_region_validation      = true
+    skip_s3_checksum            = true
+    use_path_style              = true
+    use_lockfile                = true
+  }
+}

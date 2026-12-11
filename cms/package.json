@@ -22,6 +22,7 @@
     "demo:reset": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/reset.ts && cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/index.ts && cross-env NODE_OPTIONS=--no-deprecation tsx src/search/reindex.ts",
     "import:v1": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/import-v1.ts",
     "import:fixture": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/import-fixture.ts",
+    "import:csv": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/importCsv.ts",
     "import:v1-orders": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/import-v1-orders.ts",
     "images:check": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/check-images.ts",
     "storefront:apply": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed/apply-storefront.ts",
@@ -30,6 +31,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1185.0",
+    "@aws-sdk/client-lambda": "^3.1189.0",
     "@aws-sdk/client-sqs": "^3.1185.0",
     "@azure/storage-queue": "^12.32.0",
     "@google-cloud/pubsub": "^6.4.1",

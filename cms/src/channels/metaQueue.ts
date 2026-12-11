@@ -77,11 +77,17 @@ export function channelSettings(settings: unknown, channel: MetaChannel) {
     instagramEnabled?: boolean
     handoffMessage?: string
   }
+  // v3 shops: IaC sets CHAT_ENABLED=false when the chatbot feature is off.
+  // The agent service is then not deployed at all, so Meta events are only
+  // recorded for the human inbox and never auto-replied. Unset keeps the
+  // legacy behaviour (Payload settings decide) for local development.
+  const chatEnabled = process.env.CHAT_ENABLED !== 'false'
   return {
     enabled:
-      channel === 'messenger'
+      chatEnabled &&
+      (channel === 'messenger'
         ? chatbot.messengerEnabled !== false
-        : chatbot.instagramEnabled !== false,
+        : chatbot.instagramEnabled !== false),
     handoffMessage: chatbot.handoffMessage || 'I’m connecting you to a human from our team.',
   }
 }
@@ -347,6 +353,13 @@ export async function processMetaEvent(
     overrideAccess: true,
   })
   const config = channelSettings(settings, event.channel)
+  if (!config.enabled) {
+    // Channel disabled in Store settings (or CHAT_ENABLED=false from IaC):
+    // record the inbound message for the human inbox, never auto-reply.
+    await saveConversation(payload, conversation, event.channel, customerId, inbound, 'open')
+    await markProcessed(payload, event.messageId)
+    return { processed: true, skipped: 'channel disabled' }
+  }
   const reply = await (deps.agentReply ?? agentReply)(event.text, customerId, event.channel)
   const outboundText = reply.handoff ? config.handoffMessage : reply.answer
   const sent = await (deps.send ?? sendMetaMessage)(

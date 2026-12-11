@@ -4,8 +4,8 @@
 
 A Philippine home-goods commerce platform: a React storefront, Payload CMS, guest checkout,
 promo codes, COD and mock/live payment adapters, Lalamove/flat-rate delivery, English/Taglish
-search, product reviews, PDF receipts, and a LangGraph assistant service used by the web
-widget and the Meta webhook prototype.
+search, product reviews, PDF receipts, and a LangGraph assistant service (Strands on the AWS
+track) used by the web widget and the Meta webhook prototype.
 
 The catalog is the recovered **v1 dionola catalog**: 897 products, 57 categories and 2,623
 working legacy image URLs. The admin dashboard also has 20 historical orders imported with
@@ -13,18 +13,23 @@ anonymized customer data.
 
 ![Guest checkout demo](docs/assets/demo.gif)
 
-> **Status (6 December 2026, `v2`):** the commerce core and agent run locally and are covered
-> by unit, integration and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com`
+> **Status (12 December 2026, `v2` branch):** the commerce core and agent run locally and are
+> covered by unit, integration and Playwright tests. **v2 is not deployed.** `ecommerce.dionola.com`
 > still serves the v1 static store (S3 + CloudFront). The assistant has the 10-tool
 > model-chosen loop, a Postgres checkpointer, real token streaming, citations and a price/stock
 > verifier. The default is the deterministic mock provider; **no real-model run has been made**
 > because this checkout has no provider credentials. Safety adapters (Bedrock Guardrails, Azure
 > Content Safety, Vertex Model Armor), Postgres rate limits, a $1/day budget, a kill switch and
-> Turnstile are implemented; their real cloud calls have not run. AWS, Vercel/Neon/Cloudflare,
-> Azure and GCP targets are scaffolded; `cdk synth` and Terraform `validate` pass, but no cloud
-> resource was created. Every eval number in this README is labelled with its mode. See
-> [deploy/comparison.md](deploy/comparison.md), [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) and the
-> [demo script](docs/demo-script.md).
+> Turnstile are implemented; their real cloud calls have not run. Per ADR 0024/0025 the supported
+> self-hosting tracks are the Startup Stack (OpenTofu + Fly + Neon + Cloudflare), AWS (CDK;
+> Strands agent on Lambda), and self-hosted (Docker Compose + Cloudflare Tunnel), all generated
+> by the creation portal in `portal/` with the chatbot off by default; Azure/GCP scaffolds are
+> parked. The self-hosted stack was boot-tested locally on 12 Dec 2026 (build, migrations-on-boot,
+> seed + search index, guest COD checkout, chatbot profile, quick tunnel, reboot persistence);
+> `cdk synth` passes in both chatbot modes and OpenTofu validates, but no cloud resource was
+> created. Every eval number in this README is labelled with its mode. See
+> [deploy/comparison.md](deploy/comparison.md), [docs/self-host/](docs/self-host/README.md),
+> [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) and the [demo script](docs/demo-script.md).
 
 ## Contents
 
@@ -739,32 +744,30 @@ schema change, generate and commit both the migration `.ts` and `.json` files.
 
 ## Deployment
 
-**Status: AWS, startup, Azure and GCP targets scaffolded, not deployed.** `infra/` contains the
-agent stack (Lambda container, streaming Function URL, S3, SQS/DLQ, four CloudWatch alarms,
-budget), an Aurora Serverless v2 data stack and an Amplify hosting stack; `cdk synth` succeeds
-with a placeholder account. `deploy/startup/` contains the Cloudflare Pages/Vercel/Neon runbook
-and `cms/vercel.json`, `agent/vercel.json` and `wrangler.toml`. `deploy/azure/` contains
-Terraform for Static Web Apps, Container Apps, PostgreSQL, Blob/Queue, Key Vault and Content
-Safety; `deploy/gcp/` contains Terraform for Firebase Hosting, Cloud Run, Cloud SQL, GCS,
-Pub/Sub, Secret Manager and Model Armor. Both validate. No v2 environment is live; DNS and
-custom domains remain context-gated. The four-target plan and cost envelope are in
-[docs/GAP_AUDIT.md](docs/GAP_AUDIT.md); the decisions are ADR 0019 (AWS), 0020 (startup), 0021
-(Azure) and 0022 (GCP).
+**Status (v3 self-hosting): three IaC profiles implemented and locally validated, none
+deployed to a real account yet.** A static creation portal (`portal/`) collects shop
+features — chatbot optional and off by default — into one manifest that drives every
+track. Decisions: ADR 0024 (two profiles) + ADR 0025 (self-hosted); Azure/GCP scaffolds
+are parked, not maintained.
 
-See [deploy/comparison.md](deploy/comparison.md) for the full four-target table and honest
-evidence labels.
+See [docs/self-host/README.md](docs/self-host/README.md) for the owner-facing guide
+(portal walkthrough with screenshots), [deploy/comparison.md](deploy/comparison.md) for
+the profile table, and [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md) for the historical audit.
 
-| Target | Storefront | CMS + agent | Database | Media / queue | LLM + safety |
+| Profile | Storefront | CMS + chatbot | Database | Media / queue | LLM |
 | --- | --- | --- | --- | --- | --- |
-| AWS (live target) | Amplify Hosting | Payload on Amplify SSR; agent on Lambda Function URL | Aurora Serverless v2, scale to 0 | S3 / SQS | Bedrock + Guardrails |
-| Startup | Cloudflare Pages | Payload on Vercel; agent on Vercel Python | Neon free | R2 / Postgres jobs | Bedrock by default |
-| Azure | Static Web Apps | Container Apps | Postgres Flexible B1ms | Blob / Storage Queue | Azure OpenAI + Content Safety |
-| GCP | Firebase Hosting | Cloud Run | Cloud SQL smallest tier | GCS / Pub/Sub | Vertex AI + safety settings |
+| Startup Stack | Cloudflare Pages | Payload + LangGraph agent on Fly.io (agent only if enabled) | Neon Postgres + pgvector | R2 / inline | BYOK OpenAI-compatible |
+| AWS (own account) | Amplify Hosting | Payload on Amplify SSR; **Strands agent on Lambda** via CMS edge (only if enabled), SQS Meta consumer | Neon by default; Aurora Serverless v2 optional | S3 / SQS | Bedrock via IAM |
+| Self-hosted | Caddy container | Docker Compose on your machine; LangGraph agent via Compose profile | Postgres + pgvector container | Local volume / S3 | BYOK OpenAI-compatible |
+
+All infrastructure is code: OpenTofu + GitHub Actions workflows (Startup), CDK →
+CloudFormation (AWS), Docker Compose + Cloudflare Tunnel (self-hosted, boot-smoked
+locally 2026-12-12).
 
 AWS specifics that the build must prove, not assume:
 
 - Payload on Amplify SSR needs a spike (bundle size, Node runtime, cold start). The fallback
-  is the same Lambda container + Web Adapter pattern as the agent.
+  is a Lambda container running the CMS standalone build, the pattern the Strands agent uses.
 - Aurora only pauses with no connections. Use a tiny pool, lazy reservation expiry, no
   DB-touching health checks, and SQS for webhooks/embedding jobs.
 - Amplify compute is outside a VPC. ADR 0019 chooses a TLS public endpoint with a restricted
@@ -830,28 +833,22 @@ pnpm audit:agent
 These are verified gaps, not a wish list. The detailed evidence is in
 [docs/GAP_AUDIT.md](docs/GAP_AUDIT.md).
 
-**Deployment and honesty**
+**Deployment and honesty (v3 self-hosting)**
 
-- v2 is not deployed. `ecommerce.dionola.com` still serves the v1 static store.
-- The AWS CDK now scaffolds Amplify, Aurora Serverless v2, media/SQS, secrets by parameter
-  name, alarms and a US$10 budget. `cdk synth` passes, but nothing was deployed: this checkout
-  has no AWS CLI or credentials, and the database CIDR is a TEST-NET placeholder.
-- A real deploy still needs a GitHub token secret, the SSM parameter names, a restricted
-  `databaseAllowedCidr`, a confirmed account/region/budget and DNS approval. The Amplify SSR
-  and Aurora connectivity spikes have not run.
-- The agent stack fixes are in place: Bedrock IAM, no reserved `AWS_REGION`, a model id,
-  Lambda Web Adapter streaming mode, an explicit log group, reserved concurrency and a budget.
-- The startup target is scaffolded for Cloudflare Pages + Vercel + Neon but not deployed: no
-  Vercel/Neon/Cloudflare credentials exist here. The Vercel agent relies on the 300 s Hobby
-  streaming duration; the startup target does not use SQS.
-- The Azure target is scaffolded in Terraform and validates, but no Azure credentials exist:
-  no `plan`, `apply`, live URL or teardown. Azure OpenAI is disabled by default until model and
-  quota access are confirmed; Content Safety is F0. The CMS/agent URLs need a two-phase apply.
-- The GCP target is scaffolded and validates, but no GCP credentials exist: no `plan`, `apply`,
-  live URL or teardown. It uses Cloud SQL over the Cloud Run Unix socket, GCS, Pub/Sub,
-  Secret Manager, Vertex AI and a Model Armor template. The Pub/Sub worker runtime is still a
-  deployment choice.
-- The `v2.0.0` tag, final recording and four-target comparison are pending.
+- Nothing is deployed. `ecommerce.dionola.com` still serves the v1 static store; this
+  checkout has no cloud credentials for any profile.
+- Startup Stack (Cloudflare Pages + Fly + Neon via OpenTofu/Actions), AWS (CDK:
+  Amplify + Strands Lambda + SQS consumer + scoped CMS runtime role) and Self-hosted
+  (Docker Compose + Cloudflare Tunnel templates) are implemented and locally validated
+  (`tofu validate`, `cdk synth` both modes, unit suites; self-hosted boot-smoked on
+  Docker). No real account has run a deploy/apply/teardown cycle yet.
+- AWS blockers before turnkey: Launch Stack template/image publishing
+  (`infra/scripts/publish-template.sh` covers synth+upload only), Payload-on-Amplify
+  SSR spike, Strands response-streaming verification on the real runtime, Bedrock model
+  access in-region, and the Aurora-vs-Neon database decision (Aurora's cheap variant
+  needs a restricted `databaseAllowedCidr`; the synth default is a TEST-NET placeholder).
+- The Azure and GCP Terraform scaffolds are parked (ADR 0024/0025): kept for reference,
+  not maintained, absent from the portal. The `v2.0.0` tag/final recording are pending.
 
 **Assistant**
 
@@ -867,8 +864,9 @@ These are verified gaps, not a wish list. The detailed evidence is in
   follow-up.
 - Langfuse and Sentry are wired, but no cloud project or DSN was connected in this checkout.
   The free-tier caps, sampling and source-map upload are untested. Empty keys are a no-op.
-- The Meta queue worker is a long-running process in the reference setup; deploying it as a
-  container or Lambda belongs to the target phase. The queue contract is already in place.
+- The Meta queue worker is a long-running process in the reference setup; on AWS the
+  Strands Lambda consumes the same queue via an event-source mapping
+  (`agent-strands/app/meta_consumer.py`), which is unit-tested but not yet deployed.
 - The checkout link for a signed-in customer assumes the same browser session; Messenger
   signed-in checkout is not handled yet.
 
@@ -882,13 +880,14 @@ These are verified gaps, not a wish list. The detailed evidence is in
   cost, an LLM judge and a cross-provider runner. The committed result is still a mock harness
   check; the real run is pending credentials and a budget.
 - Client/CMS coverage thresholds cover narrow globs; the agent has a 90% gate.
-- Azure OpenAI and Vertex embedding adapters are not implemented yet; the Azure/GCP test
-  targets use the local hash provider until their deploy phases add them.
+- Azure/GCP targets are parked (ADR 0024); embedding providers in the supported profiles
+  are the local hash default, Titan (AWS) and Cohere adapters.
 
 **Channels, commerce and content**
 
-- Meta uses Graph `v27.0`, a Bearer token, an SQS queue/worker and human-takeover echoes. The
-  worker still needs a deployment target.
+- Meta uses Graph `v27.0`, a Bearer token, an SQS queue/worker and human-takeover echoes.
+  Worker targets exist (long-running process; AWS Lambda consumer) but neither has run
+  against a real Meta sandbox.
 - PayMongo uses Checkout Session v2 and accepts both v1/v2 webhook envelopes. Lalamove uses the
   v3 quotation → order flow with `Market`, `Request-ID` and the double-CRLF signature.
 - Messenger, Instagram, PayMongo, Lalamove and Resend have not run against real sandbox
@@ -912,6 +911,8 @@ These are verified gaps, not a wish list. The detailed evidence is in
 - [Local setup](docs/setup.md)
 - [Architecture](docs/architecture.md)
 - [Deployment profiles (target)](docs/deploy.md)
+- [v3 self-hosting guide — portal walkthrough, Startup Stack (Fly/OpenTofu) and AWS setup](docs/self-host/README.md)
+- [v3 portal technical reference](docs/v3-portal.md)
 - [v1 audit](docs/audit-v1.md)
 - [ADRs](docs/adr/)
 - [Facebook Page guide](docs/facebook-page-guide.md)

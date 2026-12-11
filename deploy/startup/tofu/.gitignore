@@ -1,0 +1,8 @@
+.terraform/
+terraform.tfstate
+terraform.tfstate.*
+*.tfplan
+plan.json
+backend.tf
+terraform.tfvars
+!.terraform.lock.hcl

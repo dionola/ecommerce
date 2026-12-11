@@ -120,6 +120,38 @@ variable "content_safety_sku" {
   default = "F0"
 }
 
+# v3 portal feature toggles (see portal/generate.mjs `toAzureTfvars`).
+# Chatbot defaults OFF: no agent Container App is created at all.
+variable "enable_agent" {
+  description = "Deploy the LangGraph agent Container App (chatbot). Off = storefront + CMS only."
+  type        = bool
+  default     = false
+}
+
+variable "enable_messenger" {
+  description = "Recorded for the portal checklist; per-channel on/off also lives in Payload Store settings."
+  type        = bool
+  default     = false
+}
+
+variable "enable_instagram" {
+  description = "Recorded for the portal checklist; per-channel on/off also lives in Payload Store settings."
+  type        = bool
+  default     = false
+}
+
+variable "payments_mode" {
+  description = "CMS PAYMENTS_MODE: mock for learning/demo, live once PayMongo/Stripe keys are set in Key Vault."
+  type        = string
+  default     = "mock"
+}
+
+variable "daily_ai_budget_usd" {
+  description = "Hard daily cap for chatbot LLM spend (agent env DAILY_AI_BUDGET_USD)."
+  type        = number
+  default     = 1
+}
+
 variable "tags" {
   type = map(string)
   default = {

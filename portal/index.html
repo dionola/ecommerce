@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create your shop</title>
+    <style>
+      /* Swiss / International Typographic Style
+         Grid, grotesk type flush-left, black + white + Swiss red.
+         No gradients, no shadows, no rounded corners. */
+      :root {
+        color-scheme: light;
+        --ink: #000000;
+        --muted: #555555;
+        --faint: #767676;
+        --line: #000000;
+        --hairline: #d9d9d9;
+        --bg: #ffffff;
+        --red: #e30613;
+        --red-dark: #b80510;
+        --paper: #ffffff;
+      }
+      * { box-sizing: border-box; border-radius: 0 !important; box-shadow: none !important; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.45;
+        font-size: 16px;
+      }
+      a { color: var(--ink); text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+      a:hover { color: var(--red); }
+
+      /* --- Header block: red bar, kicker, massive grotesk title --- */
+      .hero { border-bottom: 3px solid var(--ink); }
+      .hero-bar { height: 10px; background: var(--red); }
+      .hero-inner { max-width: 76rem; margin: 0 auto; padding: 2.25rem 1.5rem 2rem; }
+      .brand {
+        display: flex; align-items: center; gap: 0.9rem;
+        font-size: 0.75rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+      }
+      .brand-mark {
+        width: 2.4rem; height: 2.4rem; background: var(--red);
+        display: grid; place-items: center; flex: none;
+      }
+      .kicker-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 3.25rem; }
+      .kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: var(--red); margin: 0; }
+      .kicker-page { font-size: 0.72rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--faint); margin: 0; font-weight: 700; }
+      .hero h1 {
+        font-size: clamp(2.6rem, 7vw, 5.2rem); line-height: 0.98; letter-spacing: -0.035em;
+        font-weight: 700; text-transform: uppercase; margin: 0.4rem 0 1.25rem; max-width: 12em;
+      }
+      .hero p.lede { font-size: 1.06rem; max-width: 34rem; margin: 0; color: var(--ink); }
+      .meta-row {
+        display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 2.5rem;
+        border-top: 1px solid var(--ink);
+      }
+      .meta-row .chip {
+        padding: 0.8rem 1rem 0.8rem 0; border-right: 1px solid var(--hairline);
+        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+      }
+      .meta-row .chip:last-child { border-right: 0; }
+      .meta-row .chip::before { content: "■ "; color: var(--red); font-size: 0.62rem; }
+      @media (max-width: 760px) { .meta-row { grid-template-columns: 1fr 1fr; } .meta-row .chip { border-bottom: 1px solid var(--hairline); } }
+
+      /* --- Layout on a strict grid --- */
+      .layout {
+        max-width: 76rem; margin: 0 auto; padding: 2.5rem 1.5rem 3rem;
+        display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 3rem; align-items: start;
+      }
+      @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+      .card { background: var(--paper); }
+      main.card { border-top: 3px solid var(--ink); padding-top: 1.25rem; }
+      aside.card { border-top: 3px solid var(--ink); padding-top: 1.25rem; position: sticky; top: 1.5rem; }
+      @media (max-width: 920px) { aside.card { position: static; } }
+
+      /* --- Stepper: big red numerals over a rule --- */
+      .stepper {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+        margin: 0 0 2.25rem; padding: 0; list-style: none; border-bottom: 1px solid var(--hairline);
+      }
+      .stepper li { border-right: 1px solid var(--hairline); padding-bottom: 1rem; }
+      .stepper li:last-child { border-right: 0; }
+      .stepper button {
+        display: block; width: 100%; background: none; border: 0; cursor: pointer;
+        font: inherit; text-align: left; color: var(--faint); padding: 0 1rem 0 0;
+      }
+      .stepper .num {
+        display: block; font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em;
+        color: var(--faint);
+      }
+      .stepper .label {
+        display: block; margin-top: 0.35rem; font-size: 0.72rem; font-weight: 700;
+        letter-spacing: 0.18em; text-transform: uppercase;
+      }
+      .stepper .active button { color: var(--ink); }
+      .stepper .active .num { color: var(--red); }
+      .stepper .done button { color: var(--ink); }
+      .stepper .done .num { color: var(--ink); }
+      .stepper button:hover .label { color: var(--red); }
+
+      /* --- Type scale --- */
+      h2.step-title {
+        margin: 0 0 0.6rem; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700;
+        letter-spacing: -0.02em; line-height: 1.1; text-transform: uppercase;
+      }
+      h2.step-title .hint { text-transform: none; letter-spacing: 0; }
+      .step-sub { color: var(--muted); margin: 0 0 1.75rem; max-width: 36rem; }
+      .hint { color: var(--muted); font-size: 0.9rem; }
+      .field { margin-bottom: 1.4rem; }
+      .field > span, .field-label {
+        display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em;
+        text-transform: uppercase; margin-bottom: 0.55rem;
+      }
+      .field .hint { margin-top: 0.45rem; }
+
+      /* --- Form controls: square, ruled --- */
+      input[type="text"], input[type="email"], input[type="number"], select {
+        width: 100%; padding: 0.75rem 0.8rem; border: 1px solid var(--ink); background: #fff;
+        font: inherit; color: var(--ink);
+      }
+      input:focus, select:focus, button:focus-visible, a:focus-visible {
+        outline: 3px solid var(--red); outline-offset: 2px;
+      }
+      input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05rem; }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+      @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+      /* --- Options as ruled blocks, red selection bar --- */
+      .option-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--ink); border: 1px solid var(--ink); }
+      .option-grid.two { grid-template-columns: repeat(2, 1fr); }
+      @media (max-width: 760px) { .option-grid, .option-grid.two { grid-template-columns: 1fr; } }
+      .option {
+        display: block; background: #fff; padding: 1.1rem 1.1rem 1rem; cursor: pointer;
+        border-left: 6px solid transparent;
+      }
+      .option:hover { background: #f4f4f4; }
+      .option:has(input:checked) { border-left-color: var(--red); background: #fff; }
+      .option:has(input:disabled) { cursor: not-allowed; background: #f2f2f2; color: var(--muted); }
+      .option .opt-title { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 0.55rem; }
+      .option .opt-desc { color: var(--muted); font-size: 0.9rem; margin-top: 0.4rem; display: block; line-height: 1.45; }
+      .option .opt-check { display: block; margin-top: 0.8rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+      .option .opt-check input { vertical-align: -2px; margin-right: 0.45rem; }
+      .icon { width: 1.15rem; height: 1.15rem; flex: none; color: var(--red); }
+      .option:has(input:disabled) .icon { color: var(--faint); }
+
+      /* --- Toggle rows: rule-separated, square switch --- */
+      .toggle-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 1.25rem;
+        border-top: 1px solid var(--ink); padding: 1rem 0; margin-bottom: 0;
+      }
+      .toggle-row .t-title { font-weight: 700; font-size: 1rem; }
+      .toggle-row .t-desc { color: var(--muted); font-size: 0.9rem; max-width: 30rem; }
+      .switch { position: relative; flex: none; }
+      .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+      .switch .track { display: block; width: 3.1rem; height: 1.65rem; border: 2px solid var(--ink); background: #fff; }
+      .switch .thumb {
+        position: absolute; top: 4px; left: 4px; width: 1.3rem; height: 1.3rem; background: var(--ink);
+        transition: transform .15s;
+      }
+      .switch input:checked ~ .track { background: var(--ink); }
+      .switch input:checked ~ .thumb { transform: translateX(1.42rem); background: var(--red); }
+      .switch input:focus-visible ~ .track { outline: 3px solid var(--red); outline-offset: 2px; }
+
+      /* --- Panels (connect instructions, review) --- */
+      .panel { border-top: 3px solid var(--ink); background: #fff; padding: 1.1rem 0 0.4rem; margin: 1.5rem 0; }
+      .panel h3 {
+        margin: 0 0 0.7rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+      }
+      .panel h3::before { content: "■ "; color: var(--red); font-size: 0.6rem; }
+      .panel ol { margin: 0 0 0.6rem 1.2rem; padding: 0; }
+      .panel li { margin-bottom: 0.5rem; max-width: 40rem; }
+
+      /* --- Buttons: square, uppercase --- */
+      .nav-row {
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+        border-top: 3px solid var(--ink); margin-top: 2rem; padding-top: 1.25rem;
+      }
+      .btn {
+        font: inherit; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase;
+        padding: 0.9rem 1.6rem; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer;
+      }
+      .btn:hover { background: var(--ink); color: #fff; }
+      .btn-primary { background: var(--ink); color: #fff; }
+      .btn-primary:hover { background: var(--red); border-color: var(--red); color: #fff; }
+      .btn-ghost { border-color: transparent; color: var(--muted); }
+      .btn-ghost:hover { background: #fff; color: var(--red); }
+      .btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+      .error-text { color: var(--red); font-weight: 700; margin-top: 1rem; }
+      .error-text::before { content: "■ "; font-size: 0.7rem; }
+      .warn-text { color: var(--ink); }
+      .warn-text::before { content: "■ "; color: var(--red); font-size: 0.7rem; }
+
+      /* --- Summary sidebar: ruled table --- */
+      aside h2 {
+        margin: 0 0 0.75rem; font-size: 0.78rem; font-weight: 700;
+        letter-spacing: 0.18em; text-transform: uppercase;
+      }
+      .summary-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+      .summary-list li {
+        display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+        padding: 0.65rem 0; border-bottom: 1px solid var(--hairline);
+      }
+      .summary-list .k { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+      .summary-list .v { font-weight: 700; text-align: right; font-size: 1rem; }
+      .summary-list .v.is-off { color: var(--faint); }
+
+      /* --- Results --- */
+      #results { max-width: 76rem; margin: 0 auto 3rem; padding: 0 1.5rem; }
+      #results .results-inner { border-top: 3px solid var(--ink); padding-top: 1.5rem; }
+      #results h2 {
+        margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 700;
+        letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.05;
+      }
+      #results h3 {
+        margin: 2.25rem 0 1rem; font-size: 0.78rem; font-weight: 700;
+        letter-spacing: 0.18em; text-transform: uppercase;
+      }
+      #results h3::before { content: "■ "; color: var(--red); font-size: 0.6rem; }
+      .cost-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--ink); border: 1px solid var(--ink); margin: 1.25rem 0 0; }
+      @media (max-width: 920px) { .cost-cards { grid-template-columns: 1fr; } }
+      @media (max-width: 560px) { .cost-cards { grid-template-columns: 1fr; } }
+      .cost-card { background: #fff; padding: 1.1rem; }
+      .cost-card .c-track { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+      .cost-card .c-price { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; margin: 0.55rem 0 0; }
+      .cost-card .c-price .red { color: var(--red); }
+      .deploy-links a {
+        display: flex; justify-content: space-between; align-items: center; gap: 1.25rem;
+        border-top: 1px solid var(--ink); padding: 1.1rem 0.2rem;
+        text-decoration: none; font-weight: 700; font-size: 1.05rem; color: var(--ink);
+      }
+      .deploy-links a:last-of-type { border-bottom: 1px solid var(--ink); }
+      .deploy-links a:hover { background: var(--ink); color: #fff; padding-left: 0.8rem; }
+      .deploy-links a:hover .d-sub { color: #ccc; }
+      .deploy-links .d-sub { display: block; font-weight: 400; color: var(--muted); font-size: 0.9rem; margin-top: 0.2rem; }
+      .deploy-links .arrow { font-size: 1.4rem; font-weight: 700; color: var(--red); flex: none; }
+      .deploy-links a:hover .arrow { color: #fff; }
+      pre {
+        background: var(--ink); color: #fff; padding: 1.1rem; overflow-x: auto;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.85rem; line-height: 1.6;
+      }
+      .downloads { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0; }
+      footer {
+        max-width: 76rem; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem;
+        border-top: 3px solid var(--ink); color: var(--muted); font-size: 0.72rem;
+        letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700;
+      }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-bar"></div>
+      <div class="hero-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1" fill="#fff"/><circle cx="18" cy="20" r="1" fill="#fff"/></svg>
+          </span>
+          Shop Setup
+        </div>
+        <div class="kicker-row">
+          <p class="kicker">Onboarding — New shop</p>
+          <p class="kicker-page">01 / 04</p>
+        </div>
+        <h1>Create your<br />shop</h1>
+        <p class="lede">Answer a few questions, pick only the features you need, and get a ready-to-deploy setup for your own store. The chatbot is optional and off by default.</p>
+        <div class="meta-row">
+          <span class="chip">No servers to manage</span>
+          <span class="chip">Infrastructure-as-code</span>
+          <span class="chip">3 hosting options</span>
+          <span class="chip">Secrets stay yours</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="card">
+        <ol class="stepper" id="stepper">
+          <li><button type="button" data-goto="1"><span class="num">01</span><span class="label">Your shop</span></button></li>
+          <li><button type="button" data-goto="2"><span class="num">02</span><span class="label">Features</span></button></li>
+          <li><button type="button" data-goto="3"><span class="num">03</span><span class="label">Chatbot</span></button></li>
+          <li><button type="button" data-goto="4"><span class="num">04</span><span class="label">Review</span></button></li>
+        </ol>
+
+        <form id="wizard" novalidate>
+          <!-- Step 1 -->
+          <section class="step" data-step="1">
+            <h2 class="step-title">Tell us about your shop</h2>
+            <p class="step-sub">The basics. You can change everything later in the admin panel.</p>
+            <div class="field">
+              <label for="shopName">Shop name</label>
+              <input type="text" id="shopName" value="My Shop" autocomplete="organization" />
+            </div>
+            <div class="field">
+              <label for="adminEmail">Admin email</label>
+              <input type="email" id="adminEmail" placeholder="you@example.com" autocomplete="email" />
+              <p class="hint">Where your first admin login will point. Nothing is sent anywhere — this page runs entirely in your browser.</p>
+            </div>
+            <div class="field">
+              <label for="hostingTrack">Hosting</label>
+              <select id="hostingTrack">
+                <option value="startup">Startup Stack — Fly + Neon + Cloudflare (recommended)</option>
+                <option value="aws">AWS — your own AWS account</option>
+                <option value="selfhosted">Self-hosted — Docker Compose on your own machine + Cloudflare Tunnel</option>
+              </select>
+              <p class="hint">This also picks the chatbot’s AI provider (API key on Startup/self-hosted, Bedrock on AWS). Details: docs/self-host/.</p>
+            </div>
+            <div class="field">
+              <label for="domainMode">Domain</label>
+              <select id="domainMode">
+                <option value="subdomain">Start with a free subdomain (add your own domain later)</option>
+                <option value="custom">I already have my own domain</option>
+              </select>
+            </div>
+            <div class="field" id="customDomainRow" hidden>
+              <label for="customDomain">Your domain</label>
+              <input type="text" id="customDomain" placeholder="myshop.com" />
+            </div>
+          </section>
+
+          <!-- Step 2 -->
+          <section class="step" data-step="2" hidden>
+            <h2 class="step-title">Choose your store features</h2>
+            <p class="step-sub">Only pick what you need today. Anything you skip can be switched on later — and the simplest setup (COD + flat-rate delivery) is a complete shop.</p>
+
+            <div class="field">
+              <span class="field-label">How will customers pay?</span>
+              <div class="option-grid">
+                <label class="option">
+                  <span class="opt-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="3"/></svg>
+                    Cash on delivery
+                  </span>
+                  <span class="opt-desc">Customers pay when the order arrives. No payment account needed.</span>
+                  <span class="opt-check"><input type="checkbox" value="cod" class="payment" checked />Use COD</span>
+                </label>
+                <label class="option">
+                  <span class="opt-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="2" y="5" width="20" height="14"/><path d="M2 10h20"/></svg>
+                    PayMongo
+                  </span>
+                  <span class="opt-desc">GCash, Maya and cards. You’ll connect your PayMongo keys after deploy.</span>
+                  <span class="opt-check"><input type="checkbox" value="paymongo" class="payment" />Use PayMongo</span>
+                </label>
+                <label class="option">
+                  <span class="opt-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="2" y="5" width="20" height="14"/><path d="M6 15h4M13 15h5"/></svg>
+                    Stripe
+                  </span>
+                  <span class="opt-desc">Cards via Stripe Checkout. Keys connected after deploy.</span>
+                  <span class="opt-check"><input type="checkbox" value="stripe" class="payment" />Use Stripe</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="delivery">Delivery</label>
+                <select id="delivery">
+                  <option value="flat">Flat rate — you set the fee</option>
+                  <option value="lalamove">Lalamove — live quotes &amp; booking</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="accounts">Customer accounts</label>
+                <select id="accounts">
+                  <option value="guest">Guests can check out (simplest)</option>
+                  <option value="google">Also let customers sign in with Google</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div><div class="t-title">Product reviews</div><div class="t-desc">Customers leave reviews; you approve them in admin first.</div></div>
+              <label class="switch"><input type="checkbox" id="reviews" aria-label="Product reviews" checked /><span class="track"></span><span class="thumb"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="t-title">Promo codes</div><div class="t-desc">Discount codes like WELCOME10, managed in admin.</div></div>
+              <label class="switch"><input type="checkbox" id="promos" aria-label="Promo codes" checked /><span class="track"></span><span class="thumb"></span></label>
+            </div>
+            <div class="field" style="margin-top:1.4rem;">
+              <label for="email">Email receipts</label>
+              <select id="email">
+                <option value="none">None for now — orders still show in admin</option>
+                <option value="resend">Send receipts with Resend (free tier)</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Step 3 -->
+          <section class="step" data-step="3" hidden>
+            <h2 class="step-title">Add a chatbot? <span class="hint">(optional)</span></h2>
+            <p class="step-sub">An AI assistant that answers on your website and chats. It costs a little per conversation (with a hard daily cap you set) — your store keeps working even if the cap is hit.</p>
+            <div class="toggle-row">
+              <div><div class="t-title">Turn on the shopping assistant</div><div class="t-desc">Off means: no chatbot service is deployed at all, no AI costs, and no chat button on your store.</div></div>
+              <label class="switch"><input type="checkbox" id="chatEnabled" aria-label="Turn on the shopping assistant chatbot" /><span class="track"></span><span class="thumb"></span></label>
+            </div>
+
+            <div id="chatOptions" hidden>
+              <div class="field" style="margin-top:1.4rem;">
+                <span class="field-label">Which platforms should it answer on?</span>
+                <div class="option-grid two">
+                  <label class="option">
+                    <span class="opt-title">
+                      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                      Website widget
+                    </span>
+                    <span class="opt-desc">Chat button on your store. Nothing to connect.</span>
+                    <span class="opt-check"><input type="checkbox" id="chWeb" checked />Enable</span>
+                  </label>
+                  <label class="option">
+                    <span class="opt-title">
+                      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"><path d="M21 11.5a8.5 8.5 0 1 1-3.4-6.3L21 4l-1.1 3.2c.7 1.3 1.1 2.8 1.1 4.3z"/><path d="M8.5 10.5l2.5 2.5 4-4.5"/></svg>
+                      Messenger
+                    </span>
+                    <span class="opt-desc">Answers Facebook Page DMs. You’ll connect a free Meta app after deploy — exact steps below.</span>
+                    <span class="opt-check"><input type="checkbox" id="chMessenger" />Enable</span>
+                  </label>
+                  <label class="option">
+                    <span class="opt-title">
+                      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><circle cx="12" cy="12" r="4"/></svg>
+                      Instagram DMs
+                    </span>
+                    <span class="opt-desc">Same Meta app as Messenger, one more toggle there.</span>
+                    <span class="opt-check"><input type="checkbox" id="chInstagram" />Enable</span>
+                  </label>
+                  <label class="option">
+                    <span class="opt-title">
+                      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.37 1.9.72 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.35 1.84.59 2.8.72A2 2 0 0 1 22 16.9z"/></svg>
+                      WhatsApp
+                    </span>
+                    <span class="opt-desc">Planned — coming later, not available yet.</span>
+                    <span class="opt-check"><input type="checkbox" disabled />Coming soon</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div><div class="t-title">“Are you human?” check</div><div class="t-desc">Cloudflare Turnstile on the website widget. Optional — rate limits and the daily budget protect you either way.</div></div>
+                <label class="switch"><input type="checkbox" id="turnstile" aria-label="Add Cloudflare Turnstile check" /><span class="track"></span><span class="thumb"></span></label>
+              </div>
+
+              <div class="grid-2" style="margin-top:1.4rem;">
+                <div class="field">
+                  <label for="llmProvider">AI model provider</label>
+                  <select id="llmProvider">
+                    <option value="openai">API key (Startup &amp; self-hosted tracks)</option>
+                    <option value="bedrock">AWS Bedrock (AWS track only — no key needed)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="dailyBudget">Max AI spend per day (USD)</label>
+                  <input type="number" id="dailyBudget" value="1" min="0" step="0.5" />
+                  <p class="hint">When the cap is hit, the chatbot pauses until tomorrow. Your store never pauses.</p>
+                </div>
+              </div>
+
+              <div id="connectPanels"></div>
+            </div>
+          </section>
+
+          <!-- Step 4 -->
+          <section class="step" data-step="4" hidden>
+            <h2 class="step-title">Review &amp; generate</h2>
+            <p class="step-sub">Check your choices, then generate your deployment links and files.</p>
+            <div id="reviewSummary" class="panel"></div>
+            <div id="messages"></div>
+            <button type="button" id="generate" class="btn btn-primary" style="width:100%;padding:1.1rem;">Generate my deployment</button>
+            <p class="hint" style="margin-top:.6rem;">Nothing is uploaded anywhere. Links and files are generated in your browser; API keys are never asked for here.</p>
+          </section>
+
+          <p id="stepError" class="error-text" role="alert" hidden></p>
+
+          <div class="nav-row">
+            <button type="button" id="backBtn" class="btn btn-ghost" hidden>&larr; Back</button>
+            <span></span>
+            <button type="button" id="nextBtn" class="btn btn-primary">Continue &rarr;</button>
+          </div>
+        </form>
+      </main>
+
+      <aside class="card" aria-label="Your shop summary">
+        <h2>Your shop</h2>
+        <ul class="summary-list">
+          <li><span class="k">Name</span><span class="v" id="sumName">My Shop</span></li>
+          <li><span class="k">Hosting</span><span class="v" id="sumTrack">Startup Stack</span></li>
+          <li><span class="k">Payments</span><span class="v" id="sumPayments">COD</span></li>
+          <li><span class="k">Delivery</span><span class="v" id="sumDelivery">Flat rate</span></li>
+          <li><span class="k">Accounts</span><span class="v" id="sumAccounts">Guests</span></li>
+          <li><span class="k">Chatbot</span><span class="v" id="sumChat">Off</span></li>
+        </ul>
+        <p class="hint" style="margin-top:1rem;">Updates live as you choose. You can turn features on or off later — turning the chatbot on/off redeploys only that service.</p>
+      </aside>
+    </div>
+
+    <section id="results" role="region" aria-label="Deployment results" hidden>
+      <div class="results-inner">
+        <h2>Your deployment is ready</h2>
+        <p class="hint">Pick one track. The cost bands below are estimates to help you choose — verify current list prices before quoting anyone a number.</p>
+        <div class="cost-cards" id="estimates"></div>
+
+        <h3>Startup Stack — Fly + Neon + Cloudflare</h3>
+        <p class="hint">Fork the repo, add the named secrets in GitHub Actions (values never pass through this page), save <code>startup.tfvars</code> as <code>deploy/startup/tofu/terraform.tfvars</code>, and run the deploy workflow. Full steps: <code>docs/self-host/startup-stack.md</code>.</p>
+        <ul class="summary-list" id="startupApps"></ul>
+        <p style="margin-top:1rem;"><button type="button" class="btn" id="downloadTfvars">Download startup.tfvars</button></p>
+
+        <h3>Self-hosted — Docker Compose on your machine</h3>
+        <p class="hint">Generated <code>.env</code> contains <code>CHANGE_ME</code> placeholders only — replace them locally (<code>openssl rand -hex 32</code>), keep the file private, then bring the stack up. Guide: <code>docs/self-host/self-hosted.md</code>. The chatbot service runs only with the <code>chatbot</code> profile.</p>
+        <ul class="summary-list" id="selfhostedServices"></ul>
+        <p style="margin-top:1rem;"><button type="button" class="btn" id="downloadEnv">Download .env for self-hosting</button></p>
+
+        <h3>AWS — your own account</h3>
+        <div class="deploy-links">
+          <a id="awsLink" target="_blank" rel="noreferrer" href="#">
+            <span>Launch Stack in your AWS account<span class="d-sub">Sign in to AWS, review the prefilled parameters (including <code>agentRuntime=strands</code>), create the stack. A $10 budget alarm is included.</span></span><span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+
+        <h3>Your files</h3>
+        <div class="downloads">
+          <button type="button" class="btn" id="downloadConfig">Download shop-config.json</button>
+          <button type="button" class="btn" id="downloadRuntime">Download storefront config.js</button>
+        </div>
+        <h4>Storefront config.js preview</h4>
+        <pre id="runtimePreview"></pre>
+        <div id="connectPanelsResults"></div>
+      </div>
+    </section>
+
+    <footer>
+      Infrastructure-as-code all the way down — reproducible and disposable from the files this page generates.
+    </footer>
+
+    <script type="module">
+      import {
+        DEFAULT_SHOP_CONFIG, validateShopConfig, toRuntimeConfig,
+        toAwsLaunchStackUrl, toStartupOutputs, toSelfHostedOutputs,
+        connectChecklist, estimateMonthlyUsd,
+      } from './generate.mjs'
+
+      const $ = (id) => document.getElementById(id)
+      const TEMPLATE_URL = 'https://example.com/my-shop-template.yaml'
+      const PAYMENT_LABELS = { cod: 'COD', paymongo: 'PayMongo', stripe: 'Stripe' }
+      const TRACK_LABELS = {
+        startup: 'Startup Stack',
+        selfhosted: 'Self-hosted',
+        aws: 'AWS (your account)',
+      }
+      const HOSTING_LABELS = { startup: 'Startup Stack', aws: 'AWS', selfhosted: 'Self-hosted' }
+
+      function readConfig() {
+        const config = structuredClone(DEFAULT_SHOP_CONFIG)
+        config.shopName = $('shopName').value || config.shopName
+        config.adminEmail = $('adminEmail').value
+        config.hostingTrack = $('hostingTrack').value
+        config.domainMode = $('domainMode').value
+        config.customDomain = $('customDomain').value
+        config.features.payments = [...document.querySelectorAll('.payment:checked')].map((el) => el.value)
+        config.features.delivery = $('delivery').value
+        config.features.accounts = $('accounts').value
+        config.features.email = $('email').value
+        config.features.reviews = $('reviews').checked
+        config.features.promos = $('promos').checked
+        config.chatbot.enabled = $('chatEnabled').checked
+        config.chatbot.channels.web = $('chWeb').checked
+        config.chatbot.channels.messenger = $('chMessenger').checked
+        config.chatbot.channels.instagram = $('chInstagram').checked
+        config.chatbot.turnstile = $('turnstile').checked
+        config.chatbot.llmProvider = $('llmProvider').value
+        config.chatbot.dailyBudgetUsd = Number($('dailyBudget').value)
+        return config
+      }
+
+      function download(name, text) {
+        const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+        const a = document.createElement('a')
+        a.href = url
+        a.download = name
+        a.click()
+        URL.revokeObjectURL(url)
+      }
+
+      function renderConnectPanelsInto(host, config) {
+        host.innerHTML = ''
+        for (const item of connectChecklist(config)) {
+          const div = document.createElement('div')
+          div.className = 'panel'
+          const title = document.createElement('h3')
+          title.textContent = `How to connect: ${item.title}`
+          div.appendChild(title)
+          const ol = document.createElement('ol')
+          for (const step of item.steps) {
+            const li = document.createElement('li')
+            li.textContent = step
+            ol.appendChild(li)
+          }
+          div.appendChild(ol)
+          host.appendChild(div)
+        }
+      }
+
+      function updateSummary() {
+        const config = readConfig()
+        $('sumName').textContent = config.shopName
+        $('sumTrack').textContent = HOSTING_LABELS[config.hostingTrack] ?? config.hostingTrack
+        $('sumPayments').textContent = config.features.payments.map((p) => PAYMENT_LABELS[p] ?? p).join(', ') || 'None'
+        $('sumDelivery').textContent = config.features.delivery === 'lalamove' ? 'Lalamove' : 'Flat rate'
+        $('sumAccounts').textContent = config.features.accounts === 'google' ? 'Google sign-in' : 'Guests'
+        const chatEl = $('sumChat')
+        if (!config.chatbot.enabled) {
+          chatEl.textContent = 'Off'
+          chatEl.classList.add('is-off')
+        } else {
+          chatEl.classList.remove('is-off')
+          const names = { web: 'Web', messenger: 'Messenger', instagram: 'Instagram' }
+          const on = Object.entries(config.chatbot.channels)
+            .filter(([, v]) => v).map(([k]) => names[k] ?? k).join(', ')
+          chatEl.textContent = on || 'On (none picked)'
+        }
+      }
+
+      function renderReview() {
+        const config = readConfig()
+        const { errors, warnings } = validateShopConfig(config)
+        const host = $('reviewSummary')
+        host.innerHTML = ''
+        const lines = [
+          ['Shop', `${config.shopName}${config.adminEmail ? ` (${config.adminEmail})` : ''}`],
+          ['Hosting', HOSTING_LABELS[config.hostingTrack] ?? config.hostingTrack],
+          ['Payments', config.features.payments.map((p) => PAYMENT_LABELS[p] ?? p).join(', ') || 'None chosen'],
+          ['Delivery', config.features.delivery === 'lalamove' ? 'Lalamove' : 'Flat rate'],
+          ['Accounts', config.features.accounts === 'google' ? 'Google sign-in' : 'Guest checkout'],
+          ['Email receipts', config.features.email === 'resend' ? 'Resend' : 'None'],
+          ['Chatbot', config.chatbot.enabled ? `On — ${Object.entries(config.chatbot.channels).filter(([,v])=>v).map(([k])=>k).join(', ') || 'no platform'} · $${config.chatbot.dailyBudgetUsd}/day cap` : 'Off (no agent service will be deployed)'],
+        ]
+        const ul = document.createElement('ul')
+        ul.className = 'summary-list'
+        for (const [k, v] of lines) {
+          const li = document.createElement('li')
+          const ks = document.createElement('span'); ks.className = 'k'; ks.textContent = k
+          const vs = document.createElement('span'); vs.className = 'v'; vs.textContent = v
+          li.append(ks, vs)
+          ul.appendChild(li)
+        }
+        host.appendChild(ul)
+        for (const e of errors) {
+          const p = document.createElement('p'); p.className = 'error-text'; p.textContent = e; host.appendChild(p)
+        }
+        for (const w of warnings) {
+          const p = document.createElement('p'); p.className = 'warn-text'; p.textContent = w; host.appendChild(p)
+        }
+        return errors.length === 0
+      }
+
+      // --- Step navigation -------------------------------------------------
+      let currentStep = 1
+      function showStep(n) {
+        currentStep = n
+        document.querySelectorAll('.step').forEach((el) => {
+          el.hidden = Number(el.dataset.step) !== n
+        })
+        document.querySelectorAll('#stepper li').forEach((li, i) => {
+          li.className = ''
+          const btn = li.querySelector('button')
+          if (i + 1 === n) { li.classList.add('active'); btn.setAttribute('aria-current', 'step') }
+          else { btn.removeAttribute('aria-current') }
+          if (i + 1 < n) li.classList.add('done')
+        })
+        const pageNum = String(n).padStart(2, '0')
+        document.querySelector('.kicker-page').textContent = `${pageNum} / 04`
+        $('backBtn').hidden = n === 1
+        $('nextBtn').hidden = n === 4
+        $('stepError').hidden = true
+        if (n === 4) renderReview()
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+
+      function stepValid(n) {
+        const err = $('stepError')
+        if (n === 1 && !$('shopName').value.trim()) {
+          err.textContent = 'Give your shop a name to continue.'
+          err.hidden = false
+          return false
+        }
+        if (n === 1 && $('domainMode').value === 'custom' && !$('customDomain').value.trim()) {
+          err.textContent = 'Enter your domain (like shop.example.com), or choose the free subdomain option.'
+          err.hidden = false
+          return false
+        }
+        if (n === 2 && !document.querySelector('.payment:checked')) {
+          err.textContent = 'Pick at least one payment method — COD alone is a complete shop.'
+          err.hidden = false
+          return false
+        }
+        if (n === 3 && $('chatEnabled').checked) {
+          const any = $('chWeb').checked || $('chMessenger').checked || $('chInstagram').checked
+          if (!any) {
+            err.textContent = 'Pick at least one platform for the chatbot, or turn the chatbot off.'
+            err.hidden = false
+            return false
+          }
+        }
+        return true
+      }
+
+      $('nextBtn').addEventListener('click', () => {
+        if (stepValid(currentStep)) showStep(Math.min(4, currentStep + 1))
+      })
+      $('backBtn').addEventListener('click', () => showStep(Math.max(1, currentStep - 1)))
+      document.querySelectorAll('#stepper button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.dataset.goto)
+          if (target < currentStep) showStep(target)
+          else if (stepValid(currentStep)) showStep(target)
+        })
+      })
+
+      // --- Live wiring -------------------------------------------------------
+      $('chatEnabled').addEventListener('change', () => {
+        $('chatOptions').hidden = !$('chatEnabled').checked
+        renderConnectPanelsInto($('connectPanels'), readConfig())
+        updateSummary()
+      })
+      $('domainMode').addEventListener('change', () => {
+        $('customDomainRow').hidden = $('domainMode').value !== 'custom'
+      })
+      // Provider follows track (generator validates hard): AWS = Bedrock,
+      // everything else = OpenAI-compatible key. Keep the select honest.
+      function syncProviderForTrack() {
+        if ($('hostingTrack').value === 'aws') $('llmProvider').value = 'bedrock'
+        else if ($('llmProvider').value === 'bedrock') $('llmProvider').value = 'openai'
+      }
+      $('hostingTrack').addEventListener('change', () => { syncProviderForTrack(); updateSummary() })
+      $('llmProvider').addEventListener('change', syncProviderForTrack)
+      for (const id of ['chWeb', 'chMessenger', 'chInstagram', 'turnstile']) {
+        $(id).addEventListener('change', () => {
+          renderConnectPanelsInto($('connectPanels'), readConfig())
+          updateSummary()
+        })
+      }
+      document.querySelectorAll('#wizard input, #wizard select').forEach((el) => {
+        el.addEventListener('input', updateSummary)
+        el.addEventListener('change', updateSummary)
+      })
+
+      // --- Generate ----------------------------------------------------------
+      $('generate').addEventListener('click', () => {
+        const config = readConfig()
+        const { errors, warnings } = validateShopConfig(config)
+        const box = $('messages')
+        box.innerHTML = ''
+        for (const e of errors) {
+          const p = document.createElement('p'); p.className = 'error-text'; p.textContent = e; box.appendChild(p)
+        }
+        for (const w of warnings) {
+          const p = document.createElement('p'); p.className = 'warn-text'; p.textContent = w; box.appendChild(p)
+        }
+        $('results').hidden = errors.length > 0
+        if (errors.length) return
+
+        const estimates = estimateMonthlyUsd(config)
+        const host = $('estimates')
+        host.innerHTML = ''
+        for (const [key, value] of Object.entries(estimates)) {
+          const card = document.createElement('div')
+          card.className = 'cost-card'
+          const track = document.createElement('div'); track.className = 'c-track'; track.textContent = TRACK_LABELS[key] ?? key
+          const price = document.createElement('div'); price.className = 'c-price'; price.textContent = value
+          card.append(track, price)
+          host.appendChild(card)
+        }
+        const fillList = (hostId, rows) => {
+          const host = $(hostId)
+          host.innerHTML = ''
+          for (const [k, v] of rows) {
+            const li = document.createElement('li')
+            const ks = document.createElement('span'); ks.className = 'k'; ks.textContent = k
+            const vs = document.createElement('span'); vs.className = 'v'; vs.textContent = v
+            li.append(ks, vs)
+            host.appendChild(li)
+          }
+        }
+
+        const startup = toStartupOutputs(config)
+        fillList('startupApps', [
+          ['CMS app (Fly)', startup.cmsApp],
+          ['Chatbot agent app', startup.agentApp ?? '— (chatbot off)'],
+          ['Client project', startup.clientProject],
+          ['CMS secret names', startup.cmsSecrets.join(', ')],
+          ['Agent secret names', startup.agentSecrets.join(', ') || '—'],
+        ])
+        $('downloadTfvars').onclick = () => download('startup.tfvars', startup.tfvars)
+
+        const selfHosted = toSelfHostedOutputs(config)
+        fillList('selfhostedServices', [
+          ['Services', selfHosted.services.join(', ')],
+          ['Compose profiles', selfHosted.composeProfiles.join(', ') || '—'],
+        ])
+        $('downloadEnv').onclick = () => download('.env', selfHosted.env)
+
+        $('awsLink').href = toAwsLaunchStackUrl(config, TEMPLATE_URL)
+        $('runtimePreview').textContent = toRuntimeConfig(config)
+        $('downloadConfig').onclick = () => download('shop-config.json', JSON.stringify(config, null, 2))
+        $('downloadRuntime').onclick = () => download('config.js', toRuntimeConfig(config))
+        renderConnectPanelsInto($('connectPanelsResults'), config)
+        $('results').scrollIntoView({ behavior: 'smooth' })
+      })
+
+      updateSummary()
+      showStep(1)
+    </script>
+  </body>
+</html>

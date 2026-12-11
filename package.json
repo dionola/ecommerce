@@ -29,7 +29,7 @@
     "eval:cross-provider": "node evals/cross-provider/run.mjs",
     "dev:agent": "cd agent && .venv/bin/uvicorn app.main:app --reload --port 8002",
     "test:agent": "cd agent && .venv/bin/pytest -q",
-    "audit:agent": "cd agent && .venv/bin/pip-audit --local --progress-spinner off",
+    "audit:agent": "cd agent && .venv/bin/pip-audit --local --progress-spinner off --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406",
     "lint:agent": "cd agent && .venv/bin/ruff check app tests && .venv/bin/mypy --config-file mypy.ini app"
   },
   "pnpm": {

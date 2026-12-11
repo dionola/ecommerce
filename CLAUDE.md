@@ -7,12 +7,16 @@ plan.
 ## What this is
 
 A Philippine home-goods commerce platform used as a learning project and a live multi-cloud
-demo: React storefront, Payload CMS on Postgres/pgvector, a Python FastAPI + LangGraph agent,
-and four planned deploy targets (AWS, a Vercel/Neon/Cloudflare startup stack, Azure, GCP).
+demo: React storefront, Payload CMS on Postgres/pgvector, a Python FastAPI + LangGraph agent
+(Strands variant on AWS), and three supported self-hosting tracks (Startup Stack, AWS,
+self-hosted — see ADR 0024/0025; Azure/GCP parked).
 
-**Current status (6 Dec 2026, `main` @ `ac2f2c4`):** the commerce core runs locally. v2 is
-not deployed. The agent is a deterministic prototype: keyword routing, 3 of 10 tools, template
-answers, in-memory memory, simulated streaming. See `docs/GAP_AUDIT.md`.
+**Current status (12 Dec 2026, `v2` @ `0d99364`):** the commerce core runs locally and the
+self-hosted stack is boot-tested (build, migrations, seed, COD checkout, chatbot profile,
+quick tunnel, reboot persistence — see `docs/self-host/self-hosted.md`). Nothing is deployed.
+The LangGraph agent has the 10-tool model-chosen loop with Postgres checkpointer and real
+token streaming; the default provider is still the deterministic mock, and no real-model run
+has been made. See `docs/GAP_AUDIT.md`.
 
 ## Non-negotiables
 
@@ -147,7 +151,8 @@ questions with model answers.
 
 ## Deployment rules
 
-- AWS is the only target that stays up; startup/Azure/GCP are deploy → test → record → destroy.
+- Supported tracks are Startup Stack, AWS, and self-hosted (ADR 0024/0025) — all owner-account
+  IaC via the portal manifest. Azure/GCP scaffolds are parked; do not extend them without a new ADR.
 - Every target needs: README runbook, one-command deploy/destroy, smoke test, Playwright run,
   real-model eval subset, results JSON, and a teardown check.
 - Set a budget alert before the first deploy (suggested AWS $10, Azure $5, GCP $5; daily AI

@@ -206,6 +206,14 @@ async def _true() -> bool:
     return True
 
 
+def test_chat_disabled_returns_resting_message(monkeypatch: Any) -> None:
+    monkeypatch.setattr(settings, "chat_enabled", False)
+    response = client.post("/chat/sync", json={"message": "hi", "session_id": "off"})
+    assert response.status_code == 503
+    assert "resting" in response.json()["error"]
+    assert client.get("/health").json()["chat_enabled"] is False
+
+
 def test_admin_endpoints_require_a_token(monkeypatch: Any) -> None:
     monkeypatch.setattr(settings, "admin_token", "admin-token")
     assert client.get("/admin/status").status_code == 401

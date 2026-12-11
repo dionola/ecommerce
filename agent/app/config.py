@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     client_url: str = "http://localhost:5173"
     aws_region: str = "ap-southeast-1"
     use_mock_llm: bool = True
+    # v3 IaC: false when the shop disabled the chatbot feature. The agent
+    # service normally is not deployed at all in that case; this is the
+    # belt-and-braces gate if it ever is. Unset/true keeps legacy behaviour.
+    chat_enabled: bool = True
     llm_provider: str = "bedrock"
     llm_fallback_provider: str = ""
     llm_timeout_seconds: float = 20.0

@@ -1,3 +1,5 @@
+import { resolveGoogleClientId } from './runtimeConfig'
+
 export type GoogleCredentialResponse = { credential?: string }
 
 type GoogleAccounts = {
@@ -44,7 +46,7 @@ export async function renderGoogleButton(
   element: HTMLElement,
   onCredential: (credential: string) => void,
 ): Promise<void> {
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const clientId = resolveGoogleClientId()
   if (!clientId) throw new Error('Google sign-in is not configured')
   await loadScript()
   const accounts = window.google?.accounts?.id

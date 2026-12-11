@@ -1,0 +1,20 @@
+# Cloudflare Tunnel (config-file mode) — copy to cloudflared/config.yml,
+# fill in the tunnel id + credentials path from `cloudflared tunnel login`
+# / `cloudflared tunnel create shop`, and route these hostnames in
+# Cloudflare DNS (the guide shows the dashboard equivalent).
+# Ingress is first-match: keep the catch-all last.
+tunnel: YOUR_TUNNEL_ID
+credentials-file: /etc/cloudflared/YOUR_TUNNEL_ID.json
+
+ingress:
+  # Storefront (Caddy on the host, loopback 8080)
+  - hostname: shop.YOUR_DOMAIN
+    service: http://localhost:8080
+  # CMS admin + API (loopback 3000). Protect this hostname with a
+  # Cloudflare Access policy (your email only) — see the guide.
+  - hostname: cms.YOUR_DOMAIN
+    service: http://localhost:3000
+  # Chatbot agent (loopback 8002) — only if the chatbot is enabled.
+  - hostname: agent.YOUR_DOMAIN
+    service: http://localhost:8002
+  - service: http_status:404

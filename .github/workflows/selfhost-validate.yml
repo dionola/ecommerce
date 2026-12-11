@@ -1,0 +1,93 @@
+name: selfhost-validate
+
+on:
+  pull_request:
+    paths:
+      - "portal/**"
+      - "deploy/startup/**"
+      - "deploy/self-hosted/**"
+      - "agent-strands/**"
+      - "infra/**"
+      - "docs/self-host/**"
+      - ".github/workflows/startup-deploy.yml"
+      - ".github/workflows/selfhost-validate.yml"
+  push:
+    branches: [main, v2]
+    paths:
+      - "portal/**"
+      - "deploy/startup/**"
+      - "deploy/self-hosted/**"
+      - "agent-strands/**"
+      - "infra/**"
+      - "docs/self-host/**"
+      - ".github/workflows/startup-deploy.yml"
+      - ".github/workflows/selfhost-validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test portal/generate.test.mjs
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -c "import yaml; yaml.safe_load(open('deploy/self-hosted/docker-compose.yml')); yaml.safe_load(open('deploy/self-hosted/cloudflared/config.yml.example')); print('compose + tunnel config parse ok')"
+          bash -n deploy/self-hosted/../startup/scripts/bootstrap-state.sh deploy/startup/scripts/neon-connection-uri.sh
+
+  tofu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+      - run: |
+          cd deploy/startup/tofu
+          tofu fmt -check -diff
+          tofu init -backend=false -input=false
+          tofu validate
+
+  strands:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          cd agent-strands
+          pip install -e ".[dev]"
+          pytest -q
+
+  cdk-synth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # No version pin here on purpose: package.json `packageManager` pins
+      # pnpm@10.27.0, and specifying both makes action-setup fail.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Synth chatbot off (data + hosting only, budget present)
+        run: |
+          cd infra
+          CDK_ACCOUNT=123456789012 CDK_REGION=ap-southeast-1 ./node_modules/.bin/cdk synth -c chatEnabled=false >/dev/null
+          test -f cdk.out/DionolaData-aws-serverless.template.json
+          test ! -f cdk.out/DionolaAgent-aws-serverless.template.json
+      - name: Synth chatbot on (Strands agent stack appears)
+        run: |
+          cd infra
+          rm -rf cdk.out
+          CDK_ACCOUNT=123456789012 CDK_REGION=ap-southeast-1 ./node_modules/.bin/cdk synth -c chatEnabled=true -c metaEnabled=true -c agentRuntime=strands >/dev/null
+          test -f cdk.out/DionolaAgent-aws-serverless.template.json

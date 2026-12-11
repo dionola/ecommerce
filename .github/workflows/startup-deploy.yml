@@ -1,0 +1,414 @@
+name: Startup Stack deploy
+
+# Runs in the shop owner's forked template repo. Infrastructure is
+# OpenTofu (deploy/startup/tofu); apps deploy to Fly.io + Cloudflare Pages.
+# The feature inputs below are the portal manifest — chatbot off means the
+# agent Fly app is never created and the storefront config hides the widget.
+#
+# Required repo configuration (see docs/self-host/startup-stack.md):
+#   vars:     CLOUDFLARE_ACCOUNT_ID, TFSTATE_BUCKET, FLY_ORG (optional)
+#   secrets:  CLOUDFLARE_API_TOKEN, NEON_API_KEY, FLY_API_TOKEN,
+#             R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (state bucket token)
+#   optional: OPENAI_API_KEY (required only when chatbot is on),
+#             R2_MEDIA_ACCESS_KEY_ID/SECRET, connector keys
+#             (PAYMONGO_*, STRIPE_*, RESEND_API_KEY, META_*, ...)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Plan only, apply, or destroy everything"
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+        required: true
+      shop_name:
+        description: "Shop slug (lowercase, hyphens) — matches the portal config"
+        type: string
+        required: true
+      chatbot_enabled:
+        description: "Deploy the chatbot agent + show the widget"
+        type: boolean
+        default: false
+      meta_messenger:
+        description: "Messenger channel (requires chatbot)"
+        type: boolean
+        default: false
+      meta_instagram:
+        description: "Instagram DM channel (requires chatbot)"
+        type: boolean
+        default: false
+      turnstile_enabled:
+        description: "Create a Cloudflare Turnstile widget for web chat"
+        type: boolean
+        default: false
+      daily_ai_budget_usd:
+        description: "Daily AI spend cap (USD) for the chatbot"
+        type: string
+        default: "1"
+      custom_domain:
+        description: "Optional custom storefront domain (blank = pages.dev)"
+        type: string
+        default: ""
+      run_seed_index:
+        description: "After migrations, run demo seed + search index once"
+        type: boolean
+        default: false
+
+concurrency:
+  group: startup-stack-${{ inputs.shop_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+  TFSTATE_BUCKET: ${{ vars.TFSTATE_BUCKET }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+      # No version pin here on purpose: package.json `packageManager` pins
+      # pnpm@10.27.0, and specifying both makes action-setup fail.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Ensure state bucket exists (R2)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          curl -s -X POST \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"name\":\"$TFSTATE_BUCKET\"}" \
+            -o /tmp/state-bucket.json \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
+          python3 -c "import json; d=json.load(open('/tmp/state-bucket.json')); print('state bucket ok' if d.get('success') else d.get('errors'))"
+
+      - name: Write backend and tfvars from workflow inputs
+        env:
+          IN_SHOP_NAME: ${{ inputs.shop_name }}
+          IN_CHATBOT_ENABLED: ${{ inputs.chatbot_enabled }}
+          IN_META_MESSENGER: ${{ inputs.meta_messenger }}
+          IN_META_INSTAGRAM: ${{ inputs.meta_instagram }}
+          IN_TURNSTILE_ENABLED: ${{ inputs.turnstile_enabled }}
+          IN_DAILY_BUDGET: ${{ inputs.daily_ai_budget_usd }}
+          IN_CUSTOM_DOMAIN: ${{ inputs.custom_domain }}
+        run: |
+          cat > deploy/startup/tofu/backend.tf <<EOF
+          terraform {
+            backend "s3" {
+              bucket                      = "$TFSTATE_BUCKET"
+              key                         = "tofu.tfstate"
+              region                      = "auto"
+              endpoints = {
+                s3 = "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+              }
+              skip_credentials_validation = true
+              skip_metadata_api_check     = true
+              skip_region_validation      = true
+              skip_s3_checksum            = true
+              use_path_style              = true
+              use_lockfile                = true
+            }
+          }
+          EOF
+          cat > deploy/startup/tofu/terraform.tfvars <<EOF
+          shop_name             = "$IN_SHOP_NAME"
+          chatbot_enabled       = $IN_CHATBOT_ENABLED
+          meta_messenger        = $IN_META_MESSENGER
+          meta_instagram        = $IN_META_INSTAGRAM
+          turnstile_enabled     = $IN_TURNSTILE_ENABLED
+          daily_ai_budget_usd   = $IN_DAILY_BUDGET
+          custom_domain         = "$IN_CUSTOM_DOMAIN"
+          cloudflare_account_id = "$CLOUDFLARE_ACCOUNT_ID"
+          EOF
+
+      - name: OpenTofu init and validate
+        working-directory: deploy/startup/tofu
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          tofu init -input=false
+          tofu validate
+
+      - name: OpenTofu plan
+        if: inputs.action != 'destroy'
+        working-directory: deploy/startup/tofu
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          IN_SHOP_NAME: ${{ inputs.shop_name }}
+          IN_CHATBOT_ENABLED: ${{ inputs.chatbot_enabled }}
+        run: |
+          tofu plan -input=false -out=tfplan
+          tofu show -json tfplan | python3 -c "
+          import os, sys, json
+          d = json.load(sys.stdin)
+          counts = {}
+          for rc in d.get('resource_changes', []):
+              for a in rc['change']['actions']:
+                  counts[a] = counts.get(a, 0) + 1
+          lines = ['## Startup Stack plan', '', f"Shop: `{os.environ['IN_SHOP_NAME']}` · chatbot: `{os.environ['IN_CHATBOT_ENABLED']}`", '']
+          lines += [f'- {a}: {n}' for a, n in sorted(counts.items())] or ['- no changes']
+          open('/tmp/plan-summary.md', 'w').write('\n'.join(lines) + '\n')
+          "
+          cat /tmp/plan-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: OpenTofu apply
+        if: inputs.action == 'apply'
+        working-directory: deploy/startup/tofu
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          tofu apply -input=false tfplan
+          tofu output -json > /tmp/tofu-outputs.json
+
+      - name: Read OpenTofu outputs
+        if: inputs.action == 'apply'
+        id: out
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open('/tmp/tofu-outputs.json'))
+          def v(k): return d.get(k, {}).get('value') or ''
+          pairs = {
+              'cms_app': v('fly_cms_app'), 'agent_app': v('fly_agent_app'),
+              'client_url': v('client_url'), 'pages_project': v('pages_project'),
+              'media_bucket': v('media_bucket'), 'neon_project_id': v('neon_project_id'),
+              'neon_branch_id': v('neon_branch_id'), 'neon_app_role': v('neon_app_role'),
+              'turnstile_site_key': v('turnstile_site_key'),
+          }
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              for k, val in pairs.items(): f.write(f'{k}={val}\n')
+          PY
+
+      - name: Install flyctl
+        if: inputs.action == 'apply' || inputs.action == 'destroy'
+        run: |
+          curl -fsSL https://fly.io/install.sh -o /tmp/fly-install.sh
+          sh /tmp/fly-install.sh
+          echo "$HOME/.fly/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch database URI and set Fly secrets
+        if: inputs.action == 'apply'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          R2_MEDIA_ACCESS_KEY_ID: ${{ secrets.R2_MEDIA_ACCESS_KEY_ID }}
+          R2_MEDIA_SECRET_ACCESS_KEY: ${{ secrets.R2_MEDIA_SECRET_ACCESS_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          PAYMONGO_SECRET_KEY: ${{ secrets.PAYMONGO_SECRET_KEY }}
+          PAYMONGO_WEBHOOK_SECRET: ${{ secrets.PAYMONGO_WEBHOOK_SECRET }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          LALAMOVE_APP_KEY: ${{ secrets.LALAMOVE_APP_KEY }}
+          LALAMOVE_APP_SECRET: ${{ secrets.LALAMOVE_APP_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          META_VERIFY_TOKEN: ${{ secrets.META_VERIFY_TOKEN }}
+          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+          OUT_CMS_APP: ${{ steps.out.outputs.cms_app }}
+          OUT_AGENT_APP: ${{ steps.out.outputs.agent_app }}
+          OUT_NEON_PROJECT_ID: ${{ steps.out.outputs.neon_project_id }}
+          OUT_NEON_BRANCH_ID: ${{ steps.out.outputs.neon_branch_id }}
+          OUT_NEON_APP_ROLE: ${{ steps.out.outputs.neon_app_role }}
+          IN_CHATBOT_ENABLED: ${{ inputs.chatbot_enabled }}
+          IN_TURNSTILE_ENABLED: ${{ inputs.turnstile_enabled }}
+          FLY_ORG: ${{ vars.FLY_ORG }}
+        run: |
+          set -euo pipefail
+          CMS_APP="$OUT_CMS_APP"
+          AGENT_APP="$OUT_AGENT_APP"
+          FLY_ORG="${FLY_ORG:-personal}"
+          flyctl apps create "$CMS_APP" --org "$FLY_ORG" >/dev/null 2>&1 || true
+          if [ "$IN_CHATBOT_ENABLED" = "true" ]; then
+            flyctl apps create "$AGENT_APP" --org "$FLY_ORG" >/dev/null 2>&1 || true
+            if [ -z "${OPENAI_API_KEY:-}" ]; then
+              echo "::error::Chatbot is on but the OPENAI_API_KEY repo secret is missing. Add it, or re-run with chatbot_enabled=false."
+              exit 1
+            fi
+          fi
+
+          DB_URI="$(./deploy/startup/scripts/neon-connection-uri.sh \
+            "$OUT_NEON_PROJECT_ID" \
+            "$OUT_NEON_BRANCH_ID" \
+            "$OUT_NEON_APP_ROLE")"
+          echo "::add-mask::$DB_URI"
+          printf '%s' "$DB_URI" > /tmp/database-url && chmod 600 /tmp/database-url
+
+          # fly/cms.toml renders MEDIA_STORAGE=s3 unconditionally, so the
+          # R2 media keys are required (state-bucket keys are separate).
+          if [ -z "${R2_MEDIA_ACCESS_KEY_ID:-}" ] || [ -z "${R2_MEDIA_SECRET_ACCESS_KEY:-}" ]; then
+            echo "::error::R2 media keys missing (R2_MEDIA_ACCESS_KEY_ID / R2_MEDIA_SECRET_ACCESS_KEY repo secrets). Create a bucket-scoped R2 token for media uploads, or uploads will fail at runtime."
+            exit 1
+          fi
+
+          # Generated secrets are set once, then preserved across applies.
+          CMS_SECRETS="DATABASE_URL=$DB_URI"
+          if ! flyctl secrets list -a "$CMS_APP" --json 2>/dev/null | grep -q 'PAYLOAD_SECRET'; then
+            CMS_SECRETS="$CMS_SECRETS PAYLOAD_SECRET=$(openssl rand -hex 32) CUSTOMER_SESSION_SECRET=$(openssl rand -hex 32)"
+            echo "::add-mask::generated-cms-secrets"
+          fi
+          AGENT_TOKEN="$(openssl rand -hex 32)"
+          IDENTITY_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$AGENT_TOKEN"
+          echo "::add-mask::$IDENTITY_SECRET"
+          CMS_SECRETS="$CMS_SECRETS AGENT_SERVICE_TOKEN=$AGENT_TOKEN AGENT_IDENTITY_SECRET=$IDENTITY_SECRET"
+          if [ -n "${R2_MEDIA_ACCESS_KEY_ID:-}" ]; then
+            CMS_SECRETS="$CMS_SECRETS S3_ACCESS_KEY_ID=$R2_MEDIA_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY=$R2_MEDIA_SECRET_ACCESS_KEY"
+          fi
+          for NAME in GOOGLE_CLIENT_ID PAYMONGO_SECRET_KEY PAYMONGO_WEBHOOK_SECRET \
+                      STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET LALAMOVE_APP_KEY \
+                      LALAMOVE_APP_SECRET RESEND_API_KEY EMAIL_FROM META_APP_SECRET \
+                      META_VERIFY_TOKEN META_PAGE_ACCESS_TOKEN; do
+            if [ -n "${!NAME:-}" ]; then CMS_SECRETS="$CMS_SECRETS $NAME=${!NAME}"; echo "::add-mask::${!NAME}"; fi
+          done
+          # shellcheck disable=SC2086
+          flyctl secrets set -a "$CMS_APP" $CMS_SECRETS
+
+          if [ "$IN_CHATBOT_ENABLED" = "true" ]; then
+            AGENT_SECRETS="OPENAI_API_KEY=$OPENAI_API_KEY AGENT_SERVICE_TOKEN=$AGENT_TOKEN AGENT_IDENTITY_SECRET=$IDENTITY_SECRET"
+            if [ "$IN_TURNSTILE_ENABLED" = "true" ] && [ -n "${TURNSTILE_SECRET:-}" ]; then
+              AGENT_SECRETS="$AGENT_SECRETS TURNSTILE_SECRET=$TURNSTILE_SECRET"
+            fi
+            # shellcheck disable=SC2086
+            flyctl secrets set -a "$AGENT_APP" $AGENT_SECRETS
+          fi
+
+      - name: Run CMS migrations
+        if: inputs.action == 'apply'
+        env:
+          PAYLOAD_SECRET: ci-migrate-only-not-used-at-runtime
+        run: |
+          export DATABASE_URL="$(cat /tmp/database-url)"
+          pnpm install --frozen-lockfile
+          pnpm --dir cms migrate
+
+      - name: Optional seed + search index
+        if: inputs.action == 'apply' && inputs.run_seed_index
+        run: |
+          export DATABASE_URL="$(cat /tmp/database-url)"
+          PAYLOAD_SECRET=ci-seed-only pnpm --dir cms seed || true
+          pnpm --dir cms search:index || true
+
+      - name: Render Fly configs and deploy CMS
+        if: inputs.action == 'apply'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          OUT_CMS_APP: ${{ steps.out.outputs.cms_app }}
+          OUT_MEDIA_BUCKET: ${{ steps.out.outputs.media_bucket }}
+          IN_CHATBOT_ENABLED: ${{ inputs.chatbot_enabled }}
+          R2_MEDIA_ACCESS_KEY_ID: ${{ secrets.R2_MEDIA_ACCESS_KEY_ID }}
+        run: |
+          set -euo pipefail
+          CMS_APP="$OUT_CMS_APP"
+          sed -e "s/SHOP_CMS_APP/$CMS_APP/" \
+              -e "s/SHOP_MEDIA_BUCKET/$OUT_MEDIA_BUCKET/" \
+              -e "s/SHOP_CHAT_ENABLED/$IN_CHATBOT_ENABLED/" \
+              deploy/startup/fly/cms.toml > fly.cms.generated.toml
+          if [ -n "${R2_MEDIA_ACCESS_KEY_ID:-}" ]; then
+            sed -i "s|AWS_REGION = \"auto\"|AWS_REGION = \"auto\"\n  S3_ENDPOINT = \"https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com\"|" fly.cms.generated.toml
+          fi
+          flyctl deploy --config fly.cms.generated.toml \
+            --build-arg NEXT_PUBLIC_SERVER_URL="https://$CMS_APP.fly.dev" --remote-only
+
+      - name: Deploy chatbot agent (only when enabled)
+        if: inputs.action == 'apply' && inputs.chatbot_enabled
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          OUT_AGENT_APP: ${{ steps.out.outputs.agent_app }}
+          OUT_CMS_APP: ${{ steps.out.outputs.cms_app }}
+          OUT_CLIENT_URL: ${{ steps.out.outputs.client_url }}
+          IN_DAILY_BUDGET: ${{ inputs.daily_ai_budget_usd }}
+        run: |
+          set -euo pipefail
+          sed -e "s/SHOP_AGENT_APP/$OUT_AGENT_APP/" \
+              -e "s/SHOP_DAILY_BUDGET/$IN_DAILY_BUDGET/" \
+              -e "s|SHOP_CMS_URL|https://$OUT_CMS_APP.fly.dev|" \
+              -e "s|SHOP_CLIENT_URL|$OUT_CLIENT_URL|" \
+              deploy/startup/fly/agent.toml > fly.agent.generated.toml
+          flyctl deploy --config fly.agent.generated.toml --remote-only
+
+      - name: Build and deploy storefront
+        if: inputs.action == 'apply'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VITE_CMS_URL: https://${{ steps.out.outputs.cms_app }}.fly.dev
+          VITE_AGENT_URL: ${{ inputs.chatbot_enabled && format('https://{0}.fly.dev', steps.out.outputs.agent_app) || '' }}
+          VITE_CHAT_ENABLED: ${{ inputs.chatbot_enabled }}
+          VITE_TURNSTILE_SITE_KEY: ${{ steps.out.outputs.turnstile_site_key }}
+          IN_SHOP_NAME: ${{ inputs.shop_name }}
+          IN_CHATBOT_ENABLED: ${{ inputs.chatbot_enabled }}
+          IN_META_MESSENGER: ${{ inputs.meta_messenger }}
+          IN_META_INSTAGRAM: ${{ inputs.meta_instagram }}
+          IN_TURNSTILE_ENABLED: ${{ inputs.turnstile_enabled }}
+          IN_DAILY_BUDGET: ${{ inputs.daily_ai_budget_usd }}
+          OUT_CMS_APP: ${{ steps.out.outputs.cms_app }}
+          OUT_AGENT_APP: ${{ steps.out.outputs.agent_app }}
+          OUT_PAGES_PROJECT: ${{ steps.out.outputs.pages_project }}
+        run: |
+          set -euo pipefail
+          pnpm --dir client build
+          node --input-type=module -e "
+          import { toRuntimeConfig } from './portal/generate.mjs';
+          import { writeFileSync } from 'node:fs';
+          const env = process.env;
+          const config = {
+            shopName: env.IN_SHOP_NAME,
+            hostingTrack: 'startup',
+            features: { payments: ['cod'], delivery: 'flat', accounts: 'guest', email: 'none' },
+            chatbot: {
+              enabled: env.IN_CHATBOT_ENABLED === 'true',
+              channels: { web: true, messenger: env.IN_META_MESSENGER === 'true', instagram: env.IN_META_INSTAGRAM === 'true' },
+              turnstile: env.IN_TURNSTILE_ENABLED === 'true',
+              llmProvider: 'openai',
+              dailyBudgetUsd: Number(env.IN_DAILY_BUDGET),
+            },
+          };
+          writeFileSync('client/dist/config.js', toRuntimeConfig(config, {
+            cmsUrl: 'https://' + env.OUT_CMS_APP + '.fly.dev',
+            agentUrl: env.IN_CHATBOT_ENABLED === 'true' ? 'https://' + env.OUT_AGENT_APP + '.fly.dev' : '',
+          }));
+          "
+          npx --yes wrangler@4 pages deploy client/dist \
+            --project-name "$OUT_PAGES_PROJECT" --commit-dirty=true
+
+      - name: OpenTofu destroy
+        if: inputs.action == 'destroy'
+        working-directory: deploy/startup/tofu
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: tofu destroy -input=false -auto-approve
+
+      - name: Destroy Fly apps
+        if: inputs.action == 'destroy'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          IN_SHOP_NAME: ${{ inputs.shop_name }}
+        run: |
+          flyctl apps destroy "$IN_SHOP_NAME-cms" --yes || true
+          flyctl apps destroy "$IN_SHOP_NAME-agent" --yes || true
+          echo "Left in place on purpose: the OpenTofu state bucket ($TFSTATE_BUCKET), the R2 media bucket contents, and any Turnstile widget metadata in Cloudflare DNS. Export your data before destroy; delete leftover buckets in the Cloudflare dashboard if you want them gone." >> "$GITHUB_STEP_SUMMARY"

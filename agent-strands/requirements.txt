@@ -1,0 +1,6 @@
+strands-agents>=1.0,<2
+httpx>=0.28,<0.29
+pydantic>=2.10,<3
+# Bedrock transport for Strands (the Lambda base image already ships
+# boto3; listing it keeps non-Lambda/container runs working too).
+boto3>=1.35,<2

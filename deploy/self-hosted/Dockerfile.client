@@ -1,0 +1,33 @@
+# Self-hosted storefront: build the Vite SPA, serve it with Caddy
+# (SPA fallback included). Runtime shop config comes from config.js in
+# the build output (client/public/config.js if you placed one there) or
+# the VITE_* build args below.
+FROM node:22-bookworm-slim AS build
+
+RUN corepack enable && corepack prepare pnpm@10.27.0 --activate
+
+WORKDIR /repo
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY cms/package.json cms/package.json
+COPY client/package.json client/package.json
+COPY infra/package.json infra/package.json
+RUN pnpm install --frozen-lockfile --filter client
+
+COPY client ./client
+
+ARG VITE_CMS_URL=""
+ARG VITE_AGENT_URL=""
+ARG VITE_CHAT_ENABLED=""
+ARG VITE_TURNSTILE_SITE_KEY=""
+ARG VITE_GOOGLE_CLIENT_ID=""
+ENV VITE_CMS_URL=$VITE_CMS_URL \
+    VITE_AGENT_URL=$VITE_AGENT_URL \
+    VITE_CHAT_ENABLED=$VITE_CHAT_ENABLED \
+    VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY \
+    VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+RUN pnpm --dir client build
+
+FROM caddy:2-alpine
+COPY deploy/self-hosted/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /repo/client/dist /srv
+EXPOSE 80

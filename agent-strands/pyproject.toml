@@ -1,0 +1,17 @@
+[project]
+name = "ph-commerce-agent-strands"
+version = "0.1.0"
+description = "AWS Strands shopping assistant (Lambda) for dionola"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "httpx>=0.28,<0.29",
+  "pydantic>=2.10,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3.0"]
+runtime = ["strands-agents>=1.0,<2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -84,8 +84,10 @@ DATABASE_URL='postgresql://payload:...@<fqdn>:5432/phcommerce?sslmode=require' \
 - Key Vault with RBAC; DB, Payload/session secrets, agent tokens, storage connection string,
   Content Safety/OpenAI keys. Container Apps read them through a user-assigned identity with
   `Key Vault Secrets User`.
-- CMS and agent Container Apps (min 0, max 1) with external HTTPS ingress, health probes and
-  Key Vault secret refs.
+- CMS Container App always; agent Container App only when `enable_agent = true`
+  (v3 portal toggle, default false — no chatbot service at all when off).
+  Both min 0, max 1, external HTTPS ingress, health probes, Key Vault secret refs.
+  `payments_mode` and `daily_ai_budget_usd` are the other portal variables.
 - Azure AI Content Safety `F0` (5,000 text records/month, then throttled).
 - Optional Azure OpenAI account + `gpt-5-mini` deployment when `enable_azure_openai = true`.
   Check model/version/quota availability first; disabled by default.
