@@ -38,6 +38,28 @@ export async function fetchAgentIdentity(): Promise<string | null> {
   }
 }
 
+function chatRequestTarget(): { url: string; credentials: RequestCredentials | undefined } {
+  // AWS: stream through the CMS edge. Everywhere else: agent directly.
+  return AGENT_VIA_CMS
+    ? { url: `${CMS_URL}/api/store/agent-chat`, credentials: 'include' }
+    : { url: `${AGENT_URL}/chat`, credentials: undefined }
+}
+
+function dispatchChatEvent(line: string, handlers: ChatHandlers): void {
+  const payload = JSON.parse(line.slice(6)) as {
+    delta?: string
+    replace?: string
+    citations?: Citation[]
+    done?: boolean
+    error?: string
+  } & ChatDone
+  if (payload.error) throw new Error(payload.error)
+  if (payload.replace) handlers.onReplace?.(payload.replace)
+  if (payload.citations && !payload.done) handlers.onCitations?.(payload.citations)
+  if (payload.delta) handlers.onDelta(payload.delta)
+  if (payload.done) handlers.onDone(payload)
+}
+
 export async function streamChat(
   message: string,
   sessionId: string,
@@ -47,13 +69,10 @@ export async function streamChat(
 ): Promise<void> {
   const identityToken = await fetchAgentIdentity()
   const { traceparent } = createTraceparent()
-  // AWS: stream through the CMS edge (Strands Lambda has no public URL).
-  // Everywhere else: stream from the agent service directly. Both speak
-  // the same SSE dialect parsed below.
-  const chatUrl = AGENT_VIA_CMS ? `${CMS_URL}/api/store/agent-chat` : `${AGENT_URL}/chat`
-  const response = await fetch(chatUrl, {
+  const target = chatRequestTarget()
+  const response = await fetch(target.url, {
     method: 'POST',
-    credentials: AGENT_VIA_CMS ? 'include' : undefined,
+    credentials: target.credentials,
     headers: {
       'Content-Type': 'application/json',
       traceparent,
@@ -84,18 +103,7 @@ export async function streamChat(
     for (const event of events) {
       const line = event.split('\n').find((entry) => entry.startsWith('data: '))
       if (!line) continue
-      const payload = JSON.parse(line.slice(6)) as {
-        delta?: string
-        replace?: string
-        citations?: Citation[]
-        done?: boolean
-        error?: string
-      } & ChatDone
-      if (payload.error) throw new Error(payload.error)
-      if (payload.replace) handlers.onReplace?.(payload.replace)
-      if (payload.citations && !payload.done) handlers.onCitations?.(payload.citations)
-      if (payload.delta) handlers.onDelta(payload.delta)
-      if (payload.done) handlers.onDone(payload)
+      dispatchChatEvent(line, handlers)
     }
   }
 }
