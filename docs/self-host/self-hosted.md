@@ -37,8 +37,10 @@ storefront → optional LangGraph agent (Compose profile `chatbot`).
 > **COD checkout** end-to-end over the API and through the browser UI
 > (`docs/assets/selfhost-checkout-form.jpg`,
 > `docs/assets/selfhost-order-confirmed.jpg` — order confirmed, totals
-> verified), and **reboot persistence** (VM stop/start → all containers
-> returned automatically, data intact). Not yet
+> verified), **reboot persistence** (VM stop/start → all containers
+> returned automatically, data intact), and a **backup/restore drill**
+> (`pg_dump | gzip` → `down -v` → fresh boot → restore; products, order,
+> and admin login all verified after restore). Not yet
 > proven: a named tunnel on your own domain (needs a Cloudflare account)
 > and Meta/PayMongo live calls.
 
@@ -174,7 +176,12 @@ affected containers. Provider list (fill only what the portal enabled):
 - **Backups:** database — `docker compose exec -T postgres pg_dump -U shop shop | gzip > backup-$(date +%F).sql.gz`
   (schedule with cron; copy off-box). Media — the `cms-media` Docker
   volume (or switch `MEDIA_STORAGE=s3` to R2). Plus the `.env` file and
-  the Cloudflare tunnel token/credentials. Test a restore before trusting it.
+  the Cloudflare tunnel token/credentials. Test a restore before trusting
+  it — restore into a freshly booted stack with
+  `gzip -dc backup.sql.gz | docker compose exec -T postgres psql -U shop shop`
+  (boot migrations create the schema first; harmless “constraint already
+  exists” errors during restore are expected — verify data via the API
+  afterwards, as the 2026-12-12 drill did).
 - **Teardown:** export orders from admin, `docker compose down -v`
   (**deletes** database + media volumes), remove the tunnel/routes in
   Cloudflare. No cloud bill remains — the tunnel costs nothing.
